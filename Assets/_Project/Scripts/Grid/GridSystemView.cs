@@ -16,6 +16,7 @@ namespace FactoryTycoon.Grid
         [SerializeField, Min(1f)] private float _cellSize = 4f;
         [SerializeField, Min(1)] private int _starterWidth = 4;
         [SerializeField, Min(1)] private int _starterDepth = 4;
+        [SerializeField, Range(0.2f, 2.5f)] private float _buildingMargin = 1.1f;
 
         [Header("Palette Materials")]
         [SerializeField] private Material _concreteMaterial;
@@ -218,13 +219,14 @@ namespace FactoryTycoon.Grid
             Vector3 center = GridToWorldCenter(_hoveredCoord, rotated);
             const float ghostPadding = 0.08f;
             float h = def.PlaceholderHeight + ghostPadding;
+            float visualMargin = Mathf.Min(_buildingMargin, _cellSize * 0.6f);
 
             _ghostVisual.SetActive(true);
             _ghostVisual.transform.position = center + new Vector3(0f, h * 0.5f + 0.02f, 0f);
             _ghostVisual.transform.localScale = new Vector3(
-                rotated.Width * _cellSize - 0.18f,
+                rotated.Width * _cellSize - visualMargin + ghostPadding,
                 h,
-                rotated.Depth * _cellSize - 0.18f);
+                rotated.Depth * _cellSize - visualMargin + ghostPadding);
 
             bool valid = _grid.CanPlace(_hoveredCoord, def.Footprint, _currentRotation);
             if (_ghostRenderer != null)
@@ -255,11 +257,12 @@ namespace FactoryTycoon.Grid
             go.transform.SetParent(_buildingsRoot, false);
 
             Vector3 center = GridToWorldCenter(placed.Origin, placed.RotatedFootprint);
+            float visualMargin = Mathf.Min(_buildingMargin, _cellSize * 0.6f);
             go.transform.position = center + new Vector3(0f, height * 0.5f, 0f);
             go.transform.localScale = new Vector3(
-                placed.RotatedFootprint.Width * _cellSize - 0.3f,
+                placed.RotatedFootprint.Width * _cellSize - visualMargin,
                 height,
-                placed.RotatedFootprint.Depth * _cellSize - 0.3f);
+                placed.RotatedFootprint.Depth * _cellSize - visualMargin);
 
             if (go.TryGetComponent<Renderer>(out var rend) && mat != null)
             {
