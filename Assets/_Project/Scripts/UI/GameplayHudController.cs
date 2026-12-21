@@ -8,15 +8,15 @@ using UnityEngine.UIElements;
 namespace FactoryTycoon.UI
 {
     /// <summary>
-    /// Controls the Gameplay Top HUD (date, speed controls, KPI strip) and Bottom Build Drawer.
-    /// Synchronizes live with TimeController and GridSystemView, and blocks 3D grid clicks while hovering UI.
+    /// Controls the Gameplay Top HUD (date, speed controls, KPI strip) and Bottom Build Drawer
+    /// using Unity 6's PanelRenderer with versioned UI reload callbacks.
     /// </summary>
     public sealed class GameplayHudController : MonoBehaviour
     {
         private static readonly CultureInfo TrCulture = new CultureInfo("tr-TR");
         private static readonly string[] DayShortNames = { "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz" };
 
-        [SerializeField] private UIDocument _uiDocument;
+        [SerializeField] private PanelRenderer _panelRenderer;
         [SerializeField] private TimeController _timeController;
         [SerializeField] private GridSystemView _gridSystemView;
 
@@ -40,40 +40,58 @@ namespace FactoryTycoon.UI
         private readonly Button[] _buildCards = new Button[4];
 
         private int _pointerHoverDepth;
-        private bool _isBound;
+        private int _lastBoundVersion = -1;
+
+        private int _cash = 150000;
+        private int _prestige;
+        private int _happiness = 80;
+        private int _staffCount = 1;
+        private int _rawWarehousePercent;
+        private int _shippingWarehousePercent;
 
         private void Awake()
         {
-            if (_uiDocument == null) _uiDocument = GetComponent<UIDocument>();
-            if (_timeController == null) _timeController = FindAnyObjectByType<TimeController>();
-            if (_gridSystemView == null) _gridSystemView = FindAnyObjectByType<GridSystemView>();
+            if (!_panelRenderer) _panelRenderer = GetComponent<PanelRenderer>();
+            if (!_timeController) _timeController = FindAnyObjectByType<TimeController>();
+            if (!_gridSystemView) _gridSystemView = FindAnyObjectByType<GridSystemView>();
         }
 
         private void OnEnable()
         {
-            BindUi();
             SubscribeSystems();
-            RefreshAll();
+            if (_panelRenderer)
+            {
+                _panelRenderer.RegisterUIReloadCallback(HandleUiReloaded);
+            }
         }
 
         private void OnDisable()
         {
+            if (_panelRenderer)
+            {
+                _panelRenderer.UnregisterUIReloadCallback(HandleUiReloaded);
+            }
+
             UnsubscribeSystems();
             _pointerHoverDepth = 0;
         }
 
-        private void BindUi()
+        private void HandleUiReloaded(PanelRenderer panelRenderer, VisualElement root, int version)
         {
-            if (_uiDocument == null)
+            if (root == null)
             {
                 return;
             }
 
-            Root = _uiDocument.rootVisualElement;
-            if (Root == null)
+            if (version == _lastBoundVersion && ReferenceEquals(Root, root))
             {
+                RefreshAll();
                 return;
             }
+
+            _lastBoundVersion = version;
+            _pointerHoverDepth = 0;
+            Root = root;
 
             _dateMainLabel = Root.Q<Label>("DateMainLabel");
             _dateSubLabel = Root.Q<Label>("DateSubLabel");
@@ -102,7 +120,7 @@ namespace FactoryTycoon.UI
                 var speed = speedMap[i].speed;
                 var btn = Root.Q<Button>(speedMap[i].name);
                 _speedButtons[i] = (speed, btn);
-                if (btn != null && !_isBound)
+                if (btn != null)
                 {
                     btn.clicked += () =>
                     {
@@ -112,7 +130,7 @@ namespace FactoryTycoon.UI
                 }
             }
 
-            if (_buildToggleBtn != null && !_isBound)
+            if (_buildToggleBtn != null)
             {
                 _buildToggleBtn.clicked += () =>
                 {
@@ -129,7 +147,7 @@ namespace FactoryTycoon.UI
                 int index = i;
                 var card = Root.Q<Button>($"BtnBuild{i}");
                 _buildCards[i] = card;
-                if (card != null && !_isBound)
+                if (card != null)
                 {
                     card.clicked += () =>
                     {
@@ -146,16 +164,13 @@ namespace FactoryTycoon.UI
                 }
             }
 
-            if (!_isBound)
-            {
-                RegisterHoverBlocking(Root.Q<VisualElement>("CalendarPanel"));
-                RegisterHoverBlocking(Root.Q<VisualElement>("KpiPanel"));
-                RegisterHoverBlocking(_buildToggleBtn);
-                RegisterHoverBlocking(_buildDrawer);
-            }
+            RegisterHoverBlocking(Root.Q<VisualElement>("CalendarPanel"));
+            RegisterHoverBlocking(Root.Q<VisualElement>("KpiPanel"));
+            RegisterHoverBlocking(_buildToggleBtn);
+            RegisterHoverBlocking(_buildDrawer);
 
-            _isBound = true;
             PopulateBuildingCardLabels();
+            RefreshAll();
         }
 
         private void RegisterHoverBlocking(VisualElement element)
@@ -217,11 +232,11 @@ namespace FactoryTycoon.UI
                 HandleSelectedBuildingChanged(_gridSystemView.SelectedBuildingIndex);
             }
 
-            SetCash(150000);
-            SetPrestige(0);
-            SetHappiness(80);
-            SetStaffCount(1);
-            SetWarehouseFill(0, 0);
+            SetCash(_cash);
+            SetPrestige(_prestige);
+            SetHappiness(_happiness);
+            SetStaffCount(_staffCount);
+            SetWarehouseFill(_rawWarehousePercent, _shippingWarehousePercent);
         }
 
         private void PopulateBuildingCardLabels()
@@ -346,6 +361,7 @@ namespace FactoryTycoon.UI
 
         public void SetCash(int amount)
         {
+            _cash = amount;
             if (_cashLabel == null) return;
             _cashLabel.text = $"{amount.ToString("N0", TrCulture)} $";
             _cashLabel.EnableInClassList("kpi-value--cash", amount >= 0);
@@ -354,26 +370,31 @@ namespace FactoryTycoon.UI
 
         public void SetPrestige(int prestige)
         {
+            _prestige = Mathf.Clamp(prestige, 0, 100);
             if (_prestigeLabel == null) return;
-            _prestigeLabel.text = Mathf.Clamp(prestige, 0, 100).ToString();
+            _prestigeLabel.text = _prestige.ToString();
         }
 
         public void SetHappiness(int percent)
         {
+            _happiness = Mathf.Clamp(percent, 0, 100);
             if (_happinessLabel == null) return;
-            _happinessLabel.text = $"{Mathf.Clamp(percent, 0, 100)}%";
+            _happinessLabel.text = $"{_happiness}%";
         }
 
         public void SetStaffCount(int count)
         {
+            _staffCount = Mathf.Max(0, count);
             if (_staffLabel == null) return;
-            _staffLabel.text = Mathf.Max(0, count).ToString();
+            _staffLabel.text = _staffCount.ToString();
         }
 
         public void SetWarehouseFill(int rawPercent, int shippingPercent)
         {
+            _rawWarehousePercent = Mathf.Clamp(rawPercent, 0, 100);
+            _shippingWarehousePercent = Mathf.Clamp(shippingPercent, 0, 100);
             if (_warehouseLabel == null) return;
-            _warehouseLabel.text = $"HM {Mathf.Clamp(rawPercent, 0, 100)}% · SV {Mathf.Clamp(shippingPercent, 0, 100)}%";
+            _warehouseLabel.text = $"HM {_rawWarehousePercent}% · SV {_shippingWarehousePercent}%";
         }
     }
 }
