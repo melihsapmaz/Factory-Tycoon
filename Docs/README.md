@@ -13,12 +13,12 @@ Bu klasör, **Factory Tycoon** (Windows PC, 3D Low Poly endüstriyel yönetim ve
 
 ## Proje Kimliği & Teknoloji Yığını
 
-- **Oyun Adı:** Factory Tycoon
+- **Oyun Adı:** Factory Tycoon *(KARO GAMES)*
 - **Hedef Platform:** Windows (PC Desktop)
 - **Motor & Render Pipeline:** Unity `6000.6.7f1` (`x86_64`) — Universal Render Pipeline (URP `17.6.0`)
 - **Girdi Sistemi:** Unity New Input System (`com.unity.inputsystem`)
 - **Hedef Donanım Tabanı:** Ryzen 7 5700U / 8 GB RAM sınıfı dahili grafikli PC'lerde akıcı çalışma
-- **Tasarım Sürümü:** v0.3 (ChatGPT tasarım oturumundaki 30+7 kararın kesinleştirilmiş hali)
+- **Tasarım Sürümü:** v0.4 *(v0.3 Ekonomik Denge + `FactoryBaskı.pdf` tam birleşimi)*
 - **İlham Kaynakları:**
   - *Startup Company* — Şirket ve üretim yönetimi
   - *Civilization* — Stratejik arazi ve bina yerleşimi
@@ -27,7 +27,8 @@ Bu klasör, **Factory Tycoon** (Windows PC, 3D Low Poly endüstriyel yönetim ve
 ## Geliştirme Fazları (Yol Haritası)
 
 1. **Faz 0 — Temel & Altyapı *(Aktif)*:** Klasör yapısı, katmanlı `.asmdef` mimarisi, `.editorconfig`, `Docs/` dokümantasyonu, temel sahneler (`Bootstrap`, `MainMenu`, `Gameplay`), URP PC görsel temeli.
-2. **Faz 1 — Çekirdek & Dünya:** Zaman/takvim/hız motoru (`Duraklat`, `1×–8×`), 360° izometrik kamera, ızgara (grid) ve bina yerleştirme/döndürme + 7 aşamalı inşaat sistemi.
-3. **Faz 2 — Ekonomi & Üretim Döngüsü:** Başlangıç sektörleri (`Beyaz eşya`, `Mobilya ve dekorasyon`), makineler, parça tedariki, FIFO üretim sırası, hacim bazlı depolar, kalite/defo hesabı, sözleşme/pazarlık ve 28 günlük dönem finansı.
-4. **Faz 3 — İK & Araştırma:** Mavi/beyaz yaka roller, 1–100 pozitif radar yetenekleri, çok yönlü gelişim, unvanlar, mutluluk/verim, 5+ yıl kıdem & tazminat, emeklilik, yıllık enflasyon & %5 zam sınırı, şirket geneli ortak AR-GE ve ÜR-GE.
-5. **Faz 4 — Ölçekleme & Yaşam Döngüsü:** Kademeli bina yükseltme (Seviye 1–5), banka kredileri ve borç/kurtarma akışı, prestij & rakip sıralaması, çoklu fabrika, 201+ personelde fabrika otomasyonu, Save/Load ve cilalama.
+2. **Faz 1 — Çekirdek & Dünya:** Zaman/takvim/hız motoru (`Duraklat`, `1×–8×`, hız determinizmi), 360° izometrik kamera, ızgara (grid) ve bina yerleştirme/döndürme + 7 aşamalı inşaat sistemi.
+3. **Faz 2 — Ekonomi & Üretim Döngüsü:** Başlangıç sektörleri (`Beyaz eşya` 14 ürün, `Mobilya ve dekorasyon` 6 aile), makineler, parça tedariki, FIFO + rezervasyon üretim sırası, hacim bazlı depolar, kalite/defo hesabı, sözleşme/pazarlık, ilk müşteri akışı ve 28 günlük dönem finansı.
+4. **Faz 3 — İK, Hizmetler & Araştırma:** 11 rolün 6–7 eksenli pozitif radar yetenekleri, takım çalışması sinerjisi, zekâ–potansiyel ilişkisi, unvanlar, mutluluk/verim, 5+ yıl kıdem & tazminat, emeklilik (`60/64/65`), yıllık enflasyon & `%5` zam sınırı, vergi teşvikleri, işletme hizmetleri (yemekhane/temizlik/İSG/sigorta/eğitim), şirket geneli ortak AR-GE ve ÜR-GE.
+5. **Faz 4 — Ölçekleme & Yaşam Döngüsü:** İlk yatırım kilit açma yolu, kademeli bina yükseltme (Seviye 1–5), banka kredileri ve borç/kurtarma akışı, prestij & kilometre taşları (başarımlar), rakip sıralaması, merkeze uzaklık parametreli çoklu fabrika, `201+` personelde fabrika otomasyonu, fabrika satış mağazası, Save/Load.
+6. **Faz 5 — Son Faz (İleri Olaylar & Grev Mekaniği):** Fabrika geneli grev sistemi (pankart, üretim durması, talep/termin pazarlık penceresi), nadir olağandışı olaylar (hırsızlık, iş kazası, elektrik kesintisi/jeneratör, doğal afet, araç kazası) ve son cilalama.

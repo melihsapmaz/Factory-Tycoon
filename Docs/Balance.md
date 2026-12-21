@@ -1,10 +1,12 @@
-# Factory Tycoon — Sayısal Denge ve Formül Referansı (v0.3)
+# Factory Tycoon — Sayısal Denge ve Formül Referansı (v0.4)
 
-Bu belge, `FactoryTycoon.Simulation` ve `Assets/_Project/Data/` altındaki tüm ScriptableObject değerlerinin temel sayısal kaynağıdır.
+Bu belge, `FactoryTycoon.Simulation` ve `Assets/_Project/Data/` altındaki tüm ScriptableObject değerlerinin kesin sayısal kaynağıdır.
 
 ---
 
 ## 1. Binalar, Boyutlar, Maliyetler ve İnşaat Süreleri
+
+*(İnşaat süreleri **takvim günüyle** ölçülür, hafta sonları dahildir. Kurulum bedeli inşaat başında düşer. İlk açılışa kadar bina taşıma ücretsizdir.)*
 
 ### 1.1. Zorunlu Başlangıç Binaları (Toplam 16 kare = `84.000 $`)
 
@@ -12,7 +14,7 @@ Bu belge, `FactoryTycoon.Simulation` ve `Assets/_Project/Data/` altındaki tüm 
 |---|---|---|---|
 | İdari ofis | `2×2` | `18.000 $` | 2 gün (`40 sn`) |
 | Üretim binası (Seviye 1) | `2×4` | `38.000 $` | 3 gün (`60 sn`) |
-| Ham madde deposu | `2×1` | `12.000 $` | 2 gün (`40 sn`) |
+| Parça (Ham madde) deposu | `2×1` | `12.000 $` | 2 gün (`40 sn`) |
 | Sevkiyat deposu | `2×1` | `16.000 $` | 2 gün (`40 sn`) |
 
 ### 1.2. Genişleme ve Opsiyonel Binalar
@@ -20,6 +22,7 @@ Bu belge, `FactoryTycoon.Simulation` ve `Assets/_Project/Data/` altındaki tüm 
 | Bina / Arazi | Taban Boyutu | Fiyat | İnşaat Süresi (`1×`) |
 |---|---|---|---|
 | Ek arazi (bitişik parsel) | `2×4` | `24.000 $` | Anında |
+| İkinci bağımsız tesis arsası | Bağımsız | `45.000 $` | Anında |
 | AR-GE | `2×2` | `18.000 $` | 3 gün (`60 sn`) |
 | ÜR-GE | `2×2` | `16.000 $` | 3 gün (`60 sn`) |
 | Güvenlik noktası | `1×1` | `6.000 $` | 2 gün (`40 sn`) |
@@ -28,11 +31,12 @@ Bu belge, `FactoryTycoon.Simulation` ve `Assets/_Project/Data/` altındaki tüm 
 | Araç garajı | `2×2` | `20.000 $` | 2 gün (`40 sn`) |
 | Fabrika satış mağazası | `2×2` | `17.000 $` | 2 gün (`40 sn`) |
 
-### 1.3. Üretim Binası Kademeli Yükseltme (`2×4` Sabit Taban)
+### 1.3. Üretim Binası Kademeli Yükseltme (`2×4` Sabit Taban, Her Yükseltme `3 Gün`)
+*(Mevcut makineler 3 günlük geliştirme boyunca çalışmaya devam eder.)*
 
-| Seviye | Makine Kapasitesi | İnşaat / Yükseltme Bedeli | Mimari Görünüm |
+| Seviye | Makine Yeri | O Seviyeye Geçiş Bedeli | Mimari Görünüm |
 |---|---|---|---|
-| Seviye 1 | `2` makine | `38.000 $` | Küçük sanayi atölyesi |
+| Seviye 1 | `2` makine | `38.000 $` *(ilk inşaat)* | Küçük sanayi atölyesi |
 | Seviye 2 | `4` makine | `30.000 $` | Modern üretim atölyesi |
 | Seviye 3 | `6` makine | `45.000 $` | Orta ölçekli fabrika |
 | Seviye 4 | `8` makine | `65.000 $` | Büyük endüstriyel tesis |
@@ -40,11 +44,25 @@ Bu belge, `FactoryTycoon.Simulation` ve `Assets/_Project/Data/` altındaki tüm 
 
 ---
 
-## 2. Zaman ve Takvim Hız Tablosu
+## 2. İlk Yatırım Yolu (Kilit Açma Koşulları)
 
-- **Çalışma Günleri:** Pazartesi–Cuma `07:00–17:00` (haftada 5 iş günü, 1 dönemde 20 iş günü).
-- **1 Finansal Dönem:** `28 gün` (4 hafta).
-- **1 Oyun Yılı:** `13 dönem` (`364 gün`), `1×` hızda `~2 saat 1 dakika`.
+| Koşul | Açılan Seçenek | Önerilen Bedel |
+|---|---|---|
+| İlk teslimat | Stok satışına hızlı erişim | Ücretsiz |
+| `3` zamanında teslimat | Bitişik `2×4` ek parsel | `24.000 $` |
+| İlk ek parsel | `2×2` AR-GE binası | `18.000 $` |
+| İlk yeni ürün | `2×2` ÜR-GE binası | `16.000 $` |
+| `Prestij 35` ve `10` teslimat | İkinci bağımsız tesis arsası | `45.000 $` |
+| `201` çalışan | Tesis bazlı otomasyon *(kalıcı)* | Ücretsiz |
+
+- **İlk AR-GE Projesi:** `4 hafta` sürer (`Mühendis ücreti 2.000 $` + `Proje gideri 2.000 $` = `4.000 $`).
+
+---
+
+## 3. Zaman ve Takvim Hız Tablosu
+
+- **Çalışma Saatleri:** Pazartesi–Cuma `07:00–17:00` (`10 saat`, haftada `5` iş günü, 1 dönemde `20` iş günü).
+- **1 Finansal Dönem:** `28 gün` (4 hafta) · **1 Oyun Yılı:** `13 dönem` (`364 gün`, `1×` hızda `~2 saat 1 dakika`).
 
 | Hız Kademesi | 1 Oyun Günü | 1 Dönem (28 Gün) |
 |---|---|---|
@@ -58,131 +76,99 @@ Bu belge, `FactoryTycoon.Simulation` ve `Assets/_Project/Data/` altındaki tüm 
 
 ---
 
-## 3. Makine Kademeleri ve Başlangıç Reçeteleri
+## 4. Makine Kademeleri, Reçeteler ve Depo Hacimleri
 
-### 3.1. Su Isıtıcısı Makine Kademeleri
+### 4.1. Makine Kademeleri (`Su Isıtıcısı / Masa`)
 
-| Özellik | Ekonomik | Standart | Gelişmiş |
+| Makine | Fiyat | Kadro | Günlük Adet | Kalite | Hurda (Defo) | Günlük Elektrik (Tam) |
+|---|---|---|---|---|---|---|
+| Ekonomik | `18.000 $` | `3` | `32 / 16` | `60` | `%4` | `30 $` |
+| Standart | `30.000 $` | `2` | `40 / 20` | `75` | `%2` | `20 $` |
+| Gelişmiş | `48.000 $` | `1` | `52 / 26` | `90` | `%1` | `10 $` |
+
+- **Elektrik Formülü:** $\text{Elektrik} = \text{Tasarlanan Kadro} \times \text{Çalışılan Saat} \times 1\,\$$ (`0` operatörde `0 $`).
+- **Hız Çarpanı:** $\text{Efektif Hız} = \text{Günlük Adet} \times \frac{\text{Mevcut Operatör}}{\text{Tasarlanan Kadro}}$.
+- **Geri Dönüş Süresi (`588` satışta):** Standart makinenin `+12.000 $` farkı `~6,4 dönem`, Gelişmiş makinenin `+18.000 $` farkı `~11,9 dönem`.
+
+### 4.2. Başlangıç Ürünleri & Depo / Araç Hacimleri
+
+| Ürün | Adet Bazlı Reçete | Parça Maliyeti | Referans Satış | Nakliye | Depo Hacmi |
+|---|---|---|---|---|---|
+| Su ısıtıcısı | `1× Elektronik (24 $)` + `2× Mekanik (12 $)` | `48 $` | `100 $` | `6 $` | `1 birim` |
+| Masa | `2× Ahşap panel (32 $)` + `4× Bağlantı seti (8 $)` | `96 $` | `200 $` | `12 $` | `2 birim` |
+
+- **Önerilen Kapasiteler:** Parça deposu `1.200` birim (`1 parça = 1 birim`) · Sevkiyat deposu `600` birim · Sevkiyat aracı `200` birim.
+- **Kalite Formülü:** $\text{Kalite} = 0.40 \times Q_{\text{parça}} + 0.30 \times Q_{\text{operatör}} + 0.30 \times Q_{\text{makine}}$.
+
+---
+
+## 5. Başlangıç Ekonomisi ve 4 Haftalık Kâr Testi
+
+### 5.1. Başlangıç Yatırımı (`150.000 $` Sermaye)
+- 4 Zorunlu bina: `-84.000 $` → `66.000 $`
+- 1 Standart makine: `-30.000 $` → `36.000 $` *(min. `15.000 $` işletme sermayesi bırakılmalı)*
+- İlk 5 iş günü için parça (`200` ısıtıcı / `100` masa): `-9.600 $` → **`26.400 $`** çalışma sermayesi
+- İlk müşteri talebi (1. hafta): `140` su ısıtıcısı veya `70` masa.
+
+### 5.2. 8 Kişilik Başlangıç Kadrosu (`11.200 $ / dönem`) & İş Yükleri
+
+| Görev | Kişi | Kişi Başı | Önerilen İş Yükü |
 |---|---|---|---|
-| Satın alma fiyatı | `18.000 $` | `30.000 $` | `48.000 $` |
-| Operatör kapasitesi | `3` | `2` | `1` |
-| Günlük üretim | `32 adet` | `40 adet` | `52 adet` |
-| Üretim kalitesi | `60` | `75` | `90` |
-| Defo ihtimali | `%4` | `%2` | `%1` |
-| Günlük elektrik (tam kapasite) | `30 $` | `20 $` | `10 $` |
+| İnsan kaynakları | 1 | `1.800 $` | `50` çalışan |
+| Muhasebe | 1 | `1.600 $` | `60` çalışan |
+| Satın alma | 1 | `1.500 $` | Haftada `8` alım |
+| Satış ve pazarlama | 1 | `1.700 $` | Haftada `5` sözleşme |
+| Depo görevlisi | 2 | `1.100 $` | Günde `180` hacim birimi / kişi |
+| Operatör | 2 | `1.200 $` | Standart makine başına `2` |
 
-- **Eksik Operatör Formülü (Standart örnek):** `2/2 → 40 adet/gün`, `1/2 → 20 adet/gün`, `0/2 → 0 adet/gün` (elektrik = `0 $`).
+- **Sabit Giderler:** `11.200 $` maaş + `1.800 $` bina/yemek/temel hizmet = **`13.000 $ / dönem`**.
 
-### 3.2. Başlangıç Ürünleri Dengesi (Beyaz Eşya vs. Mobilya)
+### 5.3. 4 Haftalık (`%75` Kapasite) Kâr & Talep Duyarlılığı
+- **Temel Senaryo (`588` ısıtıcı / `294` masa):** Gelir `+58.800 $` − Parça `28.800 $` − Elektrik `300 $` − Sevkiyat `3.528 $` − Sabit `13.000 $` = `13.172 $` vergi öncesi → **`%10` vergi (`1.317,20 $`)** → **Net Kâr: `11.854,80 $`**.
+- **Birim Katkı & Başabaş:** Sağlam ısıtıcı katkısı `44,51 $` (masa `89,02 $`) → Başabaş: **`293` ısıtıcı** veya **`147` masa** (`~%37` kapasite).
+- **Talep Senaryoları (Isıtıcı / Masa → Net Sonuç):**
+  `0 / 0 → -13.000 $` · `280 / 140 → -537 $` · `320 / 160 → +1.119 $` · `480 / 240 → +7.528 $` · `588 / 294 → +11.855 $` · `784 / 392 (Tam) → +19.706 $`.
+- **İlk Genişleme (3. Dönem Sonu, `~28 dk` `1×`):** Kasa `71.564,40 $` − Ek parsel (`24k`) − AR-GE (`18k`) − İlk proje & mühendis (`4k`) = `25.564,40 $`.
 
-| Özellik | Su Isıtıcısı *(Beyaz Eşya)* | Masa *(Mobilya)* |
+---
+
+## 6. İK, Mutluluk, Kıdem, Emeklilik ve Enflasyon
+
+### 6.1. Mutluluk → Verim Çarpanı
+
+| Mutluluk | Verim Çarpanı | Durum |
 |---|---|---|
-| Standart makine fiyatı | `30.000 $` | `30.000 $` |
-| Operatör sayısı | `2` | `2` |
-| Günlük üretim | `40 adet` | `20 adet` |
-| Parça reçetesi & maliyeti | `48 $` (`1× Elektronik 24$` + `2× Mekanik 24$`) | `96 $` (`2× Ahşap panel 64$` + `4× Bağlantı seti 32$`) |
-| Referans satış fiyatı | `100 $` | `200 $` |
-| Birim nakliye | `6 $` | `12 $` |
-| Depo hacmi | `1 birim` | `2 birim` |
+| `90–100` | `1,10` (`+%10`) | Çok mutlu |
+| `75–89` | `1,05` (`+%5`) | Mutlu |
+| `60–74` | `1,00` (`%0`) | Normal |
+| `40–59` | `0,95` (`-%5`) | Memnuniyetsiz |
+| `20–39` | `0,90` (`-%10`) | Mutsuz |
+| `0–19` | `0,85` (`-%15`) | Çok mutsuz |
 
-### 3.3. Kalite Formülü
-$$\text{Ürün Kalitesi} = 0.40 \times Q_{\text{hammadde}} + 0.30 \times Q_{\text{operatör}} + 0.30 \times Q_{\text{makine}}$$
+### 6.2. Kıdem, İstifa, Tazminat ve Emeklilik
+- **İstifa (`< 5 yıl`):** `Mutluluk < 20` + `Bağlılık < 30` + `14 gün` kesintisiz → haftalık `%10` olasılık (`5+ yıl` = `%0`).
+- **Tazminat:** $\text{Tazminat} = \text{Güncel Dönem Maaşı} \times \frac{\text{Hizmet Günü}}{364}$ (`< 364 gün` veya istifada `0 $`).
+- **Emeklilik:** Giriş `18+` · Bildirim `60` · 1 yıllık uyarı `64` · Zorunlu emeklilik `65`.
 
----
-
-## 4. Başlangıç Ekonomisi ve 4 Haftalık Simülasyon
-
-### 4.1. Başlangıç Nakit Akışı (`150.000 $` Sermaye)
-- 4 Zorunlu bina: `-84.000 $` (Kalan: `66.000 $`)
-- 1 Standart makine: `-30.000 $` (Kalan: `36.000 $`)
-- İlk haftalık parça alımı: `-9.600 $` (Kalan çalışma sermayesi: **`26.400 $`**)
-
-### 4.2. Önerilen Başlangıç Kadrosu (8 Kişi = `11.200 $ / dönem`)
-
-| Rol | Adet | Dönem Maaşı | Toplam |
-|---|---|---|---|
-| İnsan kaynakları | 1 | `1.800 $` | `1.800 $` |
-| Muhasebe | 1 | `1.600 $` | `1.600 $` |
-| Satın alma | 1 | `1.500 $` | `1.500 $` |
-| Satış ve pazarlama | 1 | `1.700 $` | `1.700 $` |
-| Ham madde depo personeli | 1 | `1.100 $` | `1.100 $` |
-| Sevkiyat depo personeli | 1 | `1.100 $` | `1.100 $` |
-| Üretim operatörü | 2 | `1.200 $` | `2.400 $` |
-| **Toplam** | **8** | — | **`11.200 $`** |
-
-### 4.3. Departman İş Yükü Kapasiteleri (Personel Başına)
-
-| Departman | Kapasite |
-|---|---|
-| İnsan kaynakları | `50 çalışan` |
-| Muhasebe | `60 çalışan` |
-| Satın alma | `Haftalık 8 işlem` |
-| Satış ve pazarlama | `Haftalık 5 sözleşme` |
-| Depo personeli | `Günlük 180 hacim birimi` |
-
-*(Kapasite aşımında ilgili departmanda verim ve mutluluk düşer.)*
-
-### 4.4. 1 Dönemlik (4 Hafta) %75 Kapasite Kârlılık Özeti
-- **Üretim:** `600` su ısıtıcısı (`12` defo → `588` satılabilir) / `300` masa (`6` defo → `294` satılabilir)
-- **Satış Geliri:** `+58.800 $`
-- **Giderler:** Parça `-28.800 $` · Maaş `-11.200 $` · Elektrik `-300 $` · Nakliye `-3.528 $` · Diğer sabit giderler `-1.800 $` *(Toplam sabit gider: `13.000 $`)*
-- **Faaliyet Kârı:** `13.172 $` → **Vergi (`%10`, pozitif faaliyet kârından):** `-1.317 $`
-- **Net Kâr:** **`11.855 $ / dönem`**
-- **Başabaş Noktası:** `293 su ısıtıcısı` veya `147 masa` (`~%37` kapasite)
-- **Makine Kademesine Göre Net Kâr (588 satışta):** Ekonomik `9.988 $` · Standart `11.855 $` · Gelişmiş `13.364 $`
-- **İlk Genişleme Hedefi:** 3. dönem sonunda (`~28 dk` `1×`) kasa `~71.564 $` → Ek arazi (`24k`) + AR-GE (`18k`) + mühendis/araştırma (`4k`) sonrası `~25.564 $` nakit kalır.
+### 6.3. Yıllık Ekonomik Artış ve `%5` Zam Sınırı
+- **Yıllık Piyasa Artışı (`%1 / %2 / %3 / %4 / %5`) Olasılıkları:** Sırasıyla **`%10, %30, %35, %20, %5`**.
+- **20 Yıllık `%3` Örnek Seyir (Sabit Hacim):** Başlangıç `100 $ / 11.200 $ / 11.855 $` → Yıl 5 `115,93 $ / 12.984 $ / 13.743 $` → Yıl 10 `134,39 $ / 15.052 $ / 15.932 $` → Yıl 20 `180,61 $ / 20.228 $ / 21.411 $`.
+- Satın alma gücü karşılaştırması için **yıllık fiyat endeksi** tutulur.
 
 ---
 
-## 5. İK, Mutluluk, Kıdem, Emeklilik ve Enflasyon Tabloları
+## 7. Banka Kredileri, Prestij, Şirket Değeri ve Olay Sınırları
 
-### 5.1. Mutluluk → Verim Etkisi
+### 7.1. Tek Aktif Kredi Paketleri
 
-| Mutluluk | Durum | Verim Etkisi |
-|---|---|---|
-| `90–100` | Çok mutlu | `+%10` |
-| `75–89` | Mutlu | `+%5` |
-| `60–74` | Normal | `%0` |
-| `40–59` | Memnuniyetsiz | `-%5` |
-| `20–39` | Mutsuz | `-%10` |
-| `0–19` | Çok mutsuz | `-%15` |
+| Paket | Anapara | Vade | Dönem Taksiti | Toplam Ödeme | Açılış Koşulu |
+|---|---|---|---|---|---|
+| Küçük | `10.000 $` | `6 dönem` | `1.833,33 $` *(son: `1.833,35 $`)* | `11.000 $` | Kurtarma için her zaman açık |
+| Orta | `30.000 $` | `12 dönem` | `2.875,00 $` | `34.500 $` | `75.000 $` şirket değeri |
+| Büyük | `100.000 $` | `24 dönem` | `5.000,00 $` | `120.000 $` | `250.000 $` şirket değeri + min. `1` kapanmış kredi |
 
-### 5.2. Kıdem, İstifa ve Emeklilik Kuralları
-- **İstifa (< 5 yıl):** `Mutluluk < 20` ve `Bağlılık < 30` durumu `≥ 14 gün` sürerse haftalık `%10` istifa ihtimali.
-- **5+ Yıl Kıdem:** İstifa ihtimali `%0`.
-- **Kıdem Tazminatı:** $\text{Tazminat} = \text{Güncel Dönem Maaşı} \times \text{Kıdem Yılı}$ (1 yıl altında `0 $`, 1 yıl üstünde küsuratlı süreler dahil).
-- **Emeklilik:** İşe alım `18+` · Bildirim `60 yaş` (1 oyun yılı önce İK uyarır) · Zorunlu emeklilik `65 yaş`.
-
-### 5.3. Yıllık Ekonomik Artış ve %5 Zam Sınırı
-- **Yıllık Piyasa Artışı:** Durgun `%1` · Düşük `%2` · Normal `%3` *(en sık `%2–%3`)* · Hareketli `%4` · Yüksek `%5`.
-- **Çalışan Zam Beklentisi (Piyasa `+%3` iken örnek):** Düşük performans `%2` · Normal `%3` · Yüksek `%4` · Çok başarılı `%5` · Piyasa üstü maaş `%1`.
-- **Üst Sınır:** Maksimum `%5` (`%0` zam mümkün, mutluluk/bağlılık düşer).
-
----
-
-## 6. Banka Kredileri, Prestij ve Şirket Değeri
-
-### 6.1. Banka Kredileri (Aynı Anda En Fazla 1 Aktif Kredi)
-
-| Paket | Anapara | Vade | Toplam Geri Ödeme | Koşul |
-|---|---|---|---|---|
-| Küçük | `10.000 $` | `6 dönem` | `11.000 $` (`%10`) | Başlangıçtan itibaren |
-| Orta | `30.000 $` | `12 dönem` | `34.500 $` (`%15`) | Başlangıçtan itibaren |
-| Büyük | `100.000 $` | `24 dönem` | `120.000 $` (`%20`) | Şirket değeri ve ödeme geçmişi |
-
-### 6.2. Prestij (`0–100`) Ağırlıkları
-
-| Bileşen | Ağırlık |
-|---|---|
-| Zamanında teslimat | `%30` |
-| Ürün kalitesi | `%25` |
-| Müşteri memnuniyeti | `%20` |
-| Finansal istikrar | `%10` |
-| Personel mutluluğu | `%10` |
-| Kurumsal altyapı | `%5` |
-
-### 6.3. Şirket Değeri & Piyasa
-- **Şirket Değeri:**
-  $$\text{Şirket Değeri} = \text{Nakit} + \text{Varlık Satış Değerleri} + \text{Stok Maliyet Değeri} - \text{Toplam Borçlar}$$
-- **Dönemsel Talep Dalgalanması:** `±%15`
-- **Otomasyon Eşiği:** Toplam şirket çalışanı `> 200` (`201.` personelde kalıcı açılır). *(Denge notu: Max seviye fabrikada ~42 çalışan olduğundan ~5 gelişmiş fabrika gerektirir; oyun testlerinde izlenecektir.)*
+### 7.2. Prestij (`0–100`) ve Şirket Değeri
+- **Prestij Ağırlıkları:** Zamanında teslimat `%30` · Kalite `%25` · Müşteri memnuniyeti `%20` · Mali istikrar `%10` · Çalışan memnuniyeti `%10` · Altyapı/Güvenlik/Mağaza `%5`.
+- **Şirket Değeri:** $\text{Nakit} + \text{Varlık Satış Bedeli} + \text{Maliyetle İzlenen Stok} - \text{Kalan Anapara ve Borçlar}$ *(kredi kullanımı anlık şirket değerini artırmaz; eksi bakiye ikinci kez borç düşülmez)*.
+- **Piyasa & Olaylar:** Dönemsel talep dalgalanması `±%15` · İlk `4 hafta` rastgele olumsuz olay `0` · Sonrasında iki rastgele olumsuz olay arası min. `14 gün`.
+- **Otomasyon Eşiği:** `201.` personelde kalıcı açılır *(max seviye fabrikada ~42 çalışan → ~5 gelişmiş fabrika; testte izlenecek)*.

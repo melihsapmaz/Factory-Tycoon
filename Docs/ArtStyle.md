@@ -74,12 +74,16 @@ Her yeni bina inşaatı normal hızda 2–3 oyun günü sürer ve ilerleme yüzd
 
 ## 6. UI/UX ve Performans İlkeleri
 
-### 6.1. Arayüz İlkeleri
-- Bina üzerine gelindiğinde (hover) hızlı özet kartı.
-- Sorunlu binalarda (eksik operatör, depo dolu, arıza vb.) net uyarı ikonları (`#D64545` / `#FFCC00`).
-- Departmanlara göre filtreleme.
-- Bilgi katmanları (overlays): Üretim, mutluluk, trafik ve depo yoğunluğu görünümleri.
-- Personel kartlarında `1–100` pozitif radar yetenek grafiği + maaş beklentisi ayrı gösterim.
+### 6.1. Referans HUD Yerleşimi ve Arayüz İlkeleri
+- **Üst Bilgi Çubuğu:** Tarih (`01.01.2024`), hız kontrolleri (`Duraklat`, `1×`, `2×`, `3×`, `4×`, `6×`, `8×`), nakit, prestij (taç ikonu), çalışan mutluluğu, personel sayısı, sözleşmeler/görev panosu ve bildirim zili.
+- **Sol Dikey Menü:** Ayarlar, fabrika/inşaat menüsü, başarımlar (kilometre taşları), harita/tesisler arası geçiş.
+- **Arazi & Mimari Referansları:** Sarı dış çerçeveli gri/krem yapılaşma parselleri, yaya geçitli ve trafik ışıklı organize sanayi yolları, ikiz yükleme rampalı binalar, çatı pencereleri (skylight), güneş panelleri ve çatı havalandırma üniteleri.
+- **Etkileşim & Katmanlar:**
+  - Bina üzerine gelindiğinde (hover) hızlı özet kartı.
+  - Sorunlu binalarda (eksik operatör, depo dolu, arıza vb.) net uyarı ikonları (`#D64545` / `#FFCC00`).
+  - Departmanlara göre filtreleme ve bilgi katmanları (üretim, mutluluk, trafik, depo yoğunluğu).
+  - Personel kartlarında `1–100` pozitif radar yetenek grafiği + maaş beklentisi ayrı gösterim.
+  - **Faz 5 (Grev Görseli):** Grev anında bina önünde toplu pankart göstergesi ve tıklayınca açılan talep/termin pazarlık penceresi.
 
 ### 6.2. Hedef Donanım & Optimizasyon (`Ryzen 7 5700U / 8 GB RAM`)
 - Uzak binalar ve props için **LOD (Level of Detail)** grupları.

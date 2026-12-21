@@ -89,11 +89,12 @@ flowchart TD
 - Yeni bir sektör (ör. `Otomotiv` veya `Tekstil`) ya da yeni bir ürün eklemek kod değişikliği gerektirmeden yeni veri varlıkları oluşturarak yapılabilmelidir.
 - Çalışma zamanı verileri (anlık stok, nakit, personel durumu) düz C# sınıflarında/struct'larında tutulur; ScriptableObject'ler çalışma zamanında **mutasyona uğratılmaz (read-only tanım)**.
 
-### 3.3. Zaman ve Hız Mimarisi
+### 3.3. Zaman, Hız ve Determinizm Mimarisi
 - Zaman motoru `Duraklat (0×)` ve `1×, 2×, 3×, 4×, 6×, 8×` hızlarını destekler.
 - Normal hızda (`1×`) `1 oyun günü = 20 sn` (`07:00–17:00` çalışma penceresi).
-- Dönem sonu (her 28 günde bir: maaşlar, sabit giderler, vergi, kredi taksiti, talep dalgalanması) ve yıl sonu (her 13 dönemde bir: enflasyon artışı, yıllık zamlar, emeklilik/kıdem güncellemeleri) olay tabanlı tetiklenir.
-- Kritik olaylar (nakit eksiye düşme, emeklilik uyarısı vb.) zaman motorunu otomatik olarak `0×` durumuna çekebilir.
+- **Hız Determinizmi Kuralı:** Aynı kayıt dosyası `1×` ve `8×` hızda eşit oyun süresi ilerletildiğinde **stok, nakit ve üretim kuyruğu birebir aynı kalmalıdır.** Bu nedenle simülasyon sabit adım (*fixed simulation tick*) ile ilerler, değişken `Time.deltaTime` doğrudan ekonomik hesaplara girmez.
+- Dönem sonu (her 28 günde bir: maaşlar, sabit giderler, vergi, kredi taksiti, talep dalgalanması) ve yıl sonu (her 13 dönemde bir: enflasyon artışı, yıllık fiyat endeksi, yıllık zamlar, emeklilik/kıdem güncellemeleri) olay tabanlı tetiklenir.
+- Kritik olaylar (nakit eksiye düşme, emeklilik uyarısı, üretimin durması vb.) zaman motorunu otomatik olarak `0×` durumuna çekebilir; aynı sorun çözümsüz beklerken oyuncuyu tekrar tekrar duraklatmaz.
 
 ### 3.4. Kayıt Sistemi (Save / Load)
 - Hem **otomatik kayıt** (dönem başı / belirli aralıklarla) hem **manuel kayıt** desteklenir.
@@ -105,7 +106,8 @@ flowchart TD
 
 - **Format & İsimlendirme:** Proje kökündeki [.editorconfig](../.editorconfig) geçerlidir (UTF-8, 4 boşluk, Allman süslü parantez, özel alanlar `_camelCase`, genel üyeler `PascalCase`).
 - **EditMode Birim Testleri (`Assets/_Project/Tests/EditMode/`):**
-  - Kalite formülü (`%40 + %30 + %30`), başabaş/vergi hesabı, FIFO + hammadde önceliği, 5+ yıl kıdem/tazminat/emeklilik, maksimum `%5` zam sınırı ve kredi geri ödemesi gibi tüm kurallar EditMode NUnit testleriyle doğrulanır.
+  - `1×` vs `8×` hız determinizmi testi (aynı başlangıç durumunda birebir aynı nakit, stok ve kuyruk).
+  - Kalite formülü (`%40 + %30 + %30`), elektrik formülü, başabaş/vergi hesabı, FIFO + parça rezervasyonu, 5+ yıl kıdem/tazminat/emeklilik (`60/64/65`), maksimum `%5` zam sınırı, kredi açılış/geri ödeme kuralları ve olay `14 gün` soğuma sınırı.
 - **PlayMode Testleri (`Assets/_Project/Tests/PlayMode/`):**
   - Sahne yükleme, grid yerleşimi, kamera sınırları ve temel UI etkileşimleri.
 
