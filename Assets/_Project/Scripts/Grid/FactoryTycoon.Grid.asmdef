@@ -4,7 +4,8 @@
     "references": [
         "FactoryTycoon.Core",
         "FactoryTycoon.Simulation",
-        "FactoryTycoon.Utilities"
+        "FactoryTycoon.Utilities",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

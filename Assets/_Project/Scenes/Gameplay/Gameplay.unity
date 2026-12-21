@@ -357,6 +357,62 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &734217122
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 734217124}
+  - component: {fileID: 734217123}
+  m_Layer: 0
+  m_Name: GridSystem
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &734217123
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 734217122}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f43a7e75c5102641ab31b276389c5cf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FactoryTycoon.Grid::FactoryTycoon.Grid.GridSystemView
+  _cellSize: 4
+  _starterWidth: 4
+  _starterDepth: 4
+  _concreteMaterial: {fileID: 2100000, guid: ae2043a72400d3149b8fdcab443a0932, type: 2}
+  _safetyYellowMaterial: {fileID: 2100000, guid: 7ef0e710425186f42b6a336d0888a76a, type: 2}
+  _validGhostMaterial: {fileID: 2100000, guid: 09ff83bfed29a4a448ef4b56dfe5bc4a, type: 2}
+  _invalidGhostMaterial: {fileID: 2100000, guid: 506f4bb5e2848b04e9fc2fd5bf411389, type: 2}
+  _availableBuildings:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+--- !u!4 &734217124
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 734217122}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &878097094
 GameObject:
   m_ObjectHideFlags: 0
@@ -518,12 +574,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1037090203}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.31511056, y: -0.35973644, z: 0.13052306, w: 0.86848074}
-  m_LocalPosition: {x: 22, y: 26, z: -22}
+  m_LocalRotation: {x: 0.309017, y: -0, z: -0, w: 0.95105654}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1635540486}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1072597778
 GameObject:
@@ -556,14 +612,75 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1635540484
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1635540486}
+  - component: {fileID: 1635540485}
+  m_Layer: 0
+  m_Name: CameraRig
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1635540485
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1635540484}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cec65b0df95ea6b4e90eba34db003a4b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FactoryTycoon.Camera::FactoryTycoon.Camera.IsometricCameraController
+  _cameraTransform: {fileID: 1037090207}
+  _panSpeed: 24
+  _dragPanSensitivity: 0.045
+  _boundsMin: {x: -10, y: -10}
+  _boundsMax: {x: 36, y: 36}
+  _keyOrbitSpeed: 95
+  _mouseOrbitSensitivity: 0.28
+  _initialYaw: -45
+  _minDistance: 12
+  _maxDistance: 58
+  _initialDistance: 30
+  _zoomStep: 4
+  _minPitch: 36
+  _maxPitch: 56
+  _smoothSharpness: 12
+--- !u!4 &1635540486
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1635540484}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 8, y: 0, z: 8}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1037090207}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
   - {fileID: 1072597779}
-  - {fileID: 1037090207}
   - {fileID: 563139311}
   - {fileID: 550601909}
   - {fileID: 693464367}
   - {fileID: 94580724}
   - {fileID: 878097095}
+  - {fileID: 1635540486}
+  - {fileID: 734217124}

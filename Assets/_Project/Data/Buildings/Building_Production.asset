@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27e02a023560cad479d430c49836b980, type: 3}
+  m_Name: Building_Production
+  m_EditorClassIdentifier: FactoryTycoon.Grid::FactoryTycoon.Grid.BuildingDefinition
+  _id: production
+  _displayName: "\xDCretim Binas\u0131"
+  _isRequiredStarter: 1
+  _footprint:
+    Width: 2
+    Depth: 4
+  _cost: 38000
+  _buildDurationDays: 3
+  _placeholderMaterial: {fileID: 2100000, guid: daae655394d41244d99edce61ded2da2, type: 2}
+  _placeholderHeight: 5
