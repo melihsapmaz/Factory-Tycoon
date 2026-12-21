@@ -389,6 +389,7 @@ MonoBehaviour:
   _cellSize: 4
   _starterWidth: 4
   _starterDepth: 4
+  _buildingMargin: 1.1
   _concreteMaterial: {fileID: 2100000, guid: ae2043a72400d3149b8fdcab443a0932, type: 2}
   _safetyYellowMaterial: {fileID: 2100000, guid: 7ef0e710425186f42b6a336d0888a76a, type: 2}
   _validGhostMaterial: {fileID: 2100000, guid: 467d5f11a878b7c4095364784a0c19bf, type: 2}
@@ -609,9 +610,70 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 1367538011}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1367538010
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1367538011}
+  - component: {fileID: 1367538013}
+  - component: {fileID: 1367538012}
+  m_Layer: 0
+  m_Name: TimeSystem
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1367538011
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1367538010}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1072597779}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1367538012
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1367538010}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d984550e5397c54b90d0a085874a2b2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FactoryTycoon.UI::FactoryTycoon.UI.TimeShortcutInput
+  _timeController: {fileID: 1367538013}
+--- !u!114 &1367538013
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1367538010}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aaeae1970a1c02f4e88f6dee1df6d5c5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FactoryTycoon.Core::FactoryTycoon.Core.TimeController
+  _initialSpeed: 0
+  _maxDeltaTimeClamp: 0.25
 --- !u!1 &1635540484
 GameObject:
   m_ObjectHideFlags: 0
