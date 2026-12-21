@@ -1,0 +1,98 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="project://database/Assets/_Project/UI/Styles/GameplayHUD.uss" />
+
+    <ui:VisualElement name="HudRoot" class="hud-root" picking-mode="Ignore">
+        <!-- TOP BAR -->
+        <ui:VisualElement name="TopBar" class="top-bar" picking-mode="Ignore">
+            <!-- Calendar & Speed -->
+            <ui:VisualElement name="CalendarPanel" class="hud-panel calendar-group">
+                <ui:VisualElement class="date-block" picking-mode="Ignore">
+                    <ui:Label name="DateMainLabel" text="Y1 · D01 · G01" class="date-main" picking-mode="Ignore" />
+                    <ui:Label name="DateSubLabel" text="Pzt 07:00 · DURAKLATILDI" class="date-sub date-sub--off" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+                <ui:VisualElement name="SpeedRow" class="speed-row">
+                    <ui:Button name="BtnSpeed0" text="||" class="speed-btn speed-btn--paused-active" />
+                    <ui:Button name="BtnSpeed1" text="1x" class="speed-btn" />
+                    <ui:Button name="BtnSpeed2" text="2x" class="speed-btn" />
+                    <ui:Button name="BtnSpeed3" text="3x" class="speed-btn" />
+                    <ui:Button name="BtnSpeed4" text="4x" class="speed-btn" />
+                    <ui:Button name="BtnSpeed6" text="6x" class="speed-btn" />
+                    <ui:Button name="BtnSpeed8" text="8x" class="speed-btn" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- KPIs -->
+            <ui:VisualElement name="KpiPanel" class="hud-panel kpi-strip">
+                <ui:VisualElement class="kpi-item" picking-mode="Ignore">
+                    <ui:Label text="NAKİT" class="kpi-label" picking-mode="Ignore" />
+                    <ui:Label name="CashValueLabel" text="150.000 $" class="kpi-value kpi-value--cash" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="kpi-item" picking-mode="Ignore">
+                    <ui:Label text="PRESTİJ" class="kpi-label" picking-mode="Ignore" />
+                    <ui:Label name="PrestigeValueLabel" text="0" class="kpi-value kpi-value--prestige" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="kpi-item" picking-mode="Ignore">
+                    <ui:Label text="MUTLULUK" class="kpi-label" picking-mode="Ignore" />
+                    <ui:Label name="HappinessValueLabel" text="80%" class="kpi-value kpi-value--happiness" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="kpi-item" picking-mode="Ignore">
+                    <ui:Label text="PERSONEL" class="kpi-label" picking-mode="Ignore" />
+                    <ui:Label name="StaffValueLabel" text="1" class="kpi-value kpi-value--staff" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="kpi-item kpi-item--last" picking-mode="Ignore">
+                    <ui:Label text="DEPO" class="kpi-label" picking-mode="Ignore" />
+                    <ui:Label name="WarehouseValueLabel" text="HM 0% · SV 0%" class="kpi-value kpi-value--warehouse" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Build Mode Toggle -->
+            <ui:Button name="BtnBuildToggle" text="İNŞAAT [B]" class="build-toggle-btn" />
+        </ui:VisualElement>
+
+        <!-- BOTTOM BUILD DRAWER -->
+        <ui:VisualElement name="BottomContainer" class="bottom-container" picking-mode="Ignore">
+            <ui:VisualElement name="BuildDrawer" class="build-drawer build-drawer--hidden">
+                <ui:VisualElement name="BuildCardsRow" class="build-cards-row">
+                    <ui:Button name="BtnBuild0" class="build-card build-card--selected">
+                        <ui:VisualElement class="build-card-header" picking-mode="Ignore">
+                            <ui:Label text="1" class="build-card-hotkey" picking-mode="Ignore" />
+                            <ui:Label name="BuildSize0" text="2x2 · 2 gün" class="build-card-size" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:Label name="BuildTitle0" text="İdari Ofis" class="build-card-title" picking-mode="Ignore" />
+                        <ui:Label name="BuildCost0" text="18.000 $" class="build-card-meta" picking-mode="Ignore" />
+                    </ui:Button>
+
+                    <ui:Button name="BtnBuild1" class="build-card">
+                        <ui:VisualElement class="build-card-header" picking-mode="Ignore">
+                            <ui:Label text="2" class="build-card-hotkey" picking-mode="Ignore" />
+                            <ui:Label name="BuildSize1" text="2x4 · 3 gün" class="build-card-size" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:Label name="BuildTitle1" text="Üretim Binası" class="build-card-title" picking-mode="Ignore" />
+                        <ui:Label name="BuildCost1" text="38.000 $" class="build-card-meta" picking-mode="Ignore" />
+                    </ui:Button>
+
+                    <ui:Button name="BtnBuild2" class="build-card">
+                        <ui:VisualElement class="build-card-header" picking-mode="Ignore">
+                            <ui:Label text="3" class="build-card-hotkey" picking-mode="Ignore" />
+                            <ui:Label name="BuildSize2" text="2x1 · 2 gün" class="build-card-size" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:Label name="BuildTitle2" text="Parça Deposu" class="build-card-title" picking-mode="Ignore" />
+                        <ui:Label name="BuildCost2" text="12.000 $" class="build-card-meta" picking-mode="Ignore" />
+                    </ui:Button>
+
+                    <ui:Button name="BtnBuild3" class="build-card">
+                        <ui:VisualElement class="build-card-header" picking-mode="Ignore">
+                            <ui:Label text="4" class="build-card-hotkey" picking-mode="Ignore" />
+                            <ui:Label name="BuildSize3" text="2x1 · 2 gün" class="build-card-size" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:Label name="BuildTitle3" text="Sevkiyat Deposu" class="build-card-title" picking-mode="Ignore" />
+                        <ui:Label name="BuildCost3" text="16.000 $" class="build-card-meta" picking-mode="Ignore" />
+                    </ui:Button>
+                </ui:VisualElement>
+
+                <ui:Label text="Sol Tık: Yerleştir  ·  R: 90° Döndür  ·  X / Del: Kaldır  ·  Esc: Çıkış" class="build-hints" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

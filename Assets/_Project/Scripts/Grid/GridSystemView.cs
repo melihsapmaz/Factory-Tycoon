@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -29,6 +30,7 @@ namespace FactoryTycoon.Grid
 
         private FactoryGrid _grid;
         private readonly Dictionary<string, GameObject> _buildingVisuals = new Dictionary<string, GameObject>();
+        private Func<bool> _isPointerOverUi;
 
         private Transform _groundRoot;
         private Transform _gridOverlayRoot;
@@ -42,9 +44,19 @@ namespace FactoryTycoon.Grid
         private GridCoord _hoveredCoord;
         private bool _hasHover;
 
+        public event Action<bool> OnBuildModeChanged;
+        public event Action<int> OnSelectedBuildingChanged;
+
         public FactoryGrid Grid => _grid;
         public bool IsBuildMode => _isBuildMode;
+        public int SelectedBuildingIndex => _selectedBuildingIndex;
+        public BuildingDefinition[] AvailableBuildings => _availableBuildings;
         public float CellSize => _cellSize;
+
+        public void SetPointerOverUiCheck(Func<bool> check)
+        {
+            _isPointerOverUi = check;
+        }
 
         private void Awake()
         {
@@ -109,11 +121,13 @@ namespace FactoryTycoon.Grid
                 TryRemoveAtHovered();
             }
 
-            if (mouse.leftButton.wasPressedThisFrame && _hasHover)
+            if (mouse.leftButton.wasPressedThisFrame && _hasHover && !IsPointerBlockedByUi())
             {
                 TryPlaceSelected();
             }
         }
+
+        private bool IsPointerBlockedByUi() => _isPointerOverUi != null && _isPointerOverUi();
 
         public void SetBuildMode(bool active)
         {
@@ -127,6 +141,8 @@ namespace FactoryTycoon.Grid
             {
                 _ghostVisual.SetActive(active && GetSelectedBuilding() != null && _hasHover);
             }
+
+            OnBuildModeChanged?.Invoke(_isBuildMode);
         }
 
         public void SelectBuilding(int index)
@@ -141,6 +157,8 @@ namespace FactoryTycoon.Grid
             {
                 _ghostVisual.SetActive(_isBuildMode && GetSelectedBuilding() != null && _hasHover);
             }
+
+            OnSelectedBuildingChanged?.Invoke(_selectedBuildingIndex);
         }
 
         public Vector3 GridToWorldCenter(GridCoord origin, BuildingFootprint rotatedFootprint)
