@@ -216,14 +216,15 @@ namespace FactoryTycoon.Grid
 
             var rotated = def.Footprint.GetRotated(_currentRotation);
             Vector3 center = GridToWorldCenter(_hoveredCoord, rotated);
-            float h = def.PlaceholderHeight;
+            const float ghostPadding = 0.08f;
+            float h = def.PlaceholderHeight + ghostPadding;
 
             _ghostVisual.SetActive(true);
-            _ghostVisual.transform.position = center + new Vector3(0f, h * 0.5f, 0f);
+            _ghostVisual.transform.position = center + new Vector3(0f, h * 0.5f + 0.02f, 0f);
             _ghostVisual.transform.localScale = new Vector3(
-                rotated.Width * _cellSize - 0.25f,
+                rotated.Width * _cellSize - 0.18f,
                 h,
-                rotated.Depth * _cellSize - 0.25f);
+                rotated.Depth * _cellSize - 0.18f);
 
             bool valid = _grid.CanPlace(_hoveredCoord, def.Footprint, _currentRotation);
             if (_ghostRenderer != null)
