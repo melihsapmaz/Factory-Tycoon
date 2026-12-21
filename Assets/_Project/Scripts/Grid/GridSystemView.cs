@@ -80,6 +80,11 @@ namespace FactoryTycoon.Grid
                 SetBuildMode(!_isBuildMode);
             }
 
+            if (HandleSelectionHotkeys(keyboard) && !_isBuildMode)
+            {
+                SetBuildMode(true);
+            }
+
             if (!_isBuildMode)
             {
                 return;
@@ -96,8 +101,12 @@ namespace FactoryTycoon.Grid
                 _currentRotation = BuildingFootprint.RotateClockwise(_currentRotation);
             }
 
-            HandleSelectionHotkeys(keyboard);
             UpdateHoverAndGhost(mouse);
+
+            if ((keyboard.xKey.wasPressedThisFrame || keyboard.deleteKey.wasPressedThisFrame) && _hasHover)
+            {
+                TryRemoveAtHovered();
+            }
 
             if (mouse.leftButton.wasPressedThisFrame && _hasHover)
             {
@@ -115,7 +124,7 @@ namespace FactoryTycoon.Grid
 
             if (_ghostVisual != null)
             {
-                _ghostVisual.SetActive(active && GetSelectedBuilding() != null);
+                _ghostVisual.SetActive(active && GetSelectedBuilding() != null && _hasHover);
             }
         }
 
@@ -129,7 +138,7 @@ namespace FactoryTycoon.Grid
             _selectedBuildingIndex = Mathf.Clamp(index, 0, _availableBuildings.Length - 1);
             if (_ghostVisual != null)
             {
-                _ghostVisual.SetActive(_isBuildMode);
+                _ghostVisual.SetActive(_isBuildMode && GetSelectedBuilding() != null && _hasHover);
             }
         }
 
@@ -158,12 +167,28 @@ namespace FactoryTycoon.Grid
             return _availableBuildings[Mathf.Clamp(_selectedBuildingIndex, 0, _availableBuildings.Length - 1)];
         }
 
-        private void HandleSelectionHotkeys(Keyboard keyboard)
+        private bool HandleSelectionHotkeys(Keyboard keyboard)
         {
-            if (keyboard.digit1Key.wasPressedThisFrame) SelectBuilding(0);
-            if (keyboard.digit2Key.wasPressedThisFrame) SelectBuilding(1);
-            if (keyboard.digit3Key.wasPressedThisFrame) SelectBuilding(2);
-            if (keyboard.digit4Key.wasPressedThisFrame) SelectBuilding(3);
+            if (keyboard.digit1Key.wasPressedThisFrame) { SelectBuilding(0); return true; }
+            if (keyboard.digit2Key.wasPressedThisFrame) { SelectBuilding(1); return true; }
+            if (keyboard.digit3Key.wasPressedThisFrame) { SelectBuilding(2); return true; }
+            if (keyboard.digit4Key.wasPressedThisFrame) { SelectBuilding(3); return true; }
+            return false;
+        }
+
+        private void TryRemoveAtHovered()
+        {
+            foreach (var kvp in _grid.Buildings)
+            {
+                foreach (var cell in kvp.Value.GetOccupiedCells())
+                {
+                    if (cell == _hoveredCoord)
+                    {
+                        _grid.TryRemove(kvp.Key, out _);
+                        return;
+                    }
+                }
+            }
         }
 
         private void UpdateHoverAndGhost(Mouse mouse)

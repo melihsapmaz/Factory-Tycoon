@@ -394,10 +394,10 @@ MonoBehaviour:
   _validGhostMaterial: {fileID: 2100000, guid: 09ff83bfed29a4a448ef4b56dfe5bc4a, type: 2}
   _invalidGhostMaterial: {fileID: 2100000, guid: 506f4bb5e2848b04e9fc2fd5bf411389, type: 2}
   _availableBuildings:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 11400000, guid: c1d5291f639c7df41bbe03de8c935aa4, type: 2}
+  - {fileID: 11400000, guid: e77d576654a0f8a4385094d440febb80, type: 2}
+  - {fileID: 11400000, guid: 4b3f221ea5e08894faeec0310588ad2d, type: 2}
+  - {fileID: 11400000, guid: 100fde05b6e5b2a4d86ba76d5257d9e9, type: 2}
 --- !u!4 &734217124
 Transform:
   m_ObjectHideFlags: 0
