@@ -1,0 +1,17 @@
+{
+    "name": "FactoryTycoon.Simulation",
+    "rootNamespace": "FactoryTycoon.Simulation",
+    "references": [
+        "FactoryTycoon.Core",
+        "FactoryTycoon.Utilities"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

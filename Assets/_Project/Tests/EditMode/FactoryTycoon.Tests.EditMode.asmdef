@@ -1,0 +1,27 @@
+{
+    "name": "FactoryTycoon.Tests.EditMode",
+    "rootNamespace": "FactoryTycoon.Tests.EditMode",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "FactoryTycoon.Core",
+        "FactoryTycoon.Simulation",
+        "FactoryTycoon.Grid",
+        "FactoryTycoon.Utilities"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

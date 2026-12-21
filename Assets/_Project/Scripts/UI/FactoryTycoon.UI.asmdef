@@ -1,0 +1,21 @@
+{
+    "name": "FactoryTycoon.UI",
+    "rootNamespace": "FactoryTycoon.UI",
+    "references": [
+        "FactoryTycoon.Core",
+        "FactoryTycoon.Simulation",
+        "FactoryTycoon.Grid",
+        "FactoryTycoon.Audio",
+        "FactoryTycoon.Utilities",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,21 @@
+{
+    "name": "FactoryTycoon.Editor",
+    "rootNamespace": "FactoryTycoon.Editor",
+    "references": [
+        "FactoryTycoon.Core",
+        "FactoryTycoon.Simulation",
+        "FactoryTycoon.Grid",
+        "FactoryTycoon.Utilities"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
