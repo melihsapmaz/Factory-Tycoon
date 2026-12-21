@@ -390,8 +390,12 @@ MonoBehaviour:
   _starterWidth: 4
   _starterDepth: 4
   _buildingMargin: 1.1
+  _timeController: {fileID: 1367538013}
   _concreteMaterial: {fileID: 2100000, guid: ae2043a72400d3149b8fdcab443a0932, type: 2}
   _safetyYellowMaterial: {fileID: 2100000, guid: 7ef0e710425186f42b6a336d0888a76a, type: 2}
+  _anthraciteMaterial: {fileID: 2100000, guid: 078308fc0ae8bbc4ba99d8ba11e99d28, type: 2}
+  _skylightMaterial: {fileID: 2100000, guid: f987bdeb4e4204a42aa5d50ae8de461c, type: 2}
+  _accentOrangeMaterial: {fileID: 2100000, guid: daae655394d41244d99edce61ded2da2, type: 2}
   _validGhostMaterial: {fileID: 2100000, guid: 467d5f11a878b7c4095364784a0c19bf, type: 2}
   _invalidGhostMaterial: {fileID: 2100000, guid: e97e719597ea2514280ff03addc59389, type: 2}
   _availableBuildings:
@@ -783,6 +787,7 @@ MonoBehaviour:
   _panelRenderer: {fileID: 1686310925}
   _timeController: {fileID: 1367538013}
   _gridSystemView: {fileID: 734217123}
+  _toastDurationSeconds: 3.5
 --- !u!1931382934 &1686310925
 PanelRenderer:
   m_ObjectHideFlags: 0

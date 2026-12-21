@@ -1,15 +1,18 @@
 using System;
 using System.Collections.Generic;
+using FactoryTycoon.Core;
+using FactoryTycoon.Simulation;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace FactoryTycoon.Grid
 {
     /// <summary>
-    /// Renders the buildable industrial parcel, toggles grid lines exclusively in Build Mode,
-    /// and handles mouse-raycast building placement with 90-degree rotation.
-    /// Controls (Sandbox / Phase 1): B = toggle Build Mode, 1-4 = select starter building,
-    /// R = rotate 90°, Left Click = place, Esc = exit Build Mode.
+    /// Renders the buildable industrial parcel, 7-stage procedural building construction,
+    /// Build Mode grid lines, 4x4 starter soft-lock protection, pre-opening free relocation,
+    /// and click-to-inspect selection.
+    /// Controls: B = Build Mode, 1-4 = Select building, R = Rotate 90°, Left Click = Place/Inspect,
+    /// M = Move (free before opening), X / Del = Remove (refunded before opening), Esc = Cancel/Exit.
     /// </summary>
     public sealed class GridSystemView : MonoBehaviour
     {
@@ -19,9 +22,15 @@ namespace FactoryTycoon.Grid
         [SerializeField, Min(1)] private int _starterDepth = 4;
         [SerializeField, Range(0.2f, 2.5f)] private float _buildingMargin = 1.1f;
 
+        [Header("System References")]
+        [SerializeField] private TimeController _timeController;
+
         [Header("Palette Materials")]
         [SerializeField] private Material _concreteMaterial;
         [SerializeField] private Material _safetyYellowMaterial;
+        [SerializeField] private Material _anthraciteMaterial;
+        [SerializeField] private Material _skylightMaterial;
+        [SerializeField] private Material _accentOrangeMaterial;
         [SerializeField] private Material _validGhostMaterial;
         [SerializeField] private Material _invalidGhostMaterial;
 
@@ -29,7 +38,9 @@ namespace FactoryTycoon.Grid
         [SerializeField] private BuildingDefinition[] _availableBuildings;
 
         private FactoryGrid _grid;
-        private readonly Dictionary<string, GameObject> _buildingVisuals = new Dictionary<string, GameObject>();
+        private BuildingConstructionTracker _construction;
+        private CompanyFinances _finances;
+        private readonly Dictionary<string, BuildingConstructionVisual> _buildingVisuals = new Dictionary<string, BuildingConstructionVisual>();
         private Func<bool> _isPointerOverUi;
 
         private Transform _groundRoot;
@@ -44,11 +55,21 @@ namespace FactoryTycoon.Grid
         private GridCoord _hoveredCoord;
         private bool _hasHover;
 
+        // Free relocation state (allowed while SimulationClock.TotalTicks == 0)
+        private PlacedBuilding _movingBuilding;
+        private string _inspectedInstanceId;
+
         public event Action<bool> OnBuildModeChanged;
         public event Action<int> OnSelectedBuildingChanged;
+        public event Action<PlacedBuilding, BuildingDefinition, ConstructionRecord> OnBuildingInspected;
+        public event Action<string> OnPlacementFeedback;
 
         public FactoryGrid Grid => _grid;
+        public BuildingConstructionTracker Construction => _construction;
+        public CompanyFinances Finances => _finances;
         public bool IsBuildMode => _isBuildMode;
+        public bool IsRelocating => _movingBuilding != null;
+        public bool IsFreeSetupPhase => _timeController == null || _timeController.Clock.TotalTicks == 0;
         public int SelectedBuildingIndex => _selectedBuildingIndex;
         public BuildingDefinition[] AvailableBuildings => _availableBuildings;
         public float CellSize => _cellSize;
@@ -60,14 +81,39 @@ namespace FactoryTycoon.Grid
 
         private void Awake()
         {
+            if (!_timeController) _timeController = FindAnyObjectByType<TimeController>();
+
             _grid = new FactoryGrid(_starterWidth, _starterDepth);
+            _construction = new BuildingConstructionTracker();
+            _finances = new CompanyFinances(CompanyFinances.DefaultStartingCash);
+
             _grid.OnBuildingPlaced += HandleBuildingPlaced;
             _grid.OnBuildingRemoved += HandleBuildingRemoved;
+
+            _construction.OnStageChanged += HandleConstructionStageChanged;
+            _construction.OnCompleted += HandleConstructionCompleted;
+            _construction.OnTickProgressed += HandleConstructionTickProgressed;
 
             EnsureHierarchyRoots();
             RebuildGroundAndOverlay();
             CreateGhostVisual();
             SetBuildMode(false);
+        }
+
+        private void OnEnable()
+        {
+            if (_timeController != null)
+            {
+                _timeController.Clock.OnSimulationTick += HandleSimulationTick;
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (_timeController != null)
+            {
+                _timeController.Clock.OnSimulationTick -= HandleSimulationTick;
+            }
         }
 
         private void OnDestroy()
@@ -76,6 +122,13 @@ namespace FactoryTycoon.Grid
             {
                 _grid.OnBuildingPlaced -= HandleBuildingPlaced;
                 _grid.OnBuildingRemoved -= HandleBuildingRemoved;
+            }
+
+            if (_construction != null)
+            {
+                _construction.OnStageChanged -= HandleConstructionStageChanged;
+                _construction.OnCompleted -= HandleConstructionCompleted;
+                _construction.OnTickProgressed -= HandleConstructionTickProgressed;
             }
         }
 
@@ -90,22 +143,45 @@ namespace FactoryTycoon.Grid
 
             if (keyboard.bKey.wasPressedThisFrame)
             {
+                if (IsRelocating) CancelRelocation();
                 SetBuildMode(!_isBuildMode);
             }
 
-            if (HandleSelectionHotkeys(keyboard) && !_isBuildMode)
+            if (HandleSelectionHotkeys(keyboard))
             {
-                SetBuildMode(true);
-            }
-
-            if (!_isBuildMode)
-            {
-                return;
+                if (IsRelocating) CancelRelocation();
+                if (!_isBuildMode) SetBuildMode(true);
             }
 
             if (keyboard.escapeKey.wasPressedThisFrame)
             {
-                SetBuildMode(false);
+                if (IsRelocating)
+                {
+                    CancelRelocation();
+                }
+                else if (_isBuildMode)
+                {
+                    SetBuildMode(false);
+                }
+                else if (_inspectedInstanceId != null)
+                {
+                    ClearInspection();
+                }
+                return;
+            }
+
+            if (!_isBuildMode && !IsRelocating)
+            {
+                if (keyboard.mKey.wasPressedThisFrame && _inspectedInstanceId != null)
+                {
+                    TryStartRelocation(_inspectedInstanceId);
+                    return;
+                }
+
+                if (mouse.leftButton.wasPressedThisFrame && !IsPointerBlockedByUi())
+                {
+                    TryInspectBuildingUnderMouse(mouse);
+                }
                 return;
             }
 
@@ -116,30 +192,50 @@ namespace FactoryTycoon.Grid
 
             UpdateHoverAndGhost(mouse);
 
-            if ((keyboard.xKey.wasPressedThisFrame || keyboard.deleteKey.wasPressedThisFrame) && _hasHover)
+            if (!IsRelocating && (keyboard.xKey.wasPressedThisFrame || keyboard.deleteKey.wasPressedThisFrame) && _hasHover)
             {
                 TryRemoveAtHovered();
             }
 
+            if (!IsRelocating && keyboard.mKey.wasPressedThisFrame && _hasHover)
+            {
+                var hoveredBuilding = FindBuildingAt(_hoveredCoord);
+                if (hoveredBuilding != null)
+                {
+                    TryStartRelocation(hoveredBuilding.InstanceId);
+                    return;
+                }
+            }
+
             if (mouse.leftButton.wasPressedThisFrame && _hasHover && !IsPointerBlockedByUi())
             {
-                TryPlaceSelected();
+                if (IsRelocating)
+                {
+                    TryCompleteRelocation();
+                }
+                else
+                {
+                    TryPlaceSelected();
+                }
             }
         }
-
-        private bool IsPointerBlockedByUi() => _isPointerOverUi != null && _isPointerOverUi();
 
         public void SetBuildMode(bool active)
         {
             _isBuildMode = active;
+            if (active)
+            {
+                ClearInspection();
+            }
+
             if (_gridOverlayRoot != null)
             {
-                _gridOverlayRoot.gameObject.SetActive(active);
+                _gridOverlayRoot.gameObject.SetActive(active || IsRelocating);
             }
 
             if (_ghostVisual != null)
             {
-                _ghostVisual.SetActive(active && GetSelectedBuilding() != null && _hasHover);
+                _ghostVisual.SetActive((active || IsRelocating) && GetActiveGhostDefinition() != null && _hasHover);
             }
 
             OnBuildModeChanged?.Invoke(_isBuildMode);
@@ -161,6 +257,71 @@ namespace FactoryTycoon.Grid
             OnSelectedBuildingChanged?.Invoke(_selectedBuildingIndex);
         }
 
+        public bool TryStartRelocation(string instanceId)
+        {
+            if (!IsFreeSetupPhase)
+            {
+                OnPlacementFeedback?.Invoke("Zaman başladıktan sonra ücretsiz taşıma kapalıdır.");
+                return false;
+            }
+
+            if (!_grid.Buildings.TryGetValue(instanceId, out var existing))
+            {
+                return false;
+            }
+
+            _movingBuilding = existing;
+            _currentRotation = existing.Rotation;
+
+            if (_buildingVisuals.TryGetValue(instanceId, out var vis))
+            {
+                vis.gameObject.SetActive(false);
+            }
+
+            if (_gridOverlayRoot != null)
+            {
+                _gridOverlayRoot.gameObject.SetActive(true);
+            }
+
+            OnPlacementFeedback?.Invoke("Taşıma modu: Yeni konuma sol tıkla (R: Döndür, Esc: İptal)");
+            return true;
+        }
+
+        public void CancelRelocation()
+        {
+            if (_movingBuilding == null)
+            {
+                return;
+            }
+
+            if (_buildingVisuals.TryGetValue(_movingBuilding.InstanceId, out var vis))
+            {
+                vis.gameObject.SetActive(true);
+            }
+
+            _movingBuilding = null;
+            if (_gridOverlayRoot != null)
+            {
+                _gridOverlayRoot.gameObject.SetActive(_isBuildMode);
+            }
+
+            if (_ghostVisual != null && !_isBuildMode)
+            {
+                _ghostVisual.SetActive(false);
+            }
+        }
+
+        public void ClearInspection()
+        {
+            if (_inspectedInstanceId == null)
+            {
+                return;
+            }
+
+            _inspectedInstanceId = null;
+            OnBuildingInspected?.Invoke(null, null, null);
+        }
+
         public Vector3 GridToWorldCenter(GridCoord origin, BuildingFootprint rotatedFootprint)
         {
             float x = (origin.X + rotatedFootprint.Width * 0.5f) * _cellSize;
@@ -176,6 +337,8 @@ namespace FactoryTycoon.Grid
             return new GridCoord(x, z);
         }
 
+        private bool IsPointerBlockedByUi() => _isPointerOverUi != null && _isPointerOverUi();
+
         private BuildingDefinition GetSelectedBuilding()
         {
             if (_availableBuildings == null || _availableBuildings.Length == 0)
@@ -184,6 +347,13 @@ namespace FactoryTycoon.Grid
             }
 
             return _availableBuildings[Mathf.Clamp(_selectedBuildingIndex, 0, _availableBuildings.Length - 1)];
+        }
+
+        private BuildingDefinition GetActiveGhostDefinition()
+        {
+            return _movingBuilding != null
+                ? FindDefinition(_movingBuilding.DefinitionId)
+                : GetSelectedBuilding();
         }
 
         private bool HandleSelectionHotkeys(Keyboard keyboard)
@@ -195,25 +365,10 @@ namespace FactoryTycoon.Grid
             return false;
         }
 
-        private void TryRemoveAtHovered()
-        {
-            foreach (var kvp in _grid.Buildings)
-            {
-                foreach (var cell in kvp.Value.GetOccupiedCells())
-                {
-                    if (cell == _hoveredCoord)
-                    {
-                        _grid.TryRemove(kvp.Key, out _);
-                        return;
-                    }
-                }
-            }
-        }
-
         private void UpdateHoverAndGhost(Mouse mouse)
         {
             var cam = UnityEngine.Camera.main;
-            var def = GetSelectedBuilding();
+            var def = GetActiveGhostDefinition();
             if (cam == null || def == null || _ghostVisual == null)
             {
                 _hasHover = false;
@@ -246,11 +401,103 @@ namespace FactoryTycoon.Grid
                 h,
                 rotated.Depth * _cellSize - visualMargin + ghostPadding);
 
-            bool valid = _grid.CanPlace(_hoveredCoord, def.Footprint, _currentRotation);
+            bool valid = ValidatePlacement(def, _hoveredCoord, _currentRotation, out _);
             if (_ghostRenderer != null)
             {
                 _ghostRenderer.sharedMaterial = valid ? _validGhostMaterial : _invalidGhostMaterial;
             }
+        }
+
+        private bool ValidatePlacement(BuildingDefinition def, GridCoord origin, BuildingRotation rotation, out string errorReason)
+        {
+            errorReason = null;
+
+            if (_movingBuilding != null)
+            {
+                // Temporarily evaluate relocation ignoring the moving building's own cells
+                bool canMove = CanRelocateTo(_movingBuilding, origin, rotation, out errorReason);
+                return canMove;
+            }
+
+            if (!_grid.CanPlace(origin, def.Footprint, rotation))
+            {
+                errorReason = "Alan dolu veya arsa sınırları dışında.";
+                return false;
+            }
+
+            if (!_finances.CanAfford(def.Cost))
+            {
+                errorReason = $"Yetersiz nakit ({def.Cost:N0} $ gerekli).";
+                return false;
+            }
+
+            var remainingRequired = GetRemainingRequiredFootprints(excludingDefId: def.Id);
+            if (remainingRequired.Count > 0 && !_grid.CanFitAfterPlacement(origin, def.Footprint, rotation, remainingRequired))
+            {
+                errorReason = "Bu yerleşim kalan zorunlu binalara yer bırakmıyor!";
+                return false;
+            }
+
+            return true;
+        }
+
+        private bool CanRelocateTo(PlacedBuilding moving, GridCoord targetOrigin, BuildingRotation targetRot, out string errorReason)
+        {
+            errorReason = null;
+            var rotated = moving.BaseFootprint.GetRotated(targetRot);
+            var ownCells = new HashSet<GridCoord>(moving.GetOccupiedCells());
+
+            for (int x = 0; x < rotated.Width; x++)
+            {
+                for (int z = 0; z < rotated.Depth; z++)
+                {
+                    var cell = new GridCoord(targetOrigin.X + x, targetOrigin.Z + z);
+                    if (!_grid.IsCellOwned(cell))
+                    {
+                        errorReason = "Arsa sınırları dışında.";
+                        return false;
+                    }
+
+                    if (_grid.IsCellOccupied(cell) && !ownCells.Contains(cell))
+                    {
+                        errorReason = "Hedef alan başka bir bina ile çakışıyor.";
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        private List<BuildingFootprint> GetRemainingRequiredFootprints(string excludingDefId)
+        {
+            var result = new List<BuildingFootprint>();
+            if (_availableBuildings == null)
+            {
+                return result;
+            }
+
+            var placedDefIds = new HashSet<string>();
+            foreach (var kvp in _grid.Buildings)
+            {
+                placedDefIds.Add(kvp.Value.DefinitionId);
+            }
+
+            if (!string.IsNullOrEmpty(excludingDefId))
+            {
+                placedDefIds.Add(excludingDefId);
+            }
+
+            for (int i = 0; i < _availableBuildings.Length; i++)
+            {
+                var def = _availableBuildings[i];
+                if (def != null && def.IsRequiredStarter && !placedDefIds.Contains(def.Id))
+                {
+                    result.Add(def.Footprint);
+                }
+            }
+
+            return result;
         }
 
         private void TryPlaceSelected()
@@ -261,40 +508,203 @@ namespace FactoryTycoon.Grid
                 return;
             }
 
-            _grid.TryPlace(def.Id, _hoveredCoord, def.Footprint, _currentRotation, out _);
+            if (!ValidatePlacement(def, _hoveredCoord, _currentRotation, out string errorReason))
+            {
+                if (!string.IsNullOrEmpty(errorReason))
+                {
+                    OnPlacementFeedback?.Invoke(errorReason);
+                }
+                return;
+            }
+
+            if (!_finances.TrySpend(def.Cost, $"Build:{def.Id}"))
+            {
+                OnPlacementFeedback?.Invoke("Yetersiz nakit.");
+                return;
+            }
+
+            if (!_grid.TryPlace(def.Id, _hoveredCoord, def.Footprint, _currentRotation, out _))
+            {
+                _finances.Credit(def.Cost, $"Refund:{def.Id}");
+            }
+        }
+
+        private void TryCompleteRelocation()
+        {
+            if (_movingBuilding == null)
+            {
+                return;
+            }
+
+            var moving = _movingBuilding;
+            var def = FindDefinition(moving.DefinitionId);
+            if (!CanRelocateTo(moving, _hoveredCoord, _currentRotation, out string errorReason))
+            {
+                if (!string.IsNullOrEmpty(errorReason))
+                {
+                    OnPlacementFeedback?.Invoke(errorReason);
+                }
+                return;
+            }
+
+            // Preserve construction record across move
+            _construction.TryGetRecord(moving.InstanceId, out var savedRecord);
+
+            _movingBuilding = null;
+            if (_grid.TryMove(moving.InstanceId, _hoveredCoord, _currentRotation))
+            {
+                if (savedRecord != null && _buildingVisuals.TryGetValue(moving.InstanceId, out var vis))
+                {
+                    vis.ApplyStage(savedRecord.Stage);
+                }
+
+                if (_gridOverlayRoot != null) _gridOverlayRoot.gameObject.SetActive(_isBuildMode);
+                if (_ghostVisual != null && !_isBuildMode) _ghostVisual.SetActive(false);
+
+                if (_inspectedInstanceId == moving.InstanceId && _grid.Buildings.TryGetValue(moving.InstanceId, out var updated))
+                {
+                    OnBuildingInspected?.Invoke(updated, def, savedRecord);
+                }
+                OnPlacementFeedback?.Invoke($"{(def != null ? def.DisplayName : "Bina")} ücretsiz taşındı.");
+            }
+        }
+
+        private void TryRemoveAtHovered()
+        {
+            var target = FindBuildingAt(_hoveredCoord);
+            if (target == null)
+            {
+                return;
+            }
+
+            var def = FindDefinition(target.DefinitionId);
+            if (_grid.TryRemove(target.InstanceId, out _))
+            {
+                _construction.Unregister(target.InstanceId);
+                if (IsFreeSetupPhase && def != null)
+                {
+                    _finances.Credit(def.Cost, $"CancelSetup:{def.Id}");
+                    OnPlacementFeedback?.Invoke($"{def.DisplayName} kaldırıldı ({def.Cost:N0} $ iade).");
+                }
+
+                if (_inspectedInstanceId == target.InstanceId)
+                {
+                    ClearInspection();
+                }
+            }
+        }
+
+        private void TryInspectBuildingUnderMouse(Mouse mouse)
+        {
+            var cam = UnityEngine.Camera.main;
+            if (cam == null)
+            {
+                return;
+            }
+
+            Ray ray = cam.ScreenPointToRay(mouse.position.ReadValue());
+            if (Physics.Raycast(ray, out RaycastHit hit, 500f))
+            {
+                var vis = hit.collider.GetComponentInParent<BuildingConstructionVisual>();
+                if (vis != null && _grid.Buildings.TryGetValue(vis.InstanceId, out var placed))
+                {
+                    _inspectedInstanceId = placed.InstanceId;
+                    _construction.TryGetRecord(placed.InstanceId, out var rec);
+                    OnBuildingInspected?.Invoke(placed, FindDefinition(placed.DefinitionId), rec);
+                    return;
+                }
+            }
+
+            ClearInspection();
+        }
+
+        private PlacedBuilding FindBuildingAt(GridCoord coord)
+        {
+            foreach (var kvp in _grid.Buildings)
+            {
+                foreach (var cell in kvp.Value.GetOccupiedCells())
+                {
+                    if (cell == coord)
+                    {
+                        return kvp.Value;
+                    }
+                }
+            }
+            return null;
+        }
+
+        private void HandleSimulationTick(CalendarDate date, bool isWorkTick)
+        {
+            _construction.AdvanceTick();
+        }
+
+        private void HandleConstructionStageChanged(ConstructionRecord record)
+        {
+            if (_buildingVisuals.TryGetValue(record.InstanceId, out var vis))
+            {
+                vis.ApplyStage(record.Stage);
+            }
+        }
+
+        private void HandleConstructionCompleted(ConstructionRecord record)
+        {
+            var def = FindDefinition(record.DefinitionId);
+            OnPlacementFeedback?.Invoke($"{(def != null ? def.DisplayName : "Bina")} inşaatı tamamlandı!");
+        }
+
+        private void HandleConstructionTickProgressed()
+        {
+            if (_inspectedInstanceId != null &&
+                _grid.Buildings.TryGetValue(_inspectedInstanceId, out var placed) &&
+                _construction.TryGetRecord(_inspectedInstanceId, out var rec))
+            {
+                OnBuildingInspected?.Invoke(placed, FindDefinition(placed.DefinitionId), rec);
+            }
         }
 
         private void HandleBuildingPlaced(PlacedBuilding placed)
         {
             var def = FindDefinition(placed.DefinitionId);
             float height = def != null ? def.PlaceholderHeight : 3.5f;
-            Material mat = def != null && def.PlaceholderMaterial != null ? def.PlaceholderMaterial : _concreteMaterial;
-
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = $"{placed.DefinitionId}_{placed.InstanceId}";
-            go.transform.SetParent(_buildingsRoot, false);
-
-            Vector3 center = GridToWorldCenter(placed.Origin, placed.RotatedFootprint);
+            Material wallMat = def != null && def.PlaceholderMaterial != null ? def.PlaceholderMaterial : _concreteMaterial;
             float visualMargin = Mathf.Min(_buildingMargin, _cellSize * 0.6f);
-            go.transform.position = center + new Vector3(0f, height * 0.5f, 0f);
-            go.transform.localScale = new Vector3(
-                placed.RotatedFootprint.Width * _cellSize - visualMargin,
-                height,
-                placed.RotatedFootprint.Depth * _cellSize - visualMargin);
+            float visW = placed.RotatedFootprint.Width * _cellSize - visualMargin;
+            float visD = placed.RotatedFootprint.Depth * _cellSize - visualMargin;
 
-            if (go.TryGetComponent<Renderer>(out var rend) && mat != null)
+            var go = new GameObject($"{placed.DefinitionId}_{placed.InstanceId}");
+            go.transform.SetParent(_buildingsRoot, false);
+            go.transform.position = GridToWorldCenter(placed.Origin, placed.RotatedFootprint);
+
+            var visual = go.AddComponent<BuildingConstructionVisual>();
+            visual.Initialize(
+                placed.InstanceId,
+                visW,
+                visD,
+                height,
+                wallMat,
+                _concreteMaterial,
+                _anthraciteMaterial != null ? _anthraciteMaterial : wallMat,
+                _safetyYellowMaterial != null ? _safetyYellowMaterial : wallMat,
+                _skylightMaterial != null ? _skylightMaterial : wallMat,
+                _accentOrangeMaterial != null ? _accentOrangeMaterial : wallMat);
+
+            _buildingVisuals[placed.InstanceId] = visual;
+
+            // Register for 7-stage construction unless already tracked (e.g. during relocation)
+            if (!_construction.TryGetRecord(placed.InstanceId, out var rec))
             {
-                rend.sharedMaterial = mat;
+                int durationDays = def != null ? def.BuildDurationDays : 2;
+                rec = _construction.Register(placed.InstanceId, placed.DefinitionId, durationDays);
             }
 
-            _buildingVisuals[placed.InstanceId] = go;
+            visual.ApplyStage(rec.Stage);
         }
 
         private void HandleBuildingRemoved(PlacedBuilding removed)
         {
-            if (_buildingVisuals.TryGetValue(removed.InstanceId, out var go))
+            if (_buildingVisuals.TryGetValue(removed.InstanceId, out var vis))
             {
-                Destroy(go);
+                Destroy(vis.gameObject);
                 _buildingVisuals.Remove(removed.InstanceId);
             }
         }
@@ -333,7 +743,6 @@ namespace FactoryTycoon.Grid
             float totalW = _starterWidth * _cellSize;
             float totalD = _starterDepth * _cellSize;
 
-            // Industrial concrete slab
             var slab = GameObject.CreatePrimitive(PrimitiveType.Cube);
             slab.name = "ConcreteParcel_4x4";
             slab.transform.SetParent(_groundRoot, false);
@@ -344,14 +753,12 @@ namespace FactoryTycoon.Grid
                 slabRend.sharedMaterial = _concreteMaterial;
             }
 
-            // Yellow safety outer frame matching ArtStyle reference
             const float borderThickness = 0.35f;
             CreateBorderStrip("Border_South", new Vector3(totalW * 0.5f, 0.01f, -borderThickness * 0.5f), new Vector3(totalW + borderThickness * 2f, 0.04f, borderThickness), _groundRoot, _safetyYellowMaterial);
             CreateBorderStrip("Border_North", new Vector3(totalW * 0.5f, 0.01f, totalD + borderThickness * 0.5f), new Vector3(totalW + borderThickness * 2f, 0.04f, borderThickness), _groundRoot, _safetyYellowMaterial);
             CreateBorderStrip("Border_West", new Vector3(-borderThickness * 0.5f, 0.01f, totalD * 0.5f), new Vector3(borderThickness, 0.04f, totalD), _groundRoot, _safetyYellowMaterial);
             CreateBorderStrip("Border_East", new Vector3(totalW + borderThickness * 0.5f, 0.01f, totalD * 0.5f), new Vector3(borderThickness, 0.04f, totalD), _groundRoot, _safetyYellowMaterial);
 
-            // Grid lines (shown ONLY in Build Mode)
             const float lineWidth = 0.08f;
             for (int x = 0; x <= _starterWidth; x++)
             {

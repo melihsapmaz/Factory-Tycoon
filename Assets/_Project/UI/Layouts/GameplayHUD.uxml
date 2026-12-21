@@ -50,6 +50,24 @@
             <ui:Button name="BtnBuildToggle" text="İNŞAAT [B]" class="build-toggle-btn" />
         </ui:VisualElement>
 
+        <!-- MIDDLE OVERLAY: TOAST + BUILDING INSPECTOR -->
+        <ui:VisualElement name="MiddleOverlay" class="middle-overlay" picking-mode="Ignore">
+            <ui:Label name="ToastBanner" text="" class="toast-banner toast-banner--hidden" picking-mode="Ignore" />
+
+            <ui:VisualElement name="InspectorCard" class="inspector-card inspector-card--hidden">
+                <ui:VisualElement class="inspector-header" picking-mode="Ignore">
+                    <ui:Label name="InspectorTitle" text="Üretim Binası" class="inspector-title" picking-mode="Ignore" />
+                    <ui:Button name="BtnInspectorClose" text="X" class="inspector-close-btn" />
+                </ui:VisualElement>
+                <ui:Label name="InspectorSub" text="2x4 · İnşaat Halinde" class="inspector-sub" picking-mode="Ignore" />
+                <ui:VisualElement class="progress-track" picking-mode="Ignore">
+                    <ui:VisualElement name="InspectorProgressFill" class="progress-fill" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:Label name="InspectorStage" text="%0 · Şantiye Bariyerleri · 3,0 gün" class="inspector-stage" picking-mode="Ignore" />
+                <ui:Button name="BtnInspectorMove" text="Ücretsiz Taşı [M]" class="inspector-move-btn" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
         <!-- BOTTOM BUILD DRAWER -->
         <ui:VisualElement name="BottomContainer" class="bottom-container" picking-mode="Ignore">
             <ui:VisualElement name="BuildDrawer" class="build-drawer build-drawer--hidden">
@@ -91,7 +109,7 @@
                     </ui:Button>
                 </ui:VisualElement>
 
-                <ui:Label text="Sol Tık: Yerleştir  ·  R: 90° Döndür  ·  X / Del: Kaldır  ·  Esc: Çıkış" class="build-hints" picking-mode="Ignore" />
+                <ui:Label text="Sol Tık: Yerleştir  ·  R: 90° Döndür  ·  M: Taşı  ·  X / Del: Kaldır  ·  Esc: Çıkış" class="build-hints" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

@@ -8,7 +8,8 @@ using UnityEngine.UIElements;
 namespace FactoryTycoon.UI
 {
     /// <summary>
-    /// Controls the Gameplay Top HUD (date, speed controls, KPI strip) and Bottom Build Drawer
+    /// Controls the Gameplay Top HUD (date, speed controls, KPI strip),
+    /// Building Construction Inspector Card, feedback toast, and Bottom Build Drawer
     /// using Unity 6's PanelRenderer with versioned UI reload callbacks.
     /// </summary>
     public sealed class GameplayHudController : MonoBehaviour
@@ -19,6 +20,7 @@ namespace FactoryTycoon.UI
         [SerializeField] private PanelRenderer _panelRenderer;
         [SerializeField] private TimeController _timeController;
         [SerializeField] private GridSystemView _gridSystemView;
+        [SerializeField, Min(1f)] private float _toastDurationSeconds = 3.5f;
 
         public event Action OnUiClickSfx;
 
@@ -36,11 +38,22 @@ namespace FactoryTycoon.UI
         private Button _buildToggleBtn;
         private VisualElement _buildDrawer;
 
+        private Label _toastBanner;
+        private VisualElement _inspectorCard;
+        private Label _inspectorTitle;
+        private Label _inspectorSub;
+        private VisualElement _inspectorProgressFill;
+        private Label _inspectorStage;
+        private Button _inspectorCloseBtn;
+        private Button _inspectorMoveBtn;
+
         private readonly (GameSpeed Speed, Button Btn)[] _speedButtons = new (GameSpeed, Button)[7];
         private readonly Button[] _buildCards = new Button[4];
 
         private int _pointerHoverDepth;
         private int _lastBoundVersion = -1;
+        private float _toastTimer;
+        private string _inspectedInstanceId;
 
         private int _cash = 150000;
         private int _prestige;
@@ -76,6 +89,18 @@ namespace FactoryTycoon.UI
             _pointerHoverDepth = 0;
         }
 
+        private void Update()
+        {
+            if (_toastTimer > 0f)
+            {
+                _toastTimer -= Time.unscaledDeltaTime;
+                if (_toastTimer <= 0f && _toastBanner != null)
+                {
+                    _toastBanner.AddToClassList("toast-banner--hidden");
+                }
+            }
+        }
+
         private void HandleUiReloaded(PanelRenderer panelRenderer, VisualElement root, int version)
         {
             if (root == null)
@@ -103,6 +128,15 @@ namespace FactoryTycoon.UI
 
             _buildToggleBtn = Root.Q<Button>("BtnBuildToggle");
             _buildDrawer = Root.Q<VisualElement>("BuildDrawer");
+
+            _toastBanner = Root.Q<Label>("ToastBanner");
+            _inspectorCard = Root.Q<VisualElement>("InspectorCard");
+            _inspectorTitle = Root.Q<Label>("InspectorTitle");
+            _inspectorSub = Root.Q<Label>("InspectorSub");
+            _inspectorProgressFill = Root.Q<VisualElement>("InspectorProgressFill");
+            _inspectorStage = Root.Q<Label>("InspectorStage");
+            _inspectorCloseBtn = Root.Q<Button>("BtnInspectorClose");
+            _inspectorMoveBtn = Root.Q<Button>("BtnInspectorMove");
 
             var speedMap = new (GameSpeed speed, string name)[]
             {
@@ -142,6 +176,27 @@ namespace FactoryTycoon.UI
                 };
             }
 
+            if (_inspectorCloseBtn != null)
+            {
+                _inspectorCloseBtn.clicked += () =>
+                {
+                    OnUiClickSfx?.Invoke();
+                    _gridSystemView?.ClearInspection();
+                };
+            }
+
+            if (_inspectorMoveBtn != null)
+            {
+                _inspectorMoveBtn.clicked += () =>
+                {
+                    OnUiClickSfx?.Invoke();
+                    if (_gridSystemView != null && !string.IsNullOrEmpty(_inspectedInstanceId))
+                    {
+                        _gridSystemView.TryStartRelocation(_inspectedInstanceId);
+                    }
+                };
+            }
+
             for (int i = 0; i < _buildCards.Length; i++)
             {
                 int index = i;
@@ -168,6 +223,7 @@ namespace FactoryTycoon.UI
             RegisterHoverBlocking(Root.Q<VisualElement>("KpiPanel"));
             RegisterHoverBlocking(_buildToggleBtn);
             RegisterHoverBlocking(_buildDrawer);
+            RegisterHoverBlocking(_inspectorCard);
 
             PopulateBuildingCardLabels();
             RefreshAll();
@@ -198,6 +254,14 @@ namespace FactoryTycoon.UI
                 _gridSystemView.SetPointerOverUiCheck(() => IsPointerOverHud);
                 _gridSystemView.OnBuildModeChanged += HandleBuildModeChanged;
                 _gridSystemView.OnSelectedBuildingChanged += HandleSelectedBuildingChanged;
+                _gridSystemView.OnBuildingInspected += HandleBuildingInspected;
+                _gridSystemView.OnPlacementFeedback += ShowToast;
+
+                if (_gridSystemView.Finances != null)
+                {
+                    _gridSystemView.Finances.OnCashChanged += HandleCashChanged;
+                    _cash = _gridSystemView.Finances.Cash;
+                }
             }
         }
 
@@ -215,6 +279,13 @@ namespace FactoryTycoon.UI
                 _gridSystemView.SetPointerOverUiCheck(null);
                 _gridSystemView.OnBuildModeChanged -= HandleBuildModeChanged;
                 _gridSystemView.OnSelectedBuildingChanged -= HandleSelectedBuildingChanged;
+                _gridSystemView.OnBuildingInspected -= HandleBuildingInspected;
+                _gridSystemView.OnPlacementFeedback -= ShowToast;
+
+                if (_gridSystemView.Finances != null)
+                {
+                    _gridSystemView.Finances.OnCashChanged -= HandleCashChanged;
+                }
             }
         }
 
@@ -230,6 +301,10 @@ namespace FactoryTycoon.UI
             {
                 HandleBuildModeChanged(_gridSystemView.IsBuildMode);
                 HandleSelectedBuildingChanged(_gridSystemView.SelectedBuildingIndex);
+                if (_gridSystemView.Finances != null)
+                {
+                    _cash = _gridSystemView.Finances.Cash;
+                }
             }
 
             SetCash(_cash);
@@ -265,6 +340,11 @@ namespace FactoryTycoon.UI
             }
         }
 
+        private void HandleCashChanged(int newBalance, int delta, string reason)
+        {
+            SetCash(newBalance);
+        }
+
         private void HandleSimulationTick(CalendarDate date, bool isWorkTick)
         {
             UpdateCalendar(date, _timeController != null ? _timeController.Clock.Speed : GameSpeed.Paused);
@@ -277,6 +357,73 @@ namespace FactoryTycoon.UI
             {
                 UpdateCalendar(_timeController.Clock.CurrentDate, speed);
             }
+        }
+
+        private void HandleBuildingInspected(PlacedBuilding placed, BuildingDefinition def, ConstructionRecord record)
+        {
+            if (_inspectorCard == null)
+            {
+                return;
+            }
+
+            if (placed == null)
+            {
+                _inspectedInstanceId = null;
+                _inspectorCard.AddToClassList("inspector-card--hidden");
+                _pointerHoverDepth = 0;
+                return;
+            }
+
+            _inspectedInstanceId = placed.InstanceId;
+            _inspectorCard.RemoveFromClassList("inspector-card--hidden");
+
+            bool completed = record == null || record.IsCompleted;
+            int pct = record != null ? record.ProgressPercent : 100;
+            string stageText = record != null
+                ? ConstructionRecord.GetStageDisplayNameTr(record.Stage)
+                : "Faaliyette";
+
+            if (_inspectorTitle != null)
+            {
+                _inspectorTitle.text = def != null ? def.DisplayName : placed.DefinitionId;
+            }
+
+            if (_inspectorSub != null)
+            {
+                _inspectorSub.text = $"{placed.RotatedFootprint} · {(completed ? "Faaliyette" : "İnşaat Halinde")}";
+            }
+
+            if (_inspectorProgressFill != null)
+            {
+                _inspectorProgressFill.style.width = Length.Percent(pct);
+                _inspectorProgressFill.EnableInClassList("progress-fill--done", completed);
+            }
+
+            if (_inspectorStage != null)
+            {
+                _inspectorStage.text = completed
+                    ? "%100 · Faaliyette"
+                    : $"%{pct} · {stageText} · {record.RemainingDays:0.0} gün";
+                _inspectorStage.EnableInClassList("inspector-stage--done", completed);
+            }
+
+            if (_inspectorMoveBtn != null)
+            {
+                bool canMoveFree = _gridSystemView != null && _gridSystemView.IsFreeSetupPhase;
+                _inspectorMoveBtn.EnableInClassList("inspector-move-btn--hidden", !canMoveFree);
+            }
+        }
+
+        public void ShowToast(string message)
+        {
+            if (_toastBanner == null || string.IsNullOrEmpty(message))
+            {
+                return;
+            }
+
+            _toastBanner.text = message;
+            _toastBanner.RemoveFromClassList("toast-banner--hidden");
+            _toastTimer = _toastDurationSeconds;
         }
 
         private void UpdateCalendar(CalendarDate date, GameSpeed speed)
