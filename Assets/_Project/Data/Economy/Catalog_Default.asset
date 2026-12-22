@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 0}
+  m_Name: Catalog_Default
+  m_EditorClassIdentifier: FactoryTycoon.Simulation:FactoryTycoon.Simulation:SimulationCatalogAsset
+  _balanceProfile: {fileID: 11400000, guid: f23871e1542148348a905405e52ea5c2, type: 2}
+  _parts:
+  - {fileID: 11400000, guid: ae69f767cdc69cc4f810cf5146de07bb, type: 2}
+  - {fileID: 11400000, guid: 38854f6ed1d9b6e41817960c0941c1e5, type: 2}
+  - {fileID: 11400000, guid: 3bbc585f5bc34d046912d94e23ffd674, type: 2}
+  - {fileID: 11400000, guid: e1d381034d62a6f44890d52c7da05f4e, type: 2}
+  _products:
+  - {fileID: 11400000, guid: f58027b267d362540a3d02a22d762343, type: 2}
+  - {fileID: 11400000, guid: 3e1adca8cf369a84781c3428164f9769, type: 2}
+  _machines:
+  - {fileID: 11400000, guid: dad03caeed1f0f240b6eec65a1ef135b, type: 2}
+  - {fileID: 11400000, guid: a376c0d165df91e4281c2173db316af6, type: 2}
+  - {fileID: 11400000, guid: 2adc1c721888f1e408ee6c257eb5f515, type: 2}
+  - {fileID: 11400000, guid: ee10222edc1dfb6408e0ccaf67752ce2, type: 2}
+  - {fileID: 11400000, guid: 862bd8a1323fa414d9cbff6f31e1842c, type: 2}
+  - {fileID: 11400000, guid: c9e5b6027f743c349a9cd9ecae2a3f36, type: 2}

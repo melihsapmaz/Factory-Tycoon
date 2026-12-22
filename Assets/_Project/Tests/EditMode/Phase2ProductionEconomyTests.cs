@@ -155,6 +155,37 @@ namespace FactoryTycoon.Tests.EditMode
             Assert.That(r8x, Is.EqualTo(r1x));
         }
 
+        [Test]
+        public void CustomBalanceConfig_DrivesDifficultyTaxQualityAndOnboarding_WithoutCodeChanges()
+        {
+            var hardBalance = new EconomyBalanceConfig
+            {
+                StartingCash = 100_000,
+                StarterKettleInquiryQty = 100,
+                BaseGameTaxRate = 0.20,
+                PartQualityWeight = 0.50,
+                OperatorQualityWeight = 0.25,
+                MachineQualityWeight = 0.25,
+                DeliveryVehicleCapacity = 100
+            };
+
+            var catalog = SimulationCatalog.CreateDefaultStarterCatalog();
+            var finances = new CompanyFinances(hardBalance.StartingCash);
+            var contracts = new ContractManager(catalog, hardBalance);
+            var ledger = new PeriodFinanceLedger(hardBalance);
+
+            Assert.That(finances.Cash, Is.EqualTo(100_000));
+            Assert.That(contracts.CreateStarterOnboardingInquiry(SectorType.HomeAppliances).Quantity, Is.EqualTo(100));
+            Assert.That(contracts.CalculateTripsRequired(150, 1), Is.EqualTo(2)); // 100 vol/trip
+            Assert.That(ProductionEngine.CalculateProductQuality(100, 60, 60, hardBalance), Is.EqualTo(80));
+
+            ledger.RecordSale(20_000, 0);
+            var settlement = ledger.SettlePeriodEnd(finances, payrollAmount: 10_000, otherFixedAmount: 0);
+            Assert.That(settlement.OperatingProfit, Is.EqualTo(10_000));
+            Assert.That(settlement.TaxPaid, Is.EqualTo(2_000)); // 20% custom tax rate
+            Assert.That(settlement.NetProfit, Is.EqualTo(8_000));
+        }
+
         private static PeriodSettlementResult RunBalanceMd75PercentPeriod(SectorType sector)
         {
             bool isFurniture = sector == SectorType.Furniture;

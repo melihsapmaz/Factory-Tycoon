@@ -86,9 +86,8 @@ namespace FactoryTycoon.Simulation
 
         /// <summary>
         /// Units produced per 10-minute work tick at current staffing & morale efficiency.
-        /// 1 workday = 10 hours = 60 work ticks.
         /// </summary>
-        public double GetUnitsPerWorkTick()
+        public double GetUnitsPerWorkTick(int shiftHoursPerDay = 10)
         {
             if (IsPausedByPlayer || AssignedOperators <= 0)
             {
@@ -97,7 +96,7 @@ namespace FactoryTycoon.Simulation
 
             double staffRatio = (double)AssignedOperators / Spec.RequiredOperators;
             double dailyRate = Spec.DailyOutputAtFullStaff * staffRatio * OperatorEfficiencyMultiplier;
-            return dailyRate / (10.0 * SimulationClock.TicksPerHour); // 60 work ticks per workday
+            return dailyRate / (Math.Max(1, shiftHoursPerDay) * SimulationClock.TicksPerHour);
         }
     }
 
@@ -112,6 +111,7 @@ namespace FactoryTycoon.Simulation
     public sealed class ProductionEngine
     {
         private readonly SimulationCatalog _catalog;
+        private readonly EconomyBalanceConfig _balance;
         private readonly WarehouseInventory _rawWarehouse;
         private readonly WarehouseInventory _shippingWarehouse;
         private readonly List<MachineInstance> _machines = new List<MachineInstance>();
@@ -135,9 +135,11 @@ namespace FactoryTycoon.Simulation
             WarehouseInventory rawWarehouse,
             WarehouseInventory shippingWarehouse,
             int randomSeed = 42,
-            bool useDeterministicExpectedDefects = false)
+            bool useDeterministicExpectedDefects = false,
+            EconomyBalanceConfig balance = null)
         {
             _catalog = catalog;
+            _balance = balance ?? EconomyBalanceConfig.CreateDefault();
             _rawWarehouse = rawWarehouse;
             _shippingWarehouse = shippingWarehouse;
             _rng = new Random(randomSeed);
@@ -170,9 +172,16 @@ namespace FactoryTycoon.Simulation
             return order;
         }
 
-        public static int CalculateProductQuality(int partQuality, int operatorQuality, int machineQuality)
+        public static int CalculateProductQuality(
+            int partQuality,
+            int operatorQuality,
+            int machineQuality,
+            EconomyBalanceConfig balance = null)
         {
-            double score = (partQuality * 0.40) + (operatorQuality * 0.30) + (machineQuality * 0.30);
+            var b = balance ?? EconomyBalanceConfig.CreateDefault();
+            double score = (partQuality * b.PartQualityWeight)
+                         + (operatorQuality * b.OperatorQualityWeight)
+                         + (machineQuality * b.MachineQualityWeight);
             return Math.Clamp((int)Math.Round(score), 1, 100);
         }
 
@@ -230,7 +239,7 @@ namespace FactoryTycoon.Simulation
         private void TickMachine(MachineInstance machine)
         {
             machine.IsRunningLastTick = false;
-            double ratePerTick = machine.GetUnitsPerWorkTick();
+            double ratePerTick = machine.GetUnitsPerWorkTick(_balance.ShiftHoursPerDay);
             if (ratePerTick <= 0.0)
             {
                 return;
@@ -328,7 +337,7 @@ namespace FactoryTycoon.Simulation
             }
 
             int partQuality = totalPartQty > 0 ? (int)Math.Round(weightedPartQuality / totalPartQty) : 75;
-            int finalQuality = CalculateProductQuality(partQuality, machine.AverageOperatorQuality, machine.Spec.QualityScore);
+            int finalQuality = CalculateProductQuality(partQuality, machine.AverageOperatorQuality, machine.Spec.QualityScore, _balance);
 
             bool isDefective = RollDefect(machine.Spec.DefectRate);
             order.RecordUnit(isDefective, finalQuality);

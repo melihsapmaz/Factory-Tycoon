@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2b743fd8269a2654c8cb8292320e8fd7, type: 3}
+  m_Name: EconomyBalance_Default
+  m_EditorClassIdentifier: FactoryTycoon.Simulation::FactoryTycoon.Simulation.EconomyBalanceProfile
+  _startingCash: 150000
+  _recommendedMachineReserve: 15000
+  _starterKettleInquiryQty: 140
+  _starterTableInquiryQty: 70
+  _starterInquiryDeadlineDays: 7
+  _starterInquiryMinQuality: 65
+  _starterInquiryPatience: 4
+  _rawWarehouseBaseCapacity: 1200
+  _shippingWarehouseBaseCapacity: 600
+  _deliveryVehicleCapacity: 200
+  _partQualityWeight: 0.4
+  _operatorQualityWeight: 0.3
+  _machineQualityWeight: 0.3
+  _shiftHoursPerDay: 10
+  _hourlyElectricityPerOperatorSlot: 1
+  _defaultStarterPayroll: 11200
+  _baseOtherFixedExpenses: 1800
+  _baseGameTaxRate: 0.1
+  _maxTaxIncentiveDiscount: 0.5
+  _maxSalesSkillPriceStretch: 0.08
+  _excessiveOfferRatio: 1.25
+  _seasonalDemandSwing: 0.15

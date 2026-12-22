@@ -48,15 +48,18 @@ namespace FactoryTycoon.Simulation
             IsStarterOnboarding = isStarterOnboarding;
         }
 
-        public NegotiationOutcome EvaluateOffer(int proposedUnitPrice, int salesNegotiationSkill)
+        public NegotiationOutcome EvaluateOffer(
+            int proposedUnitPrice,
+            int salesNegotiationSkill,
+            EconomyBalanceConfig balance = null)
         {
             if (IsClosed)
             {
                 return NegotiationOutcome.CustomerWalkedAway;
             }
 
-            // Sales negotiation skill (1..100) stretches customer willingness up to +8%
-            double skillBonus = 1.0 + (Math.Clamp(salesNegotiationSkill, 1, 100) / 100.0) * 0.08;
+            var b = balance ?? EconomyBalanceConfig.CreateDefault();
+            double skillBonus = 1.0 + (Math.Clamp(salesNegotiationSkill, 1, 100) / 100.0) * b.MaxSalesSkillPriceStretch;
             int effectiveMax = (int)Math.Round(MaxAcceptableUnitPrice * skillBonus);
 
             if (proposedUnitPrice <= effectiveMax)
@@ -65,8 +68,7 @@ namespace FactoryTycoon.Simulation
                 return NegotiationOutcome.Accepted;
             }
 
-            // Way too high (>25% above effective max) costs 2 patience immediately
-            int penalty = proposedUnitPrice > effectiveMax * 1.25 ? 2 : 1;
+            int penalty = proposedUnitPrice > effectiveMax * b.ExcessiveOfferRatio ? 2 : 1;
             RemainingPatience = Math.Max(0, RemainingPatience - penalty);
             if (RemainingPatience <= 0)
             {
@@ -124,6 +126,7 @@ namespace FactoryTycoon.Simulation
         public const int DefaultVehicleVolumeCapacity = 200;
 
         private readonly SimulationCatalog _catalog;
+        private readonly EconomyBalanceConfig _balance;
         private readonly List<ContractInquiry> _inquiries = new List<ContractInquiry>();
         private readonly List<ActiveContract> _activeContracts = new List<ActiveContract>();
         private int _nextContractNumber = 1;
@@ -133,20 +136,20 @@ namespace FactoryTycoon.Simulation
         public int CompletedDeliveriesCount { get; private set; }
         public int OnTimeDeliveriesCount { get; private set; }
 
-        public ContractManager(SimulationCatalog catalog)
+        public ContractManager(SimulationCatalog catalog, EconomyBalanceConfig balance = null)
         {
             _catalog = catalog;
+            _balance = balance ?? EconomyBalanceConfig.CreateDefault();
         }
 
         /// <summary>
-        /// Creates the low-risk Week-1 starter inquiry from Docs/Balance.md:
-        /// 140 kettles (Home Appliances) or 70 tables (Furniture), 7-day deadline.
+        /// Creates the low-risk Week-1 starter inquiry using active EconomyBalanceConfig values.
         /// </summary>
         public ContractInquiry CreateStarterOnboardingInquiry(SectorType starterSector)
         {
             bool isFurniture = starterSector == SectorType.Furniture;
             string productId = isFurniture ? SimulationCatalog.ProductTable : SimulationCatalog.ProductKettle;
-            int qty = isFurniture ? 70 : 140;
+            int qty = isFurniture ? _balance.StarterTableInquiryQty : _balance.StarterKettleInquiryQty;
             int refPrice = _catalog.Products[productId].ReferenceSellPrice;
 
             var inquiry = new ContractInquiry(
@@ -154,10 +157,10 @@ namespace FactoryTycoon.Simulation
                 customerName: isFurniture ? "Anadolu Mobilya Tic." : "Marmara Ev Aletleri A.Ş.",
                 productId: productId,
                 quantity: qty,
-                minQuality: 65,
-                deadlineDays: 7,
+                minQuality: _balance.StarterInquiryMinQuality,
+                deadlineDays: _balance.StarterInquiryDeadlineDays,
                 maxAcceptableUnitPrice: refPrice,
-                patience: 4,
+                patience: _balance.StarterInquiryPatience,
                 productLevel: 1,
                 isStarterOnboarding: true);
 
@@ -172,6 +175,11 @@ namespace FactoryTycoon.Simulation
             return totalVolume == 0 ? 0 : (int)Math.Ceiling((double)totalVolume / cap);
         }
 
+        public int CalculateTripsRequired(int quantity, int volumePerUnit)
+        {
+            return CalculateTripsRequired(quantity, volumePerUnit, _balance.DeliveryVehicleCapacity);
+        }
+
         public NegotiationOutcome NegotiateOffer(
             ContractInquiry inquiry,
             int proposedUnitPrice,
@@ -180,7 +188,7 @@ namespace FactoryTycoon.Simulation
             out ActiveContract signedContract)
         {
             signedContract = null;
-            var outcome = inquiry.EvaluateOffer(proposedUnitPrice, salesNegotiationSkill);
+            var outcome = inquiry.EvaluateOffer(proposedUnitPrice, salesNegotiationSkill, _balance);
             if (outcome == NegotiationOutcome.Accepted)
             {
                 string contractId = $"ctr_{_nextContractNumber++:D4}";
@@ -246,6 +254,13 @@ namespace FactoryTycoon.Simulation
     {
         public const double BaseGameTaxRate = 0.10;
 
+        private readonly EconomyBalanceConfig _balance;
+
+        public PeriodFinanceLedger(EconomyBalanceConfig balance = null)
+        {
+            _balance = balance ?? EconomyBalanceConfig.CreateDefault();
+        }
+
         public int PeriodRevenue { get; private set; }
         public int PeriodPartsCost { get; private set; }
         public int PeriodElectricityCost { get; private set; }
@@ -286,7 +301,7 @@ namespace FactoryTycoon.Simulation
             }
 
             int opProfit = OperatingProfit;
-            double effectiveTaxRate = Math.Max(0.0, BaseGameTaxRate * (1.0 - Math.Clamp(taxIncentiveDiscountRate, 0.0, 0.5)));
+            double effectiveTaxRate = Math.Max(0.0, _balance.BaseGameTaxRate * (1.0 - Math.Clamp(taxIncentiveDiscountRate, 0.0, _balance.MaxTaxIncentiveDiscount)));
             int tax = opProfit > 0 ? (int)Math.Round(opProfit * effectiveTaxRate, MidpointRounding.AwayFromZero) : 0;
 
             if (tax > 0)
