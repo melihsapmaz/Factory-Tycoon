@@ -397,7 +397,24 @@ namespace FactoryTycoon.Grid
             if (keyboard.digit2Key.wasPressedThisFrame) { SelectBuilding(1); return true; }
             if (keyboard.digit3Key.wasPressedThisFrame) { SelectBuilding(2); return true; }
             if (keyboard.digit4Key.wasPressedThisFrame) { SelectBuilding(3); return true; }
+            if (keyboard.digit5Key.wasPressedThisFrame) { SelectBuilding(4); return true; }
+            if (keyboard.digit6Key.wasPressedThisFrame) { SelectBuilding(5); return true; }
             return false;
+        }
+
+        /// <summary>
+        /// Unlocks an adjacent parcel (e.g. 2x4 expansion) in FactoryGrid and renders its 3D concrete pad + Build Mode grid.
+        /// </summary>
+        public bool TryUnlockAdjacentParcel(GridCoord origin, int width, int depth)
+        {
+            int added = Grid.UnlockParcel(origin, width, depth);
+            if (added <= 0)
+            {
+                return false;
+            }
+
+            BuildParcelVisuals(origin, width, depth);
+            return true;
         }
 
         private void UpdateHoverAndGhost(Mouse mouse)
@@ -775,13 +792,20 @@ namespace FactoryTycoon.Grid
 
         private void RebuildGroundAndOverlay()
         {
-            float totalW = _starterWidth * _cellSize;
-            float totalD = _starterDepth * _cellSize;
+            BuildParcelVisuals(new GridCoord(0, 0), _starterWidth, _starterDepth);
+        }
+
+        private void BuildParcelVisuals(GridCoord origin, int width, int depth)
+        {
+            float baseX = origin.X * _cellSize;
+            float baseZ = origin.Z * _cellSize;
+            float totalW = width * _cellSize;
+            float totalD = depth * _cellSize;
 
             var slab = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            slab.name = "ConcreteParcel_4x4";
+            slab.name = $"ConcreteParcel_{origin.X}_{origin.Z}_{width}x{depth}";
             slab.transform.SetParent(_groundRoot, false);
-            slab.transform.position = transform.position + new Vector3(totalW * 0.5f, -0.15f, totalD * 0.5f);
+            slab.transform.position = transform.position + new Vector3(baseX + totalW * 0.5f, -0.15f, baseZ + totalD * 0.5f);
             slab.transform.localScale = new Vector3(totalW, 0.3f, totalD);
             if (slab.TryGetComponent<Renderer>(out var slabRend) && _concreteMaterial != null)
             {
@@ -789,27 +813,27 @@ namespace FactoryTycoon.Grid
             }
 
             const float borderThickness = 0.35f;
-            CreateBorderStrip("Border_South", new Vector3(totalW * 0.5f, 0.01f, -borderThickness * 0.5f), new Vector3(totalW + borderThickness * 2f, 0.04f, borderThickness), _groundRoot, _safetyYellowMaterial);
-            CreateBorderStrip("Border_North", new Vector3(totalW * 0.5f, 0.01f, totalD + borderThickness * 0.5f), new Vector3(totalW + borderThickness * 2f, 0.04f, borderThickness), _groundRoot, _safetyYellowMaterial);
-            CreateBorderStrip("Border_West", new Vector3(-borderThickness * 0.5f, 0.01f, totalD * 0.5f), new Vector3(borderThickness, 0.04f, totalD), _groundRoot, _safetyYellowMaterial);
-            CreateBorderStrip("Border_East", new Vector3(totalW + borderThickness * 0.5f, 0.01f, totalD * 0.5f), new Vector3(borderThickness, 0.04f, totalD), _groundRoot, _safetyYellowMaterial);
+            CreateBorderStrip($"Border_{origin.X}_{origin.Z}_S", new Vector3(baseX + totalW * 0.5f, 0.01f, baseZ - borderThickness * 0.5f), new Vector3(totalW + borderThickness * 2f, 0.04f, borderThickness), _groundRoot, _safetyYellowMaterial);
+            CreateBorderStrip($"Border_{origin.X}_{origin.Z}_N", new Vector3(baseX + totalW * 0.5f, 0.01f, baseZ + totalD + borderThickness * 0.5f), new Vector3(totalW + borderThickness * 2f, 0.04f, borderThickness), _groundRoot, _safetyYellowMaterial);
+            CreateBorderStrip($"Border_{origin.X}_{origin.Z}_W", new Vector3(baseX - borderThickness * 0.5f, 0.01f, baseZ + totalD * 0.5f), new Vector3(borderThickness, 0.04f, totalD), _groundRoot, _safetyYellowMaterial);
+            CreateBorderStrip($"Border_{origin.X}_{origin.Z}_E", new Vector3(baseX + totalW + borderThickness * 0.5f, 0.01f, baseZ + totalD * 0.5f), new Vector3(borderThickness, 0.04f, totalD), _groundRoot, _safetyYellowMaterial);
 
             const float lineWidth = 0.08f;
-            for (int x = 0; x <= _starterWidth; x++)
+            for (int x = 0; x <= width; x++)
             {
                 CreateBorderStrip(
-                    $"GridLine_X_{x}",
-                    new Vector3(x * _cellSize, 0.025f, totalD * 0.5f),
+                    $"GridLine_{origin.X}_{origin.Z}_X_{x}",
+                    new Vector3(baseX + x * _cellSize, 0.025f, baseZ + totalD * 0.5f),
                     new Vector3(lineWidth, 0.02f, totalD),
                     _gridOverlayRoot,
                     _safetyYellowMaterial);
             }
 
-            for (int z = 0; z <= _starterDepth; z++)
+            for (int z = 0; z <= depth; z++)
             {
                 CreateBorderStrip(
-                    $"GridLine_Z_{z}",
-                    new Vector3(totalW * 0.5f, 0.025f, z * _cellSize),
+                    $"GridLine_{origin.X}_{origin.Z}_Z_{z}",
+                    new Vector3(baseX + totalW * 0.5f, 0.025f, baseZ + z * _cellSize),
                     new Vector3(totalW, 0.02f, lineWidth),
                     _gridOverlayRoot,
                     _safetyYellowMaterial);

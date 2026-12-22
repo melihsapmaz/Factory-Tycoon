@@ -279,10 +279,10 @@
     flex-direction: column;
     align-items: flex-start;
     justify-content: space-between;
-    width: 192px;
-    min-height: 92px;
-    margin: 0 6px;
-    padding: 10px 12px;
+    width: 162px;
+    min-height: 88px;
+    margin: 0 4px;
+    padding: 9px 10px;
     background-color: var(--bg-surface);
     border-width: 1px;
     border-bottom-width: 3px;
@@ -832,5 +832,76 @@
 .startup-confirm-btn:hover {
     background-color: #F2822E;
 }
+
+/* ==================== HR RADAR BARS & SERVICE TOGGLES ==================== */
+
+.radar-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 4px;
+}
+
+.radar-label {
+    width: 122px;
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin: 0;
+    padding: 0;
+    flex-shrink: 0;
+}
+
+.radar-bar-track {
+    flex-grow: 1;
+    height: 8px;
+    background-color: rgba(12, 16, 20, 0.9);
+    border-radius: 4px;
+    margin: 0 8px;
+    overflow: hidden;
+}
+
+.radar-bar-fill {
+    height: 100%;
+    width: 60%;
+    background-color: var(--foliage-green);
+    border-radius: 4px;
+}
+
+.radar-bar-fill--accent {
+    background-color: var(--industrial-orange);
+}
+
+.radar-val {
+    width: 26px;
+    font-size: 11px;
+    -unity-font-style: bold;
+    color: var(--text-primary);
+    -unity-text-align: middle-right;
+    margin: 0;
+    padding: 0;
+    flex-shrink: 0;
+}
+
+.service-pill {
+    flex-grow: 1;
+    height: 28px;
+    margin: 2px;
+    padding: 0 6px;
+    background-color: var(--bg-surface);
+    border-width: 1px;
+    border-color: var(--border-subtle);
+    border-radius: 4px;
+    color: var(--text-secondary);
+    font-size: 11px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.service-pill--on {
+    background-color: rgba(118, 185, 71, 0.25);
+    border-color: var(--foliage-green);
+    color: var(--text-primary);
+}
+
 
 

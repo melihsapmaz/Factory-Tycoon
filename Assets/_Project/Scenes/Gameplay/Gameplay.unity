@@ -402,6 +402,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: FactoryTycoon.Grid::FactoryTycoon.Grid.FactorySessionController
   _catalogAsset: {fileID: 11400000, guid: 2278cd78df9d2f5478c9257ad347db37, type: 2}
+  _hrBalanceProfile: {fileID: 11400000, guid: 6de095c9ab9d0d54c8607aac7c7d38fc, type: 2}
   _timeController: {fileID: 1367538013}
   _gridSystemView: {fileID: 734217123}
 --- !u!1 &734217122
@@ -450,6 +451,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: e77d576654a0f8a4385094d440febb80, type: 2}
   - {fileID: 11400000, guid: 4b3f221ea5e08894faeec0310588ad2d, type: 2}
   - {fileID: 11400000, guid: 100fde05b6e5b2a4d86ba76d5257d9e9, type: 2}
+  - {fileID: 11400000, guid: 2e1544d62d74cc04eb2db9cc0c33b2cb, type: 2}
+  - {fileID: 11400000, guid: 1cd2c8a4fdfc955419e936d63e48164b, type: 2}
 --- !u!4 &734217124
 Transform:
   m_ObjectHideFlags: 0

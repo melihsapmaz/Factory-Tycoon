@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27e02a023560cad479d430c49836b980, type: 3}
+  m_Name: Building_RndLab
+  m_EditorClassIdentifier: FactoryTycoon.Grid::FactoryTycoon.Grid.BuildingDefinition
+  _id: rnd_lab
+  _displayName: "AR-GE Binas\u0131"
+  _isRequiredStarter: 0
+  _footprint:
+    Width: 2
+    Depth: 2
+  _cost: 18000
+  _buildDurationDays: 3
+  _placeholderMaterial: {fileID: 2100000, guid: f987bdeb4e4204a42aa5d50ae8de461c, type: 2}
+  _placeholderHeight: 4.5
