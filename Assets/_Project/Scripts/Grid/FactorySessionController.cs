@@ -290,6 +290,33 @@ namespace FactoryTycoon.Grid
             return updated;
         }
 
+        public bool TryFireEmployee(string employeeId)
+        {
+            if (string.IsNullOrEmpty(employeeId)) return false;
+            Employee target = null;
+            for (int i = 0; i < Hr.Employees.Count; i++)
+            {
+                if (Hr.Employees[i].Id == employeeId)
+                {
+                    target = Hr.Employees[i];
+                    break;
+                }
+            }
+            if (target == null) return false;
+
+            string name = target.FullName;
+            if (!Hr.TryFireEmployee(employeeId, Finances, out int severancePaid))
+            {
+                return false;
+            }
+
+            SyncHrEffectsToSystems();
+            NotifyChanged();
+            string sevText = severancePaid > 0 ? $" (Kıdem tazminatı: -{severancePaid:N0} $)" : " (Kıdem tazminatı yok)";
+            OnNotification?.Invoke($"{name} işten çıkarıldı.{sevText}");
+            return true;
+        }
+
         // ==================== PARCEL EXPANSION & RESEARCH ACTIONS ====================
 
         public bool TryBuyAdjacent2x4Parcel()
@@ -818,6 +845,26 @@ namespace FactoryTycoon.Grid
         }
 
         private void NotifyChanged() => OnSessionStateChanged?.Invoke();
+
+        public static string GetStaffRoleDisplayNameTr(StaffRole role)
+        {
+            return role switch
+            {
+                StaffRole.Hr => "İK Uzmanı",
+                StaffRole.Accounting => "Muhasebe",
+                StaffRole.Purchasing => "Satın Alma",
+                StaffRole.SalesMarketing => "Satış & Pazarlama",
+                StaffRole.ProductionOperator => "Üretim Operatörü",
+                StaffRole.RawWarehouse => "Parça Depo",
+                StaffRole.ShippingWarehouse => "Sevkiyat Depo",
+                StaffRole.Driver => "Şoför",
+                StaffRole.RndEngineer => "AR-GE Mühendisi",
+                StaffRole.ProductEngineer => "ÜR-GE Mühendisi",
+                StaffRole.Security => "Güvenlik",
+                StaffRole.RetailSales => "Mağaza Satış",
+                _ => role.ToString()
+            };
+        }
 
         public static string GetServiceDisplayNameTr(BusinessServiceType service)
         {

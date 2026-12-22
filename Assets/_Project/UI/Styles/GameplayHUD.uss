@@ -903,5 +903,174 @@
     color: var(--text-primary);
 }
 
+/* ==================== HR STAFF ROSTER & SUB-TABS ==================== */
+
+.hr-subtabs {
+    flex-direction: row;
+    margin-bottom: 8px;
+}
+
+.hr-subtab-btn {
+    flex-grow: 1;
+    height: 30px;
+    margin: 0 3px;
+    padding: 0 8px;
+    background-color: var(--bg-surface);
+    border-width: 1px;
+    border-bottom-width: 2px;
+    border-color: var(--border-subtle);
+    border-bottom-color: var(--border-bottom-depth);
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    font-size: 12px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.hr-subtab-btn:hover {
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.hr-subtab-btn--active {
+    background-color: var(--industrial-orange);
+    border-color: var(--safety-yellow);
+    border-bottom-color: #9E490B;
+    color: var(--text-primary);
+}
+
+.staff-filter-row {
+    flex-direction: row;
+    justify-content: space-between;
+    margin-bottom: 6px;
+}
+
+.staff-filter-btn {
+    flex-grow: 1;
+    height: 24px;
+    margin: 0 2px;
+    padding: 0 4px;
+    background-color: rgba(12, 16, 20, 0.55);
+    border-width: 1px;
+    border-color: var(--border-subtle);
+    border-radius: 4px;
+    color: var(--text-secondary);
+    font-size: 11px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.staff-filter-btn:hover {
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.staff-filter-btn--active {
+    background-color: var(--steel-blue);
+    border-color: var(--sky-turquoise);
+    color: var(--text-primary);
+}
+
+.staff-roster-scroll {
+    max-height: 190px;
+    min-height: 84px;
+    padding-right: 2px;
+}
+
+.staff-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    background-color: rgba(12, 16, 20, 0.55);
+    border-width: 1px;
+    border-left-width: 3px;
+    border-color: var(--border-subtle);
+    border-left-color: var(--steel-blue);
+    border-radius: 4px;
+    padding: 6px 8px;
+    margin-bottom: 4px;
+}
+
+.staff-row:hover {
+    background-color: rgba(74, 102, 122, 0.34);
+    border-color: var(--text-secondary);
+}
+
+.staff-row--selected {
+    background-color: rgba(232, 117, 34, 0.24);
+    border-color: var(--safety-yellow);
+    border-left-color: var(--industrial-orange);
+}
+
+.staff-row-left {
+    flex-direction: column;
+    flex-grow: 1;
+    flex-shrink: 1;
+    overflow: hidden;
+    margin-right: 8px;
+}
+
+.staff-row-name {
+    font-size: 12px;
+    -unity-font-style: bold;
+    color: var(--text-primary);
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.staff-row-role {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin: 1px 0 0 0;
+    padding: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.staff-row-right {
+    flex-direction: column;
+    align-items: flex-end;
+    flex-shrink: 0;
+}
+
+.staff-row-mood {
+    font-size: 11px;
+    -unity-font-style: bold;
+    margin: 0;
+    padding: 0;
+}
+
+.staff-row-mood--good {
+    color: #9EE888;
+}
+
+.staff-row-mood--mid {
+    color: var(--safety-yellow);
+}
+
+.staff-row-mood--low {
+    color: #FF7E75;
+}
+
+.staff-row-salary {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin: 1px 0 0 0;
+    padding: 0;
+}
+
+.ops-action-btn--danger {
+    background-color: rgba(196, 54, 44, 0.72);
+    border-color: var(--alert-red);
+    border-bottom-color: #7D1F19;
+}
+
+.ops-action-btn--danger:hover {
+    background-color: var(--alert-red);
+}
+
+
 
 

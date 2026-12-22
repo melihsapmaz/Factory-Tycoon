@@ -75,8 +75,28 @@ namespace FactoryTycoon.UI
         private Label _financeLastPeriodLabel;
 
         // HR Tab
+        private enum HrSubTab { Roster = 0, Recruit = 1 }
+        private enum StaffFilter { All = 0, Office = 1, Production = 2, Warehouse = 3, Engineering = 4 }
+
         private Label _hrSummaryLabel;
         private Label _hrSeveranceLabel;
+        private Button _hrSubRosterBtn;
+        private Button _hrSubRecruitBtn;
+        private VisualElement _hrPanelRoster;
+        private VisualElement _hrPanelRecruit;
+        private readonly Button[] _staffFilterButtons = new Button[5];
+        private ScrollView _staffRosterScroll;
+        private VisualElement _staffDetailBox;
+        private Label _staffDetailHeader;
+        private Label _staffDetailMeta;
+        private readonly Label[] _staffRadarLabels = new Label[6];
+        private readonly VisualElement[] _staffRadarFills = new VisualElement[6];
+        private readonly Label[] _staffRadarVals = new Label[6];
+        private Button _fireEmployeeBtn;
+        private HrSubTab _activeHrSubTab = HrSubTab.Roster;
+        private StaffFilter _activeStaffFilter = StaffFilter.All;
+        private string _selectedEmployeeId;
+
         private Label _candidateHeaderLabel;
         private readonly Label[] _radarLabels = new Label[6];
         private readonly VisualElement[] _radarFills = new VisualElement[6];
@@ -314,6 +334,34 @@ namespace FactoryTycoon.UI
             // HR elements
             _hrSummaryLabel = Root.Q<Label>("HrSummaryLabel");
             _hrSeveranceLabel = Root.Q<Label>("HrSeveranceLabel");
+            _hrSubRosterBtn = Root.Q<Button>("BtnHrSubRoster");
+            _hrSubRecruitBtn = Root.Q<Button>("BtnHrSubRecruit");
+            _hrPanelRoster = Root.Q<VisualElement>("HrPanelRoster");
+            _hrPanelRecruit = Root.Q<VisualElement>("HrPanelRecruit");
+            _staffRosterScroll = Root.Q<ScrollView>("StaffRosterScroll");
+            _staffDetailBox = Root.Q<VisualElement>("StaffDetailBox");
+            _staffDetailHeader = Root.Q<Label>("StaffDetailHeader");
+            _staffDetailMeta = Root.Q<Label>("StaffDetailMeta");
+            _fireEmployeeBtn = Root.Q<Button>("BtnFireEmployee");
+
+            var filterNames = new[] { "BtnFilterAll", "BtnFilterOffice", "BtnFilterProd", "BtnFilterWarehouse", "BtnFilterEng" };
+            for (int i = 0; i < 5; i++)
+            {
+                var filter = (StaffFilter)i;
+                _staffFilterButtons[i] = Root.Q<Button>(filterNames[i]);
+                if (_staffFilterButtons[i] != null)
+                {
+                    _staffFilterButtons[i].clicked += () => { OnUiClickSfx?.Invoke(); SetStaffFilter(filter); };
+                }
+            }
+
+            for (int i = 0; i < 6; i++)
+            {
+                _staffRadarLabels[i] = Root.Q<Label>($"StaffRadarLabel{i}");
+                _staffRadarFills[i] = Root.Q<VisualElement>($"StaffRadarFill{i}");
+                _staffRadarVals[i] = Root.Q<Label>($"StaffRadarVal{i}");
+            }
+
             _candidateHeaderLabel = Root.Q<Label>("CandidateHeaderLabel");
             for (int i = 0; i < 6; i++)
             {
@@ -355,6 +403,15 @@ namespace FactoryTycoon.UI
             });
 
             // Bind HR & Services
+            BindButton("BtnHrSubRoster", () => SetHrSubTab(HrSubTab.Roster));
+            BindButton("BtnHrSubRecruit", () => SetHrSubTab(HrSubTab.Recruit));
+            BindButton("BtnFireEmployee", () =>
+            {
+                if (!string.IsNullOrEmpty(_selectedEmployeeId))
+                {
+                    _session?.TryFireEmployee(_selectedEmployeeId);
+                }
+            });
             BindButton("BtnScoutOp", () => _session?.ScoutCandidates(StaffRole.ProductionOperator));
             BindButton("BtnScoutAcc", () => _session?.ScoutCandidates(StaffRole.Accounting));
             BindButton("BtnScoutSales", () => _session?.ScoutCandidates(StaffRole.SalesMarketing));
@@ -419,6 +476,44 @@ namespace FactoryTycoon.UI
         {
             if (tabIndex < 0 || tabIndex > 5) SetOpsTab(OpsTab.None);
             else SetOpsTab((OpsTab)tabIndex);
+        }
+
+        public void OpenHrSubTab(int subTabIndex)
+        {
+            SetHrSubTab(subTabIndex == 1 ? HrSubTab.Recruit : HrSubTab.Roster);
+        }
+
+        private void SetHrSubTab(HrSubTab subTab)
+        {
+            _activeHrSubTab = subTab;
+            bool isRoster = subTab == HrSubTab.Roster;
+            _hrPanelRoster?.EnableInClassList("ops-section--hidden", !isRoster);
+            _hrPanelRecruit?.EnableInClassList("ops-section--hidden", isRoster);
+            _hrSubRosterBtn?.EnableInClassList("hr-subtab-btn--active", isRoster);
+            _hrSubRecruitBtn?.EnableInClassList("hr-subtab-btn--active", !isRoster);
+            RefreshHrTab();
+        }
+
+        private void SetStaffFilter(StaffFilter filter)
+        {
+            _activeStaffFilter = filter;
+            for (int i = 0; i < _staffFilterButtons.Length; i++)
+            {
+                _staffFilterButtons[i]?.EnableInClassList("staff-filter-btn--active", (int)filter == i);
+            }
+            RefreshHrTab();
+        }
+
+        private static bool MatchesStaffFilter(StaffRole role, StaffFilter filter)
+        {
+            return filter switch
+            {
+                StaffFilter.Office => role == StaffRole.Hr || role == StaffRole.Accounting || role == StaffRole.Purchasing || role == StaffRole.SalesMarketing || role == StaffRole.Security || role == StaffRole.RetailSales,
+                StaffFilter.Production => role == StaffRole.ProductionOperator,
+                StaffFilter.Warehouse => role == StaffRole.RawWarehouse || role == StaffRole.ShippingWarehouse || role == StaffRole.Driver,
+                StaffFilter.Engineering => role == StaffRole.RndEngineer || role == StaffRole.ProductEngineer,
+                _ => true
+            };
         }
 
         private void ToggleOpsTab(OpsTab tab) => SetOpsTab(_activeTab == tab ? OpsTab.None : tab);
@@ -666,6 +761,7 @@ namespace FactoryTycoon.UI
 
         private void RefreshHrTab()
         {
+            if (_session == null || _session.Hr == null) return;
             var hr = _session.Hr;
             var forecast = hr.GetSeveranceAndRetirementForecast();
             double taxDiscPct = hr.GetAccountingTaxIncentiveDiscount(_session.Balance.MaxTaxIncentiveDiscount) * 100.0;
@@ -678,6 +774,17 @@ namespace FactoryTycoon.UI
             if (_hrSeveranceLabel != null)
             {
                 _hrSeveranceLabel.text = $"Kıdem Yükü: {forecast.TotalPotentialSeverance:N0} $ · Vergi İnd.: -%{taxDiscPct:0.#} · Endeks: {hr.AnnualPriceIndex:0.00}x";
+            }
+
+            if (_hrSubRosterBtn != null)
+            {
+                _hrSubRosterBtn.text = $"Kadro ({hr.Employees.Count})";
+            }
+
+            if (_activeHrSubTab == HrSubTab.Roster)
+            {
+                RefreshStaffRoster(hr);
+                return;
             }
 
             if (hr.CandidatePool.Count > 0)
@@ -705,6 +812,152 @@ namespace FactoryTycoon.UI
             _svcOshaBtn?.EnableInClassList("service-pill--on", hr.IsServiceActive(BusinessServiceType.Osha));
             _svcCafeteriaBtn?.EnableInClassList("service-pill--on", hr.IsServiceActive(BusinessServiceType.Cafeteria));
             _svcTrainingBtn?.EnableInClassList("service-pill--on", hr.IsServiceActive(BusinessServiceType.StaffTraining));
+        }
+
+        private void RefreshStaffRoster(HrSystem hr)
+        {
+            if (_staffRosterScroll == null) return;
+            Vector2 prevOffset = _staffRosterScroll.scrollOffset;
+            _staffRosterScroll.Clear();
+
+            Employee selected = null;
+            Employee firstVisible = null;
+
+            for (int i = 0; i < hr.Employees.Count; i++)
+            {
+                var emp = hr.Employees[i];
+                if (!MatchesStaffFilter(emp.Role, _activeStaffFilter)) continue;
+
+                if (firstVisible == null) firstVisible = emp;
+                if (emp.Id == _selectedEmployeeId) selected = emp;
+            }
+
+            if (selected == null)
+            {
+                selected = firstVisible;
+                _selectedEmployeeId = selected != null ? selected.Id : null;
+            }
+
+            int shown = 0;
+            for (int i = 0; i < hr.Employees.Count; i++)
+            {
+                var emp = hr.Employees[i];
+                if (!MatchesStaffFilter(emp.Role, _activeStaffFilter)) continue;
+                shown++;
+
+                var row = new VisualElement();
+                row.AddToClassList("staff-row");
+                if (emp.Id == _selectedEmployeeId) row.AddToClassList("staff-row--selected");
+
+                var left = new VisualElement();
+                left.AddToClassList("staff-row-left");
+                left.pickingMode = PickingMode.Ignore;
+
+                var nameLbl = new Label(emp.FullName) { pickingMode = PickingMode.Ignore };
+                nameLbl.AddToClassList("staff-row-name");
+
+                string roleText = FactorySessionController.GetStaffRoleDisplayNameTr(emp.Role);
+                if (emp.Role == StaffRole.ProductionOperator)
+                {
+                    roleText = $"{roleText} · {Employee.GetOperatorTitleTr(emp.GetOperatorTitle(_session.HrBalance))}";
+                }
+                var roleLbl = new Label(roleText) { pickingMode = PickingMode.Ignore };
+                roleLbl.AddToClassList("staff-row-role");
+
+                left.Add(nameLbl);
+                left.Add(roleLbl);
+
+                var right = new VisualElement();
+                right.AddToClassList("staff-row-right");
+                right.pickingMode = PickingMode.Ignore;
+
+                var moodLbl = new Label($"%{emp.Happiness}") { pickingMode = PickingMode.Ignore };
+                moodLbl.AddToClassList("staff-row-mood");
+                if (emp.Happiness >= 70) moodLbl.AddToClassList("staff-row-mood--good");
+                else if (emp.Happiness >= 40) moodLbl.AddToClassList("staff-row-mood--mid");
+                else moodLbl.AddToClassList("staff-row-mood--low");
+
+                var salLbl = new Label($"{emp.PeriodSalary:N0} $") { pickingMode = PickingMode.Ignore };
+                salLbl.AddToClassList("staff-row-salary");
+
+                right.Add(moodLbl);
+                right.Add(salLbl);
+
+                row.Add(left);
+                row.Add(right);
+
+                string capturedId = emp.Id;
+                row.RegisterCallback<ClickEvent>(_ =>
+                {
+                    OnUiClickSfx?.Invoke();
+                    _selectedEmployeeId = capturedId;
+                    RefreshHrTab();
+                });
+
+                _staffRosterScroll.Add(row);
+            }
+
+            if (shown == 0)
+            {
+                var emptyLbl = new Label("Bu kategoride çalışan bulunmuyor.");
+                emptyLbl.AddToClassList("ops-info-muted");
+                _staffRosterScroll.Add(emptyLbl);
+            }
+
+            _staffRosterScroll.scrollOffset = prevOffset;
+            RefreshSelectedEmployeeDetail(selected);
+        }
+
+        private void RefreshSelectedEmployeeDetail(Employee emp)
+        {
+            if (_staffDetailBox == null) return;
+            if (emp == null)
+            {
+                if (_staffDetailHeader != null) _staffDetailHeader.text = "Çalışan seçili değil";
+                if (_staffDetailMeta != null) _staffDetailMeta.text = "İşe Alım sekmesinden yeni personel ekleyebilirsin.";
+                _fireEmployeeBtn?.SetEnabled(false);
+                return;
+            }
+
+            string roleTitle = FactorySessionController.GetStaffRoleDisplayNameTr(emp.Role);
+            if (emp.Role == StaffRole.ProductionOperator)
+            {
+                roleTitle = $"{roleTitle} ({Employee.GetOperatorTitleTr(emp.GetOperatorTitle(_session.HrBalance))})";
+            }
+
+            if (_staffDetailHeader != null)
+            {
+                _staffDetailHeader.text = $"{emp.FullName} · {roleTitle}";
+            }
+
+            if (_staffDetailMeta != null)
+            {
+                string extraBadge = emp.HasFiveYearProtection(_session.HrBalance) ? " · 5Y Koruma" : string.Empty;
+                if (emp.AgeYears >= _session.HrBalance.RetirementNoticeAge) extraBadge += " · Emeklilik Yakın";
+                _staffDetailMeta.text = $"{emp.AgeYears} yaş · Kıdem: {emp.ServiceYears:0.0} yıl ({emp.ActiveWorkedHours:0} sa)\nMutluluk: %{emp.Happiness} (x{emp.EfficiencyMultiplier:0.00}) · Maaş: {emp.PeriodSalary:N0} $/dönem{extraBadge}";
+            }
+
+            var axis = EmployeeRadarStats.GetRoleAxisLabelsTr(emp.Role);
+            SetStaffRadarRow(0, "Bağlılık", emp.Stats.Loyalty);
+            SetStaffRadarRow(1, "Dayanıklılık", emp.Stats.Resilience);
+            SetStaffRadarRow(2, "Zekâ (Potansiyel)", emp.Stats.Intelligence);
+            SetStaffRadarRow(3, axis.Primary, emp.Stats.PrimarySkill);
+            SetStaffRadarRow(4, axis.Secondary, emp.Stats.SecondarySkill);
+            SetStaffRadarRow(5, axis.Tertiary, emp.Stats.TertiarySkill);
+
+            if (_fireEmployeeBtn != null)
+            {
+                int sev = emp.CalculateSeverancePay(isVoluntaryResignation: false);
+                _fireEmployeeBtn.text = $"İşten Çıkar ({sev:N0} $ tazminat)";
+                _fireEmployeeBtn.SetEnabled(true);
+            }
+        }
+
+        private void SetStaffRadarRow(int idx, string label, int value)
+        {
+            if (_staffRadarLabels[idx] != null) _staffRadarLabels[idx].text = label;
+            if (_staffRadarFills[idx] != null) _staffRadarFills[idx].style.width = Length.Percent(Mathf.Clamp(value, 0, 100));
+            if (_staffRadarVals[idx] != null) _staffRadarVals[idx].text = value.ToString();
         }
 
         private void SetRadarRow(int idx, string label, int value)

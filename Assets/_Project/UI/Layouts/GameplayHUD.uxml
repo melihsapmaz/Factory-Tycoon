@@ -130,7 +130,7 @@
                         </ui:VisualElement>
                     </ui:VisualElement>
 
-                    <!-- TAB 4: HR, RADAR SCOUTING, RAISES & SERVICES -->
+                    <!-- TAB 4: HR, STAFF ROSTER, RADAR SCOUTING, RAISES & SERVICES -->
                     <ui:VisualElement name="TabHr" class="ops-section ops-section--hidden">
                         <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
                             <ui:Label text="KADRO, KIDEM &amp; VERGİ TEŞVİKİ" class="ops-info-title" picking-mode="Ignore" />
@@ -138,62 +138,122 @@
                             <ui:Label name="HrSeveranceLabel" text="Kıdem Yükü: 0 $ · Vergi İndirimi: %0 · Endeks: 1,00x" class="ops-info-muted" picking-mode="Ignore" />
                         </ui:VisualElement>
 
-                        <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
-                            <ui:Label text="ADAY KEŞFİ (1–100 POZİTİF RADAR)" class="ops-info-title" picking-mode="Ignore" />
-                            <ui:VisualElement class="ops-btn-row">
-                                <ui:Button name="BtnScoutOp" text="Operatör" class="ops-action-btn" />
-                                <ui:Button name="BtnScoutAcc" text="Muhasebe" class="ops-action-btn" />
-                                <ui:Button name="BtnScoutSales" text="Satış" class="ops-action-btn" />
-                                <ui:Button name="BtnScoutRnd" text="Müh." class="ops-action-btn" />
-                            </ui:VisualElement>
-                            <ui:Label name="CandidateHeaderLabel" text="Aday bekleniyor..." class="ops-info-text" style="margin-top: 6px;" picking-mode="Ignore" />
-
-                            <ui:VisualElement class="radar-row" picking-mode="Ignore">
-                                <ui:Label name="RadarLabel0" text="Bağlılık" class="radar-label" picking-mode="Ignore" />
-                                <ui:VisualElement class="radar-bar-track" picking-mode="Ignore"><ui:VisualElement name="RadarFill0" class="radar-bar-fill" picking-mode="Ignore" /></ui:VisualElement>
-                                <ui:Label name="RadarVal0" text="70" class="radar-val" picking-mode="Ignore" />
-                            </ui:VisualElement>
-                            <ui:VisualElement class="radar-row" picking-mode="Ignore">
-                                <ui:Label name="RadarLabel1" text="Dayanıklılık" class="radar-label" picking-mode="Ignore" />
-                                <ui:VisualElement class="radar-bar-track" picking-mode="Ignore"><ui:VisualElement name="RadarFill1" class="radar-bar-fill" picking-mode="Ignore" /></ui:VisualElement>
-                                <ui:Label name="RadarVal1" text="70" class="radar-val" picking-mode="Ignore" />
-                            </ui:VisualElement>
-                            <ui:VisualElement class="radar-row" picking-mode="Ignore">
-                                <ui:Label name="RadarLabel2" text="Zekâ (Potansiyel)" class="radar-label" picking-mode="Ignore" />
-                                <ui:VisualElement class="radar-bar-track" picking-mode="Ignore"><ui:VisualElement name="RadarFill2" class="radar-bar-fill" picking-mode="Ignore" /></ui:VisualElement>
-                                <ui:Label name="RadarVal2" text="70" class="radar-val" picking-mode="Ignore" />
-                            </ui:VisualElement>
-                            <ui:VisualElement class="radar-row" picking-mode="Ignore">
-                                <ui:Label name="RadarLabel3" text="Üretim Kalitesi" class="radar-label" picking-mode="Ignore" />
-                                <ui:VisualElement class="radar-bar-track" picking-mode="Ignore"><ui:VisualElement name="RadarFill3" class="radar-bar-fill radar-bar-fill--accent" picking-mode="Ignore" /></ui:VisualElement>
-                                <ui:Label name="RadarVal3" text="70" class="radar-val" picking-mode="Ignore" />
-                            </ui:VisualElement>
-                            <ui:VisualElement class="radar-row" picking-mode="Ignore">
-                                <ui:Label name="RadarLabel4" text="Çalışma Hızı" class="radar-label" picking-mode="Ignore" />
-                                <ui:VisualElement class="radar-bar-track" picking-mode="Ignore"><ui:VisualElement name="RadarFill4" class="radar-bar-fill radar-bar-fill--accent" picking-mode="Ignore" /></ui:VisualElement>
-                                <ui:Label name="RadarVal4" text="70" class="radar-val" picking-mode="Ignore" />
-                            </ui:VisualElement>
-                            <ui:VisualElement class="radar-row" picking-mode="Ignore">
-                                <ui:Label name="RadarLabel5" text="Dikkat" class="radar-label" picking-mode="Ignore" />
-                                <ui:VisualElement class="radar-bar-track" picking-mode="Ignore"><ui:VisualElement name="RadarFill5" class="radar-bar-fill radar-bar-fill--accent" picking-mode="Ignore" /></ui:VisualElement>
-                                <ui:Label name="RadarVal5" text="70" class="radar-val" picking-mode="Ignore" />
-                            </ui:VisualElement>
-
-                            <ui:Button name="BtnHireTopCandidate" text="Adayı İşe Al" class="ops-action-btn ops-action-btn--success ops-action-btn--full" />
+                        <ui:VisualElement class="hr-subtabs">
+                            <ui:Button name="BtnHrSubRoster" text="Kadro (1)" class="hr-subtab-btn hr-subtab-btn--active" />
+                            <ui:Button name="BtnHrSubRecruit" text="İşe Alım &amp; Hizmetler" class="hr-subtab-btn" />
                         </ui:VisualElement>
 
-                        <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
-                            <ui:Label text="YILLIK ZAM (MAKS. %5) &amp; HİZMETLER" class="ops-info-title" picking-mode="Ignore" />
-                            <ui:VisualElement class="ops-btn-row">
-                                <ui:Button name="BtnRaise0" text="Zam %0" class="ops-action-btn" />
-                                <ui:Button name="BtnRaise3" text="Zam %3" class="ops-action-btn ops-action-btn--primary" />
-                                <ui:Button name="BtnRaise5" text="Zam %5" class="ops-action-btn ops-action-btn--success" />
+                        <!-- HR SUB-TAB A: HIRED STAFF ROSTER & DETAIL -->
+                        <ui:VisualElement name="HrPanelRoster" class="ops-section" style="margin-top: 0;">
+                            <ui:VisualElement class="ops-info-box">
+                                <ui:VisualElement class="staff-filter-row">
+                                    <ui:Button name="BtnFilterAll" text="Tümü" class="staff-filter-btn staff-filter-btn--active" />
+                                    <ui:Button name="BtnFilterOffice" text="Ofis" class="staff-filter-btn" />
+                                    <ui:Button name="BtnFilterProd" text="Üretim" class="staff-filter-btn" />
+                                    <ui:Button name="BtnFilterWarehouse" text="Depo" class="staff-filter-btn" />
+                                    <ui:Button name="BtnFilterEng" text="Müh." class="staff-filter-btn" />
+                                </ui:VisualElement>
+                                <ui:ScrollView name="StaffRosterScroll" class="staff-roster-scroll" />
                             </ui:VisualElement>
-                            <ui:VisualElement class="ops-btn-row" style="margin-top: 6px;">
-                                <ui:Button name="BtnSvcCleaning" text="Temizlik" class="service-pill" />
-                                <ui:Button name="BtnSvcOsha" text="İSG" class="service-pill" />
-                                <ui:Button name="BtnSvcCafeteria" text="Yemekhane" class="service-pill" />
-                                <ui:Button name="BtnSvcTraining" text="Eğitim" class="service-pill" />
+
+                            <ui:VisualElement name="StaffDetailBox" class="ops-info-box">
+                                <ui:Label name="StaffDetailHeader" text="Çalışan seç..." class="ops-info-title" picking-mode="Ignore" />
+                                <ui:Label name="StaffDetailMeta" text="Detayları görmek için listeden bir çalışana tıkla." class="ops-info-muted" style="margin-top: 0; margin-bottom: 4px;" picking-mode="Ignore" />
+
+                                <ui:VisualElement class="radar-row" picking-mode="Ignore">
+                                    <ui:Label name="StaffRadarLabel0" text="Bağlılık" class="radar-label" picking-mode="Ignore" />
+                                    <ui:VisualElement class="radar-bar-track" picking-mode="Ignore"><ui:VisualElement name="StaffRadarFill0" class="radar-bar-fill" picking-mode="Ignore" /></ui:VisualElement>
+                                    <ui:Label name="StaffRadarVal0" text="70" class="radar-val" picking-mode="Ignore" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="radar-row" picking-mode="Ignore">
+                                    <ui:Label name="StaffRadarLabel1" text="Dayanıklılık" class="radar-label" picking-mode="Ignore" />
+                                    <ui:VisualElement class="radar-bar-track" picking-mode="Ignore"><ui:VisualElement name="StaffRadarFill1" class="radar-bar-fill" picking-mode="Ignore" /></ui:VisualElement>
+                                    <ui:Label name="StaffRadarVal1" text="70" class="radar-val" picking-mode="Ignore" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="radar-row" picking-mode="Ignore">
+                                    <ui:Label name="StaffRadarLabel2" text="Zekâ (Potansiyel)" class="radar-label" picking-mode="Ignore" />
+                                    <ui:VisualElement class="radar-bar-track" picking-mode="Ignore"><ui:VisualElement name="StaffRadarFill2" class="radar-bar-fill" picking-mode="Ignore" /></ui:VisualElement>
+                                    <ui:Label name="StaffRadarVal2" text="70" class="radar-val" picking-mode="Ignore" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="radar-row" picking-mode="Ignore">
+                                    <ui:Label name="StaffRadarLabel3" text="Ana Yetenek" class="radar-label" picking-mode="Ignore" />
+                                    <ui:VisualElement class="radar-bar-track" picking-mode="Ignore"><ui:VisualElement name="StaffRadarFill3" class="radar-bar-fill radar-bar-fill--accent" picking-mode="Ignore" /></ui:VisualElement>
+                                    <ui:Label name="StaffRadarVal3" text="70" class="radar-val" picking-mode="Ignore" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="radar-row" picking-mode="Ignore">
+                                    <ui:Label name="StaffRadarLabel4" text="İkincil Yetenek" class="radar-label" picking-mode="Ignore" />
+                                    <ui:VisualElement class="radar-bar-track" picking-mode="Ignore"><ui:VisualElement name="StaffRadarFill4" class="radar-bar-fill radar-bar-fill--accent" picking-mode="Ignore" /></ui:VisualElement>
+                                    <ui:Label name="StaffRadarVal4" text="70" class="radar-val" picking-mode="Ignore" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="radar-row" picking-mode="Ignore">
+                                    <ui:Label name="StaffRadarLabel5" text="Uyum" class="radar-label" picking-mode="Ignore" />
+                                    <ui:VisualElement class="radar-bar-track" picking-mode="Ignore"><ui:VisualElement name="StaffRadarFill5" class="radar-bar-fill radar-bar-fill--accent" picking-mode="Ignore" /></ui:VisualElement>
+                                    <ui:Label name="StaffRadarVal5" text="70" class="radar-val" picking-mode="Ignore" />
+                                </ui:VisualElement>
+
+                                <ui:Button name="BtnFireEmployee" text="İşten Çıkar (0 $ tazminat)" class="ops-action-btn ops-action-btn--danger ops-action-btn--full" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+
+                        <!-- HR SUB-TAB B: CANDIDATE SCOUTING, RAISES & SERVICES -->
+                        <ui:VisualElement name="HrPanelRecruit" class="ops-section ops-section--hidden" style="margin-top: 0;">
+                            <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
+                                <ui:Label text="ADAY KEŞFİ (1–100 POZİTİF RADAR)" class="ops-info-title" picking-mode="Ignore" />
+                                <ui:VisualElement class="ops-btn-row">
+                                    <ui:Button name="BtnScoutOp" text="Operatör" class="ops-action-btn" />
+                                    <ui:Button name="BtnScoutAcc" text="Muhasebe" class="ops-action-btn" />
+                                    <ui:Button name="BtnScoutSales" text="Satış" class="ops-action-btn" />
+                                    <ui:Button name="BtnScoutRnd" text="Müh." class="ops-action-btn" />
+                                </ui:VisualElement>
+                                <ui:Label name="CandidateHeaderLabel" text="Aday bekleniyor..." class="ops-info-text" style="margin-top: 6px;" picking-mode="Ignore" />
+
+                                <ui:VisualElement class="radar-row" picking-mode="Ignore">
+                                    <ui:Label name="RadarLabel0" text="Bağlılık" class="radar-label" picking-mode="Ignore" />
+                                    <ui:VisualElement class="radar-bar-track" picking-mode="Ignore"><ui:VisualElement name="RadarFill0" class="radar-bar-fill" picking-mode="Ignore" /></ui:VisualElement>
+                                    <ui:Label name="RadarVal0" text="70" class="radar-val" picking-mode="Ignore" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="radar-row" picking-mode="Ignore">
+                                    <ui:Label name="RadarLabel1" text="Dayanıklılık" class="radar-label" picking-mode="Ignore" />
+                                    <ui:VisualElement class="radar-bar-track" picking-mode="Ignore"><ui:VisualElement name="RadarFill1" class="radar-bar-fill" picking-mode="Ignore" /></ui:VisualElement>
+                                    <ui:Label name="RadarVal1" text="70" class="radar-val" picking-mode="Ignore" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="radar-row" picking-mode="Ignore">
+                                    <ui:Label name="RadarLabel2" text="Zekâ (Potansiyel)" class="radar-label" picking-mode="Ignore" />
+                                    <ui:VisualElement class="radar-bar-track" picking-mode="Ignore"><ui:VisualElement name="RadarFill2" class="radar-bar-fill" picking-mode="Ignore" /></ui:VisualElement>
+                                    <ui:Label name="RadarVal2" text="70" class="radar-val" picking-mode="Ignore" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="radar-row" picking-mode="Ignore">
+                                    <ui:Label name="RadarLabel3" text="Üretim Kalitesi" class="radar-label" picking-mode="Ignore" />
+                                    <ui:VisualElement class="radar-bar-track" picking-mode="Ignore"><ui:VisualElement name="RadarFill3" class="radar-bar-fill radar-bar-fill--accent" picking-mode="Ignore" /></ui:VisualElement>
+                                    <ui:Label name="RadarVal3" text="70" class="radar-val" picking-mode="Ignore" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="radar-row" picking-mode="Ignore">
+                                    <ui:Label name="RadarLabel4" text="Çalışma Hızı" class="radar-label" picking-mode="Ignore" />
+                                    <ui:VisualElement class="radar-bar-track" picking-mode="Ignore"><ui:VisualElement name="RadarFill4" class="radar-bar-fill radar-bar-fill--accent" picking-mode="Ignore" /></ui:VisualElement>
+                                    <ui:Label name="RadarVal4" text="70" class="radar-val" picking-mode="Ignore" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="radar-row" picking-mode="Ignore">
+                                    <ui:Label name="RadarLabel5" text="Dikkat" class="radar-label" picking-mode="Ignore" />
+                                    <ui:VisualElement class="radar-bar-track" picking-mode="Ignore"><ui:VisualElement name="RadarFill5" class="radar-bar-fill radar-bar-fill--accent" picking-mode="Ignore" /></ui:VisualElement>
+                                    <ui:Label name="RadarVal5" text="70" class="radar-val" picking-mode="Ignore" />
+                                </ui:VisualElement>
+
+                                <ui:Button name="BtnHireTopCandidate" text="Adayı İşe Al" class="ops-action-btn ops-action-btn--success ops-action-btn--full" />
+                            </ui:VisualElement>
+
+                            <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
+                                <ui:Label text="YILLIK ZAM (MAKS. %5) &amp; HİZMETLER" class="ops-info-title" picking-mode="Ignore" />
+                                <ui:VisualElement class="ops-btn-row">
+                                    <ui:Button name="BtnRaise0" text="Zam %0" class="ops-action-btn" />
+                                    <ui:Button name="BtnRaise3" text="Zam %3" class="ops-action-btn ops-action-btn--primary" />
+                                    <ui:Button name="BtnRaise5" text="Zam %5" class="ops-action-btn ops-action-btn--success" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="ops-btn-row" style="margin-top: 6px;">
+                                    <ui:Button name="BtnSvcCleaning" text="Temizlik" class="service-pill" />
+                                    <ui:Button name="BtnSvcOsha" text="İSG" class="service-pill" />
+                                    <ui:Button name="BtnSvcCafeteria" text="Yemekhane" class="service-pill" />
+                                    <ui:Button name="BtnSvcTraining" text="Eğitim" class="service-pill" />
+                                </ui:VisualElement>
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
