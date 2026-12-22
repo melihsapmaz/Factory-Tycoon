@@ -688,10 +688,15 @@ namespace FactoryTycoon.Grid
             ActiveContract target = null;
             for (int i = 0; i < Contracts.ActiveContracts.Count; i++)
             {
-                if (Contracts.ActiveContracts[i].ContractId == contractId) { target = Contracts.ActiveContracts[i]; break; }
+                var candidate = Contracts.ActiveContracts[i];
+                if (!candidate.IsDelivered && candidate.ContractId == contractId)
+                {
+                    target = candidate;
+                    break;
+                }
             }
 
-            if (target == null || target.IsDelivered || !_contractToOrderId.TryGetValue(contractId, out string orderId)) return false;
+            if (target == null || !_contractToOrderId.TryGetValue(contractId, out string orderId)) return false;
 
             int currentDay = _timeController != null ? _timeController.Clock.CurrentDate.TotalDaysElapsed : 0;
             bool delivered = Contracts.TryDeliverContract(target, orderId, ShippingWarehouse, Finances, Ledger, currentDay, out int net);
@@ -1193,8 +1198,8 @@ namespace FactoryTycoon.Grid
                 TotalRetailRevenue = MultiFactory.TotalRetailRevenue,
                 AnnualPriceIndex = Hr.AnnualPriceIndex,
                 UnlockedProducts = new List<string>(Research.UnlockedProducts),
-                RawStock = RawWarehouse.ExportUnreservedSnapshot(),
-                ShippingStock = ShippingWarehouse.ExportUnreservedSnapshot()
+                RawStock = RawWarehouse.ExportTotalSnapshot(),
+                ShippingStock = ShippingWarehouse.ExportTotalSnapshot()
             };
 
             foreach (var prodId in Research.UnlockedProducts)
@@ -1429,6 +1434,7 @@ namespace FactoryTycoon.Grid
             }
 
             var restoredContracts = new List<ActiveContract>();
+            int maxOrderNum = 0;
             if (snap.Contracts != null)
             {
                 for (int i = 0; i < snap.Contracts.Count; i++)
@@ -1442,13 +1448,26 @@ namespace FactoryTycoon.Grid
                     if (!sc.IsDelivered)
                     {
                         string ordId = string.IsNullOrEmpty(sc.OrderId) ? $"ord_{_nextOrderNumber++:D4}" : sc.OrderId;
+                        int us = ordId.LastIndexOf('_');
+                        if (us >= 0 && int.TryParse(ordId.Substring(us + 1), out int parsedOrd) && parsedOrd > maxOrderNum)
+                        {
+                            maxOrderNum = parsedOrd;
+                        }
                         var ord = Production.EnqueueContractOrder(ordId, ctr.ContractId, ctr.ProductId, ctr.Quantity, ctr.ProductLevel, ctr.MinQuality);
                         ord.RestoreProgress(sc.ProducedGoodCount, sc.DefectiveCount, sc.QualitySum);
                         _contractToOrderId[ctr.ContractId] = ordId;
-                        _nextOrderNumber = Math.Max(_nextOrderNumber, i + 2);
+                        if (ord.ProducedGoodCount > 0)
+                        {
+                            int toReserve = Math.Min(ord.ProducedGoodCount, ShippingWarehouse.GetUnreservedQuantity(ctr.ProductId));
+                            if (toReserve > 0)
+                            {
+                                ShippingWarehouse.TryReserve(ord.OrderId, ctr.ProductId, toReserve);
+                            }
+                        }
                     }
                 }
             }
+            _nextOrderNumber = Math.Max(_nextOrderNumber, maxOrderNum + 1);
             Contracts.ClearAndRestoreContracts(restoredContracts, snap.TotalDeliveries, snap.OnTimeDeliveries);
             _starterInquirySpawned = snap.TotalDeliveries > 0 || restoredContracts.Count > 0;
 

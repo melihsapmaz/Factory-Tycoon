@@ -256,6 +256,23 @@ namespace FactoryTycoon.Simulation
             return list;
         }
 
+        public List<SavedInventoryItem> ExportTotalSnapshot()
+        {
+            var list = new List<SavedInventoryItem>();
+            foreach (var kvp in _items)
+            {
+                if (kvp.Value.TotalQuantity <= 0) continue;
+                list.Add(new SavedInventoryItem
+                {
+                    ItemId = kvp.Key,
+                    Quantity = kvp.Value.TotalQuantity,
+                    UnitVolume = kvp.Value.VolumePerUnit,
+                    UnitCost = (int)Math.Round(kvp.Value.AverageUnitCost)
+                });
+            }
+            return list;
+        }
+
         public void ClearAndRestoreSnapshot(List<SavedInventoryItem> items)
         {
             _items.Clear();

@@ -242,5 +242,36 @@ namespace FactoryTycoon.Tests.EditMode
             Assert.AreEqual(10, restored.Factories[1].PlotOriginX);
             Assert.IsTrue(restored.IsAutomationPermanentlyUnlocked);
         }
+
+        [Test]
+        public void ContractManager_AfterRestore_GeneratesUniqueContractId_AndDeliversCleanly()
+        {
+            var catalog = SimulationCatalog.CreateDefaultStarterCatalog();
+            var cm = new ContractManager(catalog);
+            var deliveredOld = new ActiveContract("ctr_0001", "Eski Müşteri", SimulationCatalog.ProductKettle, 1, 100, 60, 100, 10);
+            deliveredOld.MarkDelivered();
+
+            cm.ClearAndRestoreContracts(new List<ActiveContract> { deliveredOld }, completedCount: 1, onTimeCount: 1);
+
+            var inq = cm.CreateStarterOnboardingInquiry(SectorType.HomeAppliances);
+            var outcome = cm.NegotiateOffer(inq, 95, 70, currentGameDay: 15, out var signed);
+            Assert.AreEqual(NegotiationOutcome.Accepted, outcome);
+            Assert.IsNotNull(signed);
+            Assert.AreNotEqual("ctr_0001", signed.ContractId);
+
+            // Verify reserved shipping stock exports via ExportTotalSnapshot and delivers cleanly
+            var ship = new WarehouseInventory(600);
+            ship.TryAdd(SimulationCatalog.ProductKettle, signed.Quantity, 1, 80, 48);
+            ship.TryReserve("ord_2", SimulationCatalog.ProductKettle, signed.Quantity);
+            var exported = ship.ExportTotalSnapshot();
+            Assert.AreEqual(1, exported.Count);
+            Assert.AreEqual(signed.Quantity, exported[0].Quantity);
+
+            var finances = new CompanyFinances(50_000);
+            var ledger = new PeriodFinanceLedger();
+            Assert.IsTrue(cm.TryDeliverContract(signed, "ord_2", ship, finances, ledger, 20, out int net));
+            Assert.Greater(net, 0);
+            Assert.IsTrue(signed.IsDelivered);
+        }
     }
 }

@@ -249,12 +249,26 @@ namespace FactoryTycoon.Simulation
         {
             _inquiries.Clear();
             _activeContracts.Clear();
+            int maxIdNum = 0;
             if (contracts != null)
             {
                 _activeContracts.AddRange(contracts);
+                for (int i = 0; i < contracts.Count; i++)
+                {
+                    var id = contracts[i]?.ContractId;
+                    if (!string.IsNullOrEmpty(id))
+                    {
+                        int underscore = id.LastIndexOf('_');
+                        if (underscore >= 0 && int.TryParse(id.Substring(underscore + 1), out int parsed))
+                        {
+                            if (parsed > maxIdNum) maxIdNum = parsed;
+                        }
+                    }
+                }
             }
             CompletedDeliveriesCount = Math.Max(0, completedCount);
             OnTimeDeliveriesCount = Math.Clamp(onTimeCount, 0, CompletedDeliveriesCount);
+            _nextContractNumber = Math.Max(1, Math.Max(maxIdNum, Math.Max(_activeContracts.Count, CompletedDeliveriesCount)) + 1);
         }
     }
 

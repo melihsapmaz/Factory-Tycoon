@@ -82,6 +82,20 @@ namespace FactoryTycoon.UI
         private VisualElement _inquiryOfferRow;
         private Label _activeContractsTitle;
         private ScrollView _activeContractsScroll;
+        private Label _contractsEmptyLabel;
+
+        private sealed class ContractCardView
+        {
+            public VisualElement Root;
+            public Label Title;
+            public Label Meta;
+            public VisualElement ProgressFill;
+            public Button DeliverBtn;
+        }
+
+        private readonly Dictionary<string, ContractCardView> _contractCardViews = new Dictionary<string, ContractCardView>();
+        private readonly HashSet<string> _seenContractIdsScratch = new HashSet<string>();
+        private readonly List<string> _staleContractIdsScratch = new List<string>();
         private Label _financeCurrentLabel;
         private Label _financeFixedLabel;
         private Label _financeLastPeriodLabel;
@@ -390,6 +404,8 @@ namespace FactoryTycoon.UI
             _inquiryOfferRow = Root.Q<VisualElement>("InquiryOfferRow");
             _activeContractsTitle = Root.Q<Label>("ActiveContractsTitle");
             _activeContractsScroll = Root.Q<ScrollView>("ActiveContractsScroll");
+            _contractCardViews.Clear();
+            _contractsEmptyLabel = null;
             _financeCurrentLabel = Root.Q<Label>("FinanceCurrentLabel");
             _financeFixedLabel = Root.Q<Label>("FinanceFixedLabel");
             _financeLastPeriodLabel = Root.Q<Label>("FinanceLastPeriodLabel");
@@ -966,17 +982,17 @@ namespace FactoryTycoon.UI
             }
 
             if (_activeContractsScroll == null) return;
-            Vector2 prevOffset = _activeContractsScroll.scrollOffset;
-            _activeContractsScroll.Clear();
 
             int activeCount = 0;
             int currentDay = _timeController != null ? _timeController.Clock.CurrentDate.TotalDaysElapsed : 0;
+            _seenContractIdsScratch.Clear();
 
             for (int i = 0; i < _session.Contracts.ActiveContracts.Count; i++)
             {
                 var ctr = _session.Contracts.ActiveContracts[i];
                 if (ctr.IsDelivered) continue;
                 activeCount++;
+                _seenContractIdsScratch.Add(ctr.ContractId);
 
                 _session.TryGetOrderForContract(ctr.ContractId, out var ord);
                 int done = ord != null ? ord.ProducedGoodCount : 0;
@@ -985,45 +1001,34 @@ namespace FactoryTycoon.UI
                 int remDays = ctr.DeadlineDay - currentDay;
                 string deadlineStr = remDays >= 0 ? $"Kalan {remDays} gün" : $"{-remDays} gün gecikti!";
 
-                var card = new VisualElement();
-                card.AddToClassList("contract-card");
-                if (ready) card.AddToClassList("contract-card--ready");
-
-                var title = new Label($"{ctr.CustomerName} · {FactorySessionController.GetProductDisplayNameTr(ctr.ProductId)} Sv.{ctr.ProductLevel}") { pickingMode = PickingMode.Ignore };
-                title.AddToClassList("contract-card-title");
-
-                var meta = new Label($"{done}/{ctr.Quantity} adet · {ctr.UnitSellPrice} $/ad · {ctr.TotalRevenue:N0} $ · {deadlineStr}") { pickingMode = PickingMode.Ignore };
-                meta.AddToClassList("contract-card-meta");
-
-                var track = new VisualElement { pickingMode = PickingMode.Ignore };
-                track.AddToClassList("progress-track");
-                track.style.height = 8;
-                var fill = new VisualElement { pickingMode = PickingMode.Ignore };
-                fill.AddToClassList("progress-fill");
-                if (ready) fill.AddToClassList("progress-fill--done");
-                fill.style.width = Length.Percent(pct);
-                track.Add(fill);
-
-                string capturedId = ctr.ContractId;
-                var deliverBtn = new Button(() =>
+                if (!_contractCardViews.TryGetValue(ctr.ContractId, out var view))
                 {
-                    OnUiClickSfx?.Invoke();
-                    _session?.TryDeliverContract(capturedId);
-                })
-                {
-                    text = ready ? $"Teslim Et & Tahsil Et (+{ctr.TotalRevenue:N0} $)" : $"Üretiliyor (%{pct})"
-                };
-                deliverBtn.AddToClassList("ops-action-btn");
-                if (ready) deliverBtn.AddToClassList("ops-action-btn--success");
-                deliverBtn.AddToClassList("ops-action-btn--full");
-                deliverBtn.style.height = 28;
-                deliverBtn.SetEnabled(ready);
+                    view = CreateContractCardView(ctr.ContractId);
+                    _contractCardViews[ctr.ContractId] = view;
+                    _activeContractsScroll.Add(view.Root);
+                }
 
-                card.Add(title);
-                card.Add(meta);
-                card.Add(track);
-                card.Add(deliverBtn);
-                _activeContractsScroll.Add(card);
+                view.Root.EnableInClassList("contract-card--ready", ready);
+                view.Title.text = $"{ctr.CustomerName} · {FactorySessionController.GetProductDisplayNameTr(ctr.ProductId)} Sv.{ctr.ProductLevel}";
+                view.Meta.text = $"{done}/{ctr.Quantity} adet · {ctr.UnitSellPrice} $/ad · {ctr.TotalRevenue:N0} $ · {deadlineStr}";
+                view.ProgressFill.EnableInClassList("progress-fill--done", ready);
+                view.ProgressFill.style.width = Length.Percent(pct);
+                view.DeliverBtn.text = ready ? $"Teslim Et & Tahsil Et (+{ctr.TotalRevenue:N0} $)" : $"Üretiliyor (%{pct})";
+                view.DeliverBtn.EnableInClassList("ops-action-btn--success", ready);
+                view.DeliverBtn.SetEnabled(ready);
+            }
+
+            // Remove cards for contracts that were delivered or cleared (leaving active buttons untouched!)
+            _staleContractIdsScratch.Clear();
+            foreach (var key in _contractCardViews.Keys)
+            {
+                if (!_seenContractIdsScratch.Contains(key)) _staleContractIdsScratch.Add(key);
+            }
+            for (int i = 0; i < _staleContractIdsScratch.Count; i++)
+            {
+                string key = _staleContractIdsScratch[i];
+                _contractCardViews[key].Root.RemoveFromHierarchy();
+                _contractCardViews.Remove(key);
             }
 
             if (_activeContractsTitle != null)
@@ -1033,12 +1038,61 @@ namespace FactoryTycoon.UI
 
             if (activeCount == 0)
             {
-                var empty = new Label("İmzalanmış aktif sözleşme yok.");
-                empty.AddToClassList("ops-info-muted");
-                _activeContractsScroll.Add(empty);
+                if (_contractsEmptyLabel == null)
+                {
+                    _contractsEmptyLabel = new Label("İmzalanmış aktif sözleşme yok.");
+                    _contractsEmptyLabel.AddToClassList("ops-info-muted");
+                    _activeContractsScroll.Add(_contractsEmptyLabel);
+                }
             }
+            else if (_contractsEmptyLabel != null)
+            {
+                _contractsEmptyLabel.RemoveFromHierarchy();
+                _contractsEmptyLabel = null;
+            }
+        }
 
-            _activeContractsScroll.scrollOffset = prevOffset;
+        private ContractCardView CreateContractCardView(string contractId)
+        {
+            var card = new VisualElement();
+            card.AddToClassList("contract-card");
+
+            var title = new Label { pickingMode = PickingMode.Ignore };
+            title.AddToClassList("contract-card-title");
+
+            var meta = new Label { pickingMode = PickingMode.Ignore };
+            meta.AddToClassList("contract-card-meta");
+
+            var track = new VisualElement { pickingMode = PickingMode.Ignore };
+            track.AddToClassList("progress-track");
+            track.style.height = 8;
+            var fill = new VisualElement { pickingMode = PickingMode.Ignore };
+            fill.AddToClassList("progress-fill");
+            track.Add(fill);
+
+            string capturedId = contractId;
+            var deliverBtn = new Button(() =>
+            {
+                OnUiClickSfx?.Invoke();
+                _session?.TryDeliverContract(capturedId);
+            });
+            deliverBtn.AddToClassList("ops-action-btn");
+            deliverBtn.AddToClassList("ops-action-btn--full");
+            deliverBtn.style.height = 28;
+
+            card.Add(title);
+            card.Add(meta);
+            card.Add(track);
+            card.Add(deliverBtn);
+
+            return new ContractCardView
+            {
+                Root = card,
+                Title = title,
+                Meta = meta,
+                ProgressFill = fill,
+                DeliverBtn = deliverBtn
+            };
         }
 
         private void RefreshHrTab()
