@@ -244,6 +244,18 @@ namespace FactoryTycoon.Simulation
             netRevenueAfterShipping = revenue - shippingCost;
             return true;
         }
+
+        public void ClearAndRestoreContracts(List<ActiveContract> contracts, int completedCount, int onTimeCount)
+        {
+            _inquiries.Clear();
+            _activeContracts.Clear();
+            if (contracts != null)
+            {
+                _activeContracts.AddRange(contracts);
+            }
+            CompletedDeliveriesCount = Math.Max(0, completedCount);
+            OnTimeDeliveriesCount = Math.Clamp(onTimeCount, 0, CompletedDeliveriesCount);
+        }
     }
 
     /// <summary>

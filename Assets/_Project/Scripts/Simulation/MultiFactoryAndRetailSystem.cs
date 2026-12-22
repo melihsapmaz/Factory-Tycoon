@@ -13,6 +13,8 @@ namespace FactoryTycoon.Simulation
         public bool IsAutomated { get; private set; }
         public int AutomationSpendCap { get; private set; }
         public int AutomationSpentThisPeriod { get; private set; }
+        public int PlotOriginX { get; }
+        public int PlotOriginZ { get; }
 
         public FactorySiteRecord(
             string factoryId,
@@ -20,7 +22,9 @@ namespace FactoryTycoon.Simulation
             int distanceFromCenterKm,
             int landPurchasePrice,
             int automationSpendCap,
-            bool isAutomated = false)
+            bool isAutomated = false,
+            int plotOriginX = 0,
+            int plotOriginZ = 0)
         {
             FactoryId = factoryId;
             Name = name;
@@ -28,6 +32,8 @@ namespace FactoryTycoon.Simulation
             LandPurchasePrice = Math.Max(0, landPurchasePrice);
             AutomationSpendCap = Math.Max(0, automationSpendCap);
             IsAutomated = isAutomated;
+            PlotOriginX = plotOriginX;
+            PlotOriginZ = plotOriginZ;
         }
 
         public void SetAutomation(bool enabled, int? spendCap = null)
@@ -126,7 +132,13 @@ namespace FactoryTycoon.Simulation
 
             string id = $"factory_{_factories.Count + 1}";
             string label = string.IsNullOrWhiteSpace(name) ? $"Fabrika #{_factories.Count + 1} ({distanceFromCenterKm} km)" : name.Trim();
-            createdSite = new FactorySiteRecord(id, label, distanceFromCenterKm, cost, _balance.DefaultFactoryAutomationSpendCap);
+            int siteIndex = _factories.Count; // 1 = 2nd factory, 2 = 3rd factory...
+            int originX = siteIndex % 2 == 1 ? 10 : 0;
+            int originZ = (siteIndex / 2) * 8;
+            if (siteIndex == 2) { originX = 0; originZ = 8; }
+            else if (siteIndex >= 3) { originX = 10; originZ = ((siteIndex - 1) / 2) * 8; }
+
+            createdSite = new FactorySiteRecord(id, label, distanceFromCenterKm, cost, _balance.DefaultFactoryAutomationSpendCap, isAutomated: false, plotOriginX: originX, plotOriginZ: originZ);
             _factories.Add(createdSite);
             OnFactorySiteAdded?.Invoke(createdSite);
             return true;

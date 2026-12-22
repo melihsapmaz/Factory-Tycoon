@@ -118,21 +118,22 @@
                     <!-- TAB 3: CONTRACTS & NEGOTIATION -->
                     <ui:VisualElement name="TabContracts" class="ops-section ops-section--hidden">
                         <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
-                            <ui:Label text="GELEN MÜŞTERİ TALEBİ" class="ops-info-title" picking-mode="Ignore" />
+                            <ui:Label text="GELEN MÜŞTERİ TALEBİ &amp; PAZARLIK" class="ops-info-title" picking-mode="Ignore" />
                             <ui:Label name="InquiryInfoLabel" text="Aktif teklif yok. Müşteri arayın." class="ops-info-text" picking-mode="Ignore" />
                             <ui:Label name="InquiryCostHintLabel" text="" class="ops-info-muted" picking-mode="Ignore" />
+                            <ui:Label name="InquiryFeedbackLabel" text="" class="inquiry-feedback" picking-mode="Ignore" />
                             <ui:VisualElement name="InquiryOfferRow" class="ops-btn-row">
-                                <ui:Button name="BtnOffer15" text="+%15 Kâr" class="ops-action-btn ops-action-btn--success" />
-                                <ui:Button name="BtnOffer25" text="+%25 Kâr" class="ops-action-btn ops-action-btn--primary" />
-                                <ui:Button name="BtnOffer40" text="+%40 Kâr" class="ops-action-btn" />
+                                <ui:Button name="BtnOffer15" text="+%15" class="ops-action-btn ops-action-btn--success" />
+                                <ui:Button name="BtnOffer25" text="+%25" class="ops-action-btn ops-action-btn--primary" />
+                                <ui:Button name="BtnOffer35" text="+%35" class="ops-action-btn" />
+                                <ui:Button name="BtnOffer50" text="+%50" class="ops-action-btn ops-action-btn--danger" />
                             </ui:VisualElement>
                             <ui:Button name="BtnSearchCustomer" text="Yeni Müşteri Ara" class="ops-action-btn ops-action-btn--full" />
                         </ui:VisualElement>
 
-                        <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
-                            <ui:Label text="AKTİF SÖZLEŞME &amp; TESLİMAT" class="ops-info-title" picking-mode="Ignore" />
-                            <ui:Label name="ActiveContractLabel" text="İmzalanmış aktif sözleşme yok." class="ops-info-text" picking-mode="Ignore" />
-                            <ui:Button name="BtnDeliverContract" text="Teslim Et &amp; Tahsil Et" class="ops-action-btn ops-action-btn--success ops-action-btn--full" />
+                        <ui:VisualElement class="ops-info-box">
+                            <ui:Label name="ActiveContractsTitle" text="AKTİF SÖZLEŞMELER (0)" class="ops-info-title" picking-mode="Ignore" />
+                            <ui:ScrollView name="ActiveContractsScroll" class="contracts-scroll" />
                         </ui:VisualElement>
                     </ui:VisualElement>
 
@@ -309,6 +310,7 @@
                             <ui:Label text="KİLİT AÇMA YOLU &amp; ÇOKLU FABRİKA" class="ops-info-title" picking-mode="Ignore" />
                             <ui:Label name="UnlockRoadmapLabel" text="Başarım: 0/7 · Tesis: 1 · Mağaza Satışı: 0 adet" class="ops-info-text" picking-mode="Ignore" />
                             <ui:Label name="UnlockStatusLabel" text="Ek Parsel: 3 teslimat · 2. Fabrika: Prestij 35 + 10 teslimat" class="ops-info-muted" picking-mode="Ignore" />
+                            <ui:VisualElement name="FactorySitesList" class="factory-sites-list" />
                             <ui:VisualElement class="ops-btn-row">
                                 <ui:Button name="BtnBuyFactory2" text="2. Fabrika Al" class="ops-action-btn ops-action-btn--primary" />
                                 <ui:Button name="BtnToggleAutomation" text="Otomasyon (201+)" class="ops-action-btn" />
@@ -352,20 +354,22 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <ui:Label name="ToastBanner" text="" class="toast-banner toast-banner--hidden" picking-mode="Ignore" />
+            <ui:VisualElement class="right-column" picking-mode="Ignore">
+                <ui:VisualElement name="ToastStack" class="toast-stack" picking-mode="Ignore" />
 
-            <ui:VisualElement name="InspectorCard" class="inspector-card inspector-card--hidden">
-                <ui:VisualElement class="inspector-header" picking-mode="Ignore">
-                    <ui:Label name="InspectorTitle" text="Üretim Binası" class="inspector-title" picking-mode="Ignore" />
-                    <ui:Button name="BtnInspectorClose" text="X" class="inspector-close-btn" />
+                <ui:VisualElement name="InspectorCard" class="inspector-card inspector-card--hidden">
+                    <ui:VisualElement class="inspector-header" picking-mode="Ignore">
+                        <ui:Label name="InspectorTitle" text="Üretim Binası" class="inspector-title" picking-mode="Ignore" />
+                        <ui:Button name="BtnInspectorClose" text="X" class="inspector-close-btn" />
+                    </ui:VisualElement>
+                    <ui:Label name="InspectorSub" text="2x4 · İnşaat Halinde" class="inspector-sub" picking-mode="Ignore" />
+                    <ui:VisualElement class="progress-track" picking-mode="Ignore">
+                        <ui:VisualElement name="InspectorProgressFill" class="progress-fill" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Label name="InspectorStage" text="%0 · Şantiye Bariyerleri · 3,0 gün" class="inspector-stage" picking-mode="Ignore" />
+                    <ui:Button name="BtnInspectorUpgrade" text="Seviye Yükselt (Sv.2 · 30.000 $)" class="ops-action-btn ops-action-btn--primary ops-action-btn--full inspector-move-btn--hidden" />
+                    <ui:Button name="BtnInspectorMove" text="Ücretsiz Taşı [M]" class="inspector-move-btn" />
                 </ui:VisualElement>
-                <ui:Label name="InspectorSub" text="2x4 · İnşaat Halinde" class="inspector-sub" picking-mode="Ignore" />
-                <ui:VisualElement class="progress-track" picking-mode="Ignore">
-                    <ui:VisualElement name="InspectorProgressFill" class="progress-fill" picking-mode="Ignore" />
-                </ui:VisualElement>
-                <ui:Label name="InspectorStage" text="%0 · Şantiye Bariyerleri · 3,0 gün" class="inspector-stage" picking-mode="Ignore" />
-                <ui:Button name="BtnInspectorUpgrade" text="Seviye Yükselt (Sv.2 · 30.000 $)" class="ops-action-btn ops-action-btn--primary ops-action-btn--full inspector-move-btn--hidden" />
-                <ui:Button name="BtnInspectorMove" text="Ücretsiz Taşı [M]" class="inspector-move-btn" />
             </ui:VisualElement>
         </ui:VisualElement>
 
@@ -441,8 +445,30 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
+        <!-- MAIN MENU OVERLAY (CONTINUE / NEW GAME / LOAD GAME / QUIT) -->
+        <ui:VisualElement name="MainMenuOverlay" class="startup-overlay">
+            <ui:VisualElement class="main-menu-card">
+                <ui:Label text="KARO GAMES" class="startup-kicker" picking-mode="Ignore" />
+                <ui:Label text="FACTORY TYCOON" class="main-menu-title" picking-mode="Ignore" />
+                <ui:Label text="3D Endüstriyel Üretim &amp; Şirket Yönetimi Simülasyonu" class="startup-subtitle" style="margin-bottom: 18px;" picking-mode="Ignore" />
+
+                <ui:Button name="BtnMenuContinue" text="DEVAM ET (Continue Game)" class="menu-btn menu-btn--primary" />
+                <ui:Label name="MenuContinueMeta" text="Henüz kayıtlı oyun bulunmuyor." class="menu-meta" picking-mode="Ignore" />
+
+                <ui:Button name="BtnMenuNewGame" text="YENİ OYUN (New Game)" class="menu-btn menu-btn--success" />
+                <ui:Button name="BtnMenuLoadToggle" text="KAYIT YÜKLE (Load Game)" class="menu-btn" />
+
+                <ui:VisualElement name="MenuLoadSlotsPanel" class="menu-load-panel menu-load-panel--hidden">
+                    <ui:Button name="BtnLoadSlotQuick" text="Hızlı Kayıt — Boş" class="menu-slot-btn" />
+                    <ui:Button name="BtnLoadSlotAuto" text="Otomatik Kayıt — Boş" class="menu-slot-btn" />
+                </ui:VisualElement>
+
+                <ui:Button name="BtnMenuQuit" text="ÇIKIŞ (Quit)" class="menu-btn menu-btn--danger" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
         <!-- STARTUP SECTOR SELECTION MODAL -->
-        <ui:VisualElement name="StartupOverlay" class="startup-overlay">
+        <ui:VisualElement name="StartupOverlay" class="startup-overlay startup-overlay--hidden">
             <ui:VisualElement name="StartupModal" class="startup-modal">
                 <ui:Label text="KARO GAMES · FACTORY TYCOON" class="startup-kicker" picking-mode="Ignore" />
                 <ui:Label text="Şirketini Kur" class="startup-title" picking-mode="Ignore" />
@@ -466,7 +492,10 @@
                     </ui:Button>
                 </ui:VisualElement>
 
-                <ui:Button name="BtnStartFactory" text="FABRİKAYI KUR" class="startup-confirm-btn" />
+                <ui:VisualElement class="ops-btn-row" style="margin-top: 12px;">
+                    <ui:Button name="BtnStartupBack" text="Geri" class="ops-action-btn" style="height: 44px; flex-grow: 0; width: 100px;" />
+                    <ui:Button name="BtnStartFactory" text="FABRİKAYI KUR" class="startup-confirm-btn" style="margin-top: 0; flex-grow: 1;" />
+                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
 

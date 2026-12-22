@@ -179,5 +179,19 @@ namespace FactoryTycoon.Camera
             _cameraTransform = camTransform;
             ApplyCameraTransform();
         }
+
+        public void ExpandBoundsToInclude(Vector3 worldPos, float padding = 18f)
+        {
+            _boundsMin.x = Mathf.Min(_boundsMin.x, worldPos.x - padding);
+            _boundsMin.y = Mathf.Min(_boundsMin.y, worldPos.z - padding);
+            _boundsMax.x = Mathf.Max(_boundsMax.x, worldPos.x + padding);
+            _boundsMax.y = Mathf.Max(_boundsMax.y, worldPos.z + padding);
+        }
+
+        public void FocusWorldPosition(Vector3 worldPos)
+        {
+            ExpandBoundsToInclude(worldPos);
+            _targetPosition = ClampToBounds(new Vector3(worldPos.x, 0f, worldPos.z));
+        }
     }
 }

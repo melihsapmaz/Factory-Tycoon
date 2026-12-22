@@ -5,6 +5,7 @@
         "FactoryTycoon.Core",
         "FactoryTycoon.Simulation",
         "FactoryTycoon.Grid",
+        "FactoryTycoon.Camera",
         "FactoryTycoon.Audio",
         "FactoryTycoon.Utilities",
         "Unity.InputSystem"

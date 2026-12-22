@@ -55,6 +55,11 @@ namespace FactoryTycoon.Simulation
         // Buildings & Upgrades
         public List<SavedBuildingRecord> Buildings = new List<SavedBuildingRecord>();
 
+        // Machines & Contracts / Production Queue
+        public List<SavedMachineRecord> Machines = new List<SavedMachineRecord>();
+        public List<SavedContractRecord> Contracts = new List<SavedContractRecord>();
+        public List<SavedStockOrderRecord> StockOrders = new List<SavedStockOrderRecord>();
+
         // HR & Services
         public double AnnualPriceIndex = 1.0;
         public List<SavedEmployeeRecord> Employees = new List<SavedEmployeeRecord>();
@@ -78,6 +83,46 @@ namespace FactoryTycoon.Simulation
         public int LandPurchasePrice;
         public bool IsAutomated;
         public int AutomationSpendCap;
+        public int PlotOriginX;
+        public int PlotOriginZ;
+    }
+
+    [Serializable]
+    public sealed class SavedMachineRecord
+    {
+        public string InstanceId;
+        public string SpecId;
+        public bool IsPausedByPlayer;
+    }
+
+    [Serializable]
+    public sealed class SavedContractRecord
+    {
+        public string ContractId;
+        public string CustomerName;
+        public string ProductId;
+        public int ProductLevel;
+        public int Quantity;
+        public int MinQuality;
+        public int UnitSellPrice;
+        public int DeadlineDay;
+        public bool IsDelivered;
+        public string OrderId;
+        public int ProducedGoodCount;
+        public int DefectiveCount;
+        public int QualitySum;
+    }
+
+    [Serializable]
+    public sealed class SavedStockOrderRecord
+    {
+        public string OrderId;
+        public string ProductId;
+        public int ProductLevel;
+        public int TargetGoodQuantity;
+        public int ProducedGoodCount;
+        public int DefectiveCount;
+        public int QualitySum;
     }
 
     [Serializable]

@@ -204,6 +204,19 @@ namespace FactoryTycoon.Tests.EditMode
                 Employees = new List<SavedEmployeeRecord>
                 {
                     new SavedEmployeeRecord { Id = "emp_1", FullName = "Selin Aydın", Role = (int)StaffRole.Hr, AgeYears = 31, ServiceDays = 400, PeriodSalary = 1_900, Happiness = 86, Loyalty = 75, Resilience = 78, Intelligence = 74, PrimarySkill = 70, SecondarySkill = 66, TertiarySkill = 72 }
+                },
+                Machines = new List<SavedMachineRecord>
+                {
+                    new SavedMachineRecord { InstanceId = "mach_1", SpecId = "mach_kettle_std", IsPausedByPlayer = false }
+                },
+                Contracts = new List<SavedContractRecord>
+                {
+                    new SavedContractRecord { ContractId = "ctr_1", CustomerName = "Anadolu Ticaret", ProductId = SimulationCatalog.ProductKettle, ProductLevel = 1, Quantity = 140, MinQuality = 60, UnitSellPrice = 98, DeadlineDay = 14, IsDelivered = false, OrderId = "ord_1", ProducedGoodCount = 55 }
+                },
+                Factories = new List<SavedFactorySite>
+                {
+                    new SavedFactorySite { FactoryId = "factory_1", Name = "Ana Fabrika", DistanceFromCenterKm = 10, PlotOriginX = 0, PlotOriginZ = 0 },
+                    new SavedFactorySite { FactoryId = "factory_2", Name = "Fabrika #2 (40 km)", DistanceFromCenterKm = 40, PlotOriginX = 10, PlotOriginZ = 0 }
                 }
             };
 
@@ -221,6 +234,12 @@ namespace FactoryTycoon.Tests.EditMode
             Assert.AreEqual(3, restored.Buildings[0].Level);
             Assert.AreEqual(1, restored.Employees.Count);
             Assert.AreEqual("Selin Aydın", restored.Employees[0].FullName);
+            Assert.AreEqual(1, restored.Machines.Count);
+            Assert.AreEqual("mach_kettle_std", restored.Machines[0].SpecId);
+            Assert.AreEqual(1, restored.Contracts.Count);
+            Assert.AreEqual(55, restored.Contracts[0].ProducedGoodCount);
+            Assert.AreEqual(2, restored.Factories.Count);
+            Assert.AreEqual(10, restored.Factories[1].PlotOriginX);
             Assert.IsTrue(restored.IsAutomationPermanentlyUnlocked);
         }
     }

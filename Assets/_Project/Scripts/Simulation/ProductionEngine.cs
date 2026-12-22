@@ -55,6 +55,13 @@ namespace FactoryTycoon.Simulation
                 QualitySumForGoodUnits += quality;
             }
         }
+
+        public void RestoreProgress(int producedGood, int defective, int qualitySum)
+        {
+            ProducedGoodCount = Math.Clamp(producedGood, 0, TargetGoodQuantity);
+            DefectiveCount = Math.Max(0, defective);
+            QualitySumForGoodUnits = Math.Max(0, qualitySum);
+        }
     }
 
     public sealed class MachineInstance
@@ -156,6 +163,12 @@ namespace FactoryTycoon.Simulation
             var machine = new MachineInstance(instanceId, spec);
             _machines.Add(machine);
             return machine;
+        }
+
+        public void ClearMachinesAndOrders()
+        {
+            _machines.Clear();
+            _orders.Clear();
         }
 
         public ProductionOrder EnqueueContractOrder(string orderId, string contractId, string productId, int quantity, int productLevel = 1, int minQuality = 1)

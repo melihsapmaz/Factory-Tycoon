@@ -142,7 +142,17 @@ namespace FactoryTycoon.Grid
             return (int)Math.Round(sum);
         }
 
-        public void RestoreBuildingsFromSave(List<SavedBuildingRecord> savedBuildings, int parcelExpansionCount)
+        public Vector3 UnlockIndependentFactoryPlot(GridCoord origin, int width = 4, int depth = 4)
+        {
+            int added = Grid.UnlockParcel(origin, width, depth);
+            if (added > 0)
+            {
+                BuildParcelVisuals(origin, width, depth);
+            }
+            return GridToWorldCenter(origin, new BuildingFootprint(width, depth));
+        }
+
+        public void RestoreBuildingsFromSave(List<SavedBuildingRecord> savedBuildings, int parcelExpansionCount, List<SavedFactorySite> savedFactories = null)
         {
             ClearInspection();
             var existingIds = new List<string>(Grid.Buildings.Keys);
@@ -154,6 +164,15 @@ namespace FactoryTycoon.Grid
             for (int p = 0; p < parcelExpansionCount; p++)
             {
                 TryUnlockAdjacentParcel(new GridCoord(4 + p * 2, 0), 2, 4);
+            }
+
+            if (savedFactories != null)
+            {
+                for (int i = 1; i < savedFactories.Count; i++)
+                {
+                    var f = savedFactories[i];
+                    UnlockIndependentFactoryPlot(new GridCoord(f.PlotOriginX, f.PlotOriginZ), 4, 4);
+                }
             }
 
             if (savedBuildings == null) return;

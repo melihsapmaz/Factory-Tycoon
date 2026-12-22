@@ -30,6 +30,7 @@ namespace FactoryTycoon.Grid
         public event Action OnSessionStateChanged;
         public event Action<string> OnNotification;
         public event Action<PeriodSettlementResult> OnPeriodSettled;
+        public event Action<Vector3> OnCameraFocusRequested;
 
         public SimulationCatalog Catalog { get; private set; }
         public EconomyBalanceConfig Balance { get; private set; }
@@ -66,10 +67,24 @@ namespace FactoryTycoon.Grid
         public bool HasExpandedParcel { get; private set; }
 
         public ContractInquiry CurrentInquiry { get; private set; }
+        public string LastNegotiationFeedback { get; private set; }
         public StaffRole SelectedScoutRole { get; private set; } = StaffRole.ProductionOperator;
+
+        private static readonly string[] AppliancesCustomerNames =
+        {
+            "Bosphorus Ev Teknolojileri", "Marmara Perakende A.Ş.", "Anadolu Tedarik Ltd.",
+            "Ege Beyaz Eşya Merkezi", "Trakya Yapı & Ev", "Karadeniz Ticaret"
+        };
+
+        private static readonly string[] FurnitureCustomerNames =
+        {
+            "Ege Konsept Mobilya", "Anadolu Dekorasyon A.Ş.", "Boğaziçi Yaşam Mağazaları",
+            "İç Anadolu Mobilya Grup", "Akdeniz Ev & Ofis", "Kuzey Tasarım Ltd."
+        };
 
         private readonly Dictionary<string, string> _contractToOrderId = new Dictionary<string, string>();
         private readonly Dictionary<string, double> _workedHoursThisPeriod = new Dictionary<string, double>();
+        private readonly System.Random _sessionRng = new System.Random();
         private int _nextMachineNumber = 1;
         private int _nextOrderNumber = 1;
         private int _nextInquiryNumber = 1;
@@ -233,28 +248,53 @@ namespace FactoryTycoon.Grid
                 return false;
             }
 
-            var starterRoles = new (StaffRole role, string name, int age, int salary)[]
+            var starterRoles = new (StaffRole role, string name, int minAge, int maxAge, int salary)[]
             {
-                (StaffRole.Accounting, "Murat Yılmaz", 34, 1_600),
-                (StaffRole.Purchasing, "Burak Demir", 31, 1_500),
-                (StaffRole.SalesMarketing, "Zeynep Kaya", 29, 1_700),
-                (StaffRole.RawWarehouse, "Ahmet Çelik", 27, 1_100),
-                (StaffRole.ShippingWarehouse, "Mehmet Koç", 28, 1_100),
-                (StaffRole.ProductionOperator, "Emre Arslan", 25, 1_200),
-                (StaffRole.ProductionOperator, "Can Öztürk", 26, 1_200)
+                (StaffRole.Accounting, "Murat Yılmaz", 29, 39, 1_600),
+                (StaffRole.Purchasing, "Burak Demir", 27, 36, 1_500),
+                (StaffRole.SalesMarketing, "Zeynep Kaya", 25, 34, 1_700),
+                (StaffRole.RawWarehouse, "Ahmet Çelik", 23, 33, 1_100),
+                (StaffRole.ShippingWarehouse, "Mehmet Koç", 24, 34, 1_100),
+                (StaffRole.ProductionOperator, "Emre Arslan", 22, 31, 1_200),
+                (StaffRole.ProductionOperator, "Can Öztürk", 23, 32, 1_200)
             };
 
             for (int i = 0; i < starterRoles.Length; i++)
             {
                 var r = starterRoles[i];
-                var stats = new EmployeeRadarStats(72, 76, 74, 72, 70, 70);
-                Hr.HireEmployee(new Employee($"emp_starter_{i + 2}", r.name, r.role, r.age, r.salary, stats));
+                int age = _sessionRng.Next(r.minAge, r.maxAge + 1);
+                var stats = GenerateBalancedStarterStats(_sessionRng, targetAverage: 72, spread: 14);
+                Hr.HireEmployee(new Employee($"emp_starter_{i + 2}", r.name, r.role, age, r.salary, stats));
             }
 
             SyncHrEffectsToSystems();
+            RecalculatePrestigeAndMilestones();
             NotifyChanged();
             OnNotification?.Invoke($"8 kişilik başlangıç kadrosu kuruldu ({Hr.GetTotalPeriodPayroll():N0} $/dönem).");
             return true;
+        }
+
+        private static EmployeeRadarStats GenerateBalancedStarterStats(System.Random rng, int targetAverage, int spread)
+        {
+            // Generate 6 distinct stats around targetAverage, then normalize so overall average stays fair (~71-74)
+            int[] raw = new int[6];
+            int sum = 0;
+            for (int i = 0; i < 6; i++)
+            {
+                raw[i] = Math.Clamp(targetAverage + rng.Next(-spread, spread + 1), 54, 90);
+                sum += raw[i];
+            }
+
+            int desiredSum = targetAverage * 6 + rng.Next(-6, 7); // average within [target-1 .. target+1]
+            int guard = 0;
+            while (sum != desiredSum && guard++ < 80)
+            {
+                int idx = rng.Next(0, 6);
+                if (sum < desiredSum && raw[idx] < 90) { raw[idx]++; sum++; }
+                else if (sum > desiredSum && raw[idx] > 54) { raw[idx]--; sum--; }
+            }
+
+            return new EmployeeRadarStats(raw[0], raw[1], raw[2], raw[3], raw[4], raw[5]);
         }
 
         public bool TryHireOperator()
@@ -572,6 +612,7 @@ namespace FactoryTycoon.Grid
             {
                 _starterInquirySpawned = true;
                 CurrentInquiry = Contracts.CreateStarterOnboardingInquiry(ActiveSector);
+                LastNegotiationFeedback = "İlk müşteri teklif bekliyor. Güvenli veya iddialı kâr marjı seç!";
                 NotifyChanged();
                 OnNotification?.Invoke($"İlk müşteri talebi geldi: {CurrentInquiry.Quantity} adet {Catalog.Products[CurrentInquiry.ProductId].DisplayName}!");
                 return CurrentInquiry;
@@ -579,23 +620,29 @@ namespace FactoryTycoon.Grid
 
             var product = Catalog.Products[ActiveStarterProductId];
             bool isFurniture = ActiveSector == SectorType.Furniture;
-            int qty = isFurniture ? 60 + (_nextInquiryNumber % 3) * 20 : 120 + (_nextInquiryNumber % 3) * 40;
-            int deadline = 7 + (_nextInquiryNumber % 2) * 3;
+            int qty = isFurniture ? 50 + _sessionRng.Next(0, 4) * 20 : 100 + _sessionRng.Next(0, 5) * 30;
+            int deadline = 7 + _sessionRng.Next(0, 5);
             int prodLevel = Math.Max(1, Research.GetProductLevel(product.Id));
-            // Each ÜR-GE level adds +12% reference value; annual inflation index also scales market prices
-            int maxPrice = (int)Math.Round(product.ReferenceSellPrice * (1.0 + (prodLevel - 1) * 0.12) * Hr.AnnualPriceIndex);
+
+            // Realistic buyer budget tolerance (0.83x .. 0.99x of reference price) so +35%/+50% genuinely requires negotiation
+            double budgetFactor = 0.83 + (_sessionRng.NextDouble() * 0.16);
+            int maxPrice = (int)Math.Round(product.ReferenceSellPrice * budgetFactor * (1.0 + (prodLevel - 1) * 0.12) * Hr.AnnualPriceIndex);
+            var pool = isFurniture ? FurnitureCustomerNames : AppliancesCustomerNames;
+            string customerName = pool[_sessionRng.Next(pool.Length)];
+            int patience = _sessionRng.Next(2, 4); // 2 or 3 rounds
 
             CurrentInquiry = new ContractInquiry(
                 $"inq_{_nextInquiryNumber++:D4}",
-                isFurniture ? "Ege Konsept Mobilya" : "Bosphorus Ev Teknolojileri",
+                customerName,
                 product.Id,
                 qty,
-                minQuality: 65,
+                minQuality: 60 + _sessionRng.Next(0, 16),
                 deadlineDays: deadline,
-                maxAcceptableUnitPrice: maxPrice,
-                patience: 3,
+                maxAcceptableUnitPrice: Math.Max(1, maxPrice),
+                patience: patience,
                 productLevel: prodLevel);
 
+            LastNegotiationFeedback = $"Pazarlık başladı ({patience} tur sabır). Müşteri fiyatını gizli tutuyor.";
             NotifyChanged();
             OnNotification?.Invoke($"Yeni müşteri talebi: {CurrentInquiry.CustomerName} ({qty} adet, Sv.{prodLevel}).");
             return CurrentInquiry;
@@ -616,15 +663,18 @@ namespace FactoryTycoon.Grid
                 string orderId = $"ord_{_nextOrderNumber++:D4}";
                 Production.EnqueueContractOrder(orderId, signed.ContractId, signed.ProductId, signed.Quantity, signed.ProductLevel, signed.MinQuality);
                 _contractToOrderId[signed.ContractId] = orderId;
+                LastNegotiationFeedback = $"Anlaşma sağlandı! {signed.CustomerName} × {signed.UnitSellPrice} $/adet (+%{marginPercent}).";
                 CurrentInquiry = null;
                 OnNotification?.Invoke($"Sözleşme imzalandı! {signed.Quantity} adet × {signed.UnitSellPrice} $ = {signed.TotalRevenue:N0} $");
             }
             else if (outcome == NegotiationOutcome.RejectedRetry)
             {
+                LastNegotiationFeedback = $"Teklifin ({proposedPrice} $/adet, +%{marginPercent}) reddedildi! Daha düşük marj dene (Kalan sabır: {CurrentInquiry.RemainingPatience}).";
                 OnNotification?.Invoke($"Teklif ({proposedPrice} $) yüksek bulundu! Kalan sabır: {CurrentInquiry.RemainingPatience}");
             }
             else
             {
+                LastNegotiationFeedback = $"Müşteri {proposedPrice} $/adet (+%{marginPercent}) teklifini fazla bularak masadan kalktı!";
                 OnNotification?.Invoke("Müşteri pazarlıktan çekildi. Yeni müşteri arayabilirsin.");
                 CurrentInquiry = null;
             }
@@ -1015,10 +1065,54 @@ namespace FactoryTycoon.Grid
                 return false;
             }
 
+            if (_gridSystemView != null)
+            {
+                Vector3 plotCenter = _gridSystemView.UnlockIndependentFactoryPlot(new GridCoord(created.PlotOriginX, created.PlotOriginZ), 4, 4);
+                OnCameraFocusRequested?.Invoke(plotCenter);
+            }
+
             RecalculatePrestigeAndMilestones();
             NotifyChanged();
-            OnNotification?.Invoke($"{created.Name} satın alındı (-{created.LandPurchasePrice:N0} $ · Nakliye x{MultiFactory.GetShippingCostMultiplier(created.FactoryId):0.00})!");
+            OnNotification?.Invoke($"{created.Name} arsası (4×4) açıldı! Kamera yeni sahaya odaklandı (-{created.LandPurchasePrice:N0} $).");
             return true;
+        }
+
+        public void FocusFactorySite(string factoryId)
+        {
+            var site = MultiFactory?.FindFactory(factoryId);
+            if (site == null || _gridSystemView == null) return;
+            Vector3 center = _gridSystemView.GridToWorldCenter(new GridCoord(site.PlotOriginX, site.PlotOriginZ), new BuildingFootprint(4, 4));
+            OnCameraFocusRequested?.Invoke(center);
+        }
+
+        public static bool TryPeekSaveSlot(string slot, out SaveGameSnapshot snapshot)
+        {
+            string path = SaveGameSerializer.GetDefaultSavePath(slot);
+            return SaveGameSerializer.TryLoadFromFile(path, out snapshot);
+        }
+
+        public static bool TryGetLatestSaveSlot(out string bestSlot, out SaveGameSnapshot bestSnapshot)
+        {
+            bestSlot = null;
+            bestSnapshot = null;
+            string[] candidates = { "quicksave", "autosave" };
+            DateTime bestTime = DateTime.MinValue;
+
+            for (int i = 0; i < candidates.Length; i++)
+            {
+                if (TryPeekSaveSlot(candidates[i], out var snap))
+                {
+                    DateTime t = DateTime.TryParse(snap.SavedAtUtc, out var parsed) ? parsed : DateTime.MinValue;
+                    if (bestSnapshot == null || t >= bestTime)
+                    {
+                        bestTime = t;
+                        bestSlot = candidates[i];
+                        bestSnapshot = snap;
+                    }
+                }
+            }
+
+            return bestSnapshot != null;
         }
 
         public bool TryTogglePrimaryFactoryAutomation()
@@ -1118,7 +1212,58 @@ namespace FactoryTycoon.Grid
                     DistanceFromCenterKm = f.DistanceFromCenterKm,
                     LandPurchasePrice = f.LandPurchasePrice,
                     IsAutomated = f.IsAutomated,
-                    AutomationSpendCap = f.AutomationSpendCap
+                    AutomationSpendCap = f.AutomationSpendCap,
+                    PlotOriginX = f.PlotOriginX,
+                    PlotOriginZ = f.PlotOriginZ
+                });
+            }
+
+            for (int i = 0; i < Production.Machines.Count; i++)
+            {
+                var m = Production.Machines[i];
+                snap.Machines.Add(new SavedMachineRecord
+                {
+                    InstanceId = m.InstanceId,
+                    SpecId = m.Spec.Id,
+                    IsPausedByPlayer = m.IsPausedByPlayer
+                });
+            }
+
+            for (int i = 0; i < Contracts.ActiveContracts.Count; i++)
+            {
+                var c = Contracts.ActiveContracts[i];
+                TryGetOrderForContract(c.ContractId, out var ord);
+                snap.Contracts.Add(new SavedContractRecord
+                {
+                    ContractId = c.ContractId,
+                    CustomerName = c.CustomerName,
+                    ProductId = c.ProductId,
+                    ProductLevel = c.ProductLevel,
+                    Quantity = c.Quantity,
+                    MinQuality = c.MinQuality,
+                    UnitSellPrice = c.UnitSellPrice,
+                    DeadlineDay = c.DeadlineDay,
+                    IsDelivered = c.IsDelivered,
+                    OrderId = ord != null ? ord.OrderId : string.Empty,
+                    ProducedGoodCount = ord != null ? ord.ProducedGoodCount : 0,
+                    DefectiveCount = ord != null ? ord.DefectiveCount : 0,
+                    QualitySum = ord != null ? ord.QualitySumForGoodUnits : 0
+                });
+            }
+
+            for (int i = 0; i < Production.Orders.Count; i++)
+            {
+                var o = Production.Orders[i];
+                if (!o.IsStockOrder || o.IsCompleted) continue;
+                snap.StockOrders.Add(new SavedStockOrderRecord
+                {
+                    OrderId = o.OrderId,
+                    ProductId = o.ProductId,
+                    ProductLevel = o.ProductLevel,
+                    TargetGoodQuantity = o.TargetGoodQuantity,
+                    ProducedGoodCount = o.ProducedGoodCount,
+                    DefectiveCount = o.DefectiveCount,
+                    QualitySum = o.QualitySumForGoodUnits
                 });
             }
 
@@ -1209,7 +1354,10 @@ namespace FactoryTycoon.Grid
                 for (int i = 0; i < snap.Factories.Count; i++)
                 {
                     var sf = snap.Factories[i];
-                    sites.Add(new FactorySiteRecord(sf.FactoryId, sf.Name, sf.DistanceFromCenterKm, sf.LandPurchasePrice, sf.AutomationSpendCap, sf.IsAutomated));
+                    int px = sf.PlotOriginX;
+                    int pz = sf.PlotOriginZ;
+                    if (i > 0 && px == 0 && pz == 0) { px = 10; pz = (i - 1) * 8; }
+                    sites.Add(new FactorySiteRecord(sf.FactoryId, sf.Name, sf.DistanceFromCenterKm, sf.LandPurchasePrice, sf.AutomationSpendCap, sf.IsAutomated, px, pz));
                 }
             }
             MultiFactory.RestoreState(sites, snap.IsAutomationPermanentlyUnlocked, snap.TotalRetailUnitsSold, snap.TotalRetailRevenue);
@@ -1243,7 +1391,7 @@ namespace FactoryTycoon.Grid
             RawWarehouse.ClearAndRestoreSnapshot(snap.RawStock);
             ShippingWarehouse.ClearAndRestoreSnapshot(snap.ShippingStock);
 
-            _gridSystemView?.RestoreBuildingsFromSave(snap.Buildings, _parcelExpansionIndex);
+            _gridSystemView?.RestoreBuildingsFromSave(snap.Buildings, _parcelExpansionIndex, snap.Factories);
             var bLevels = new Dictionary<string, int>();
             if (_gridSystemView != null && snap.Buildings != null)
             {
@@ -1261,6 +1409,59 @@ namespace FactoryTycoon.Grid
                 }
             }
             BuildingUpgrades.RestoreState(bLevels, null);
+
+            // Restore machines, active contracts & production orders
+            Production.ClearMachinesAndOrders();
+            _contractToOrderId.Clear();
+
+            if (snap.Machines != null)
+            {
+                for (int i = 0; i < snap.Machines.Count; i++)
+                {
+                    var sm = snap.Machines[i];
+                    if (sm != null && Catalog.Machines.ContainsKey(sm.SpecId))
+                    {
+                        var inst = Production.AddMachine(sm.InstanceId, sm.SpecId);
+                        inst.IsPausedByPlayer = sm.IsPausedByPlayer;
+                        _nextMachineNumber = Math.Max(_nextMachineNumber, i + 2);
+                    }
+                }
+            }
+
+            var restoredContracts = new List<ActiveContract>();
+            if (snap.Contracts != null)
+            {
+                for (int i = 0; i < snap.Contracts.Count; i++)
+                {
+                    var sc = snap.Contracts[i];
+                    if (sc == null) continue;
+                    var ctr = new ActiveContract(sc.ContractId, sc.CustomerName, sc.ProductId, sc.ProductLevel, sc.Quantity, sc.MinQuality, sc.UnitSellPrice, sc.DeadlineDay);
+                    if (sc.IsDelivered) ctr.MarkDelivered();
+                    restoredContracts.Add(ctr);
+
+                    if (!sc.IsDelivered)
+                    {
+                        string ordId = string.IsNullOrEmpty(sc.OrderId) ? $"ord_{_nextOrderNumber++:D4}" : sc.OrderId;
+                        var ord = Production.EnqueueContractOrder(ordId, ctr.ContractId, ctr.ProductId, ctr.Quantity, ctr.ProductLevel, ctr.MinQuality);
+                        ord.RestoreProgress(sc.ProducedGoodCount, sc.DefectiveCount, sc.QualitySum);
+                        _contractToOrderId[ctr.ContractId] = ordId;
+                        _nextOrderNumber = Math.Max(_nextOrderNumber, i + 2);
+                    }
+                }
+            }
+            Contracts.ClearAndRestoreContracts(restoredContracts, snap.TotalDeliveries, snap.OnTimeDeliveries);
+            _starterInquirySpawned = snap.TotalDeliveries > 0 || restoredContracts.Count > 0;
+
+            if (snap.StockOrders != null)
+            {
+                for (int i = 0; i < snap.StockOrders.Count; i++)
+                {
+                    var so = snap.StockOrders[i];
+                    if (so == null) continue;
+                    var ord = Production.EnqueueStockOrder(so.OrderId, so.ProductId, so.TargetGoodQuantity, so.ProductLevel);
+                    ord.RestoreProgress(so.ProducedGoodCount, so.DefectiveCount, so.QualitySum);
+                }
+            }
 
             SyncHrEffectsToSystems();
             RecalculatePrestigeAndMilestones();

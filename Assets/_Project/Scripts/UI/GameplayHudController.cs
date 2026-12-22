@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using FactoryTycoon.Camera;
 using FactoryTycoon.Core;
 using FactoryTycoon.Grid;
 using FactoryTycoon.Simulation;
@@ -25,7 +27,8 @@ namespace FactoryTycoon.UI
         [SerializeField] private TimeController _timeController;
         [SerializeField] private GridSystemView _gridSystemView;
         [SerializeField] private FactorySessionController _session;
-        [SerializeField, Min(1f)] private float _toastDurationSeconds = 4f;
+        [SerializeField] private IsometricCameraController _cameraController;
+        [SerializeField, Min(1f)] private float _toastDurationSeconds = 5f;
 
         public event Action OnUiClickSfx;
 
@@ -43,8 +46,15 @@ namespace FactoryTycoon.UI
         private Button _buildToggleBtn;
         private VisualElement _buildDrawer;
 
-        // Toast & Inspector
-        private Label _toastBanner;
+        // Toast Stack & Inspector
+        private sealed class ActiveToastEntry
+        {
+            public Label Element;
+            public float RemainingSeconds;
+        }
+
+        private VisualElement _toastStack;
+        private readonly List<ActiveToastEntry> _activeToasts = new List<ActiveToastEntry>();
         private VisualElement _inspectorCard;
         private Label _inspectorTitle;
         private Label _inspectorSub;
@@ -68,9 +78,10 @@ namespace FactoryTycoon.UI
         private Label _supplyRecipeLabel;
         private Label _inquiryInfoLabel;
         private Label _inquiryCostHintLabel;
+        private Label _inquiryFeedbackLabel;
         private VisualElement _inquiryOfferRow;
-        private Label _activeContractLabel;
-        private Button _deliverContractBtn;
+        private Label _activeContractsTitle;
+        private ScrollView _activeContractsScroll;
         private Label _financeCurrentLabel;
         private Label _financeFixedLabel;
         private Label _financeLastPeriodLabel;
@@ -80,6 +91,7 @@ namespace FactoryTycoon.UI
         private Label _companyValuationLabel;
         private Label _prestigeBreakdownLabel;
         private VisualElement _leaderboardList;
+        private VisualElement _factorySitesList;
         private Label _unlockRoadmapLabel;
         private Label _unlockStatusLabel;
         private Button _buyFactory2Btn;
@@ -137,7 +149,16 @@ namespace FactoryTycoon.UI
         private Label _urgeStatusLabel;
         private VisualElement _urgeProgressFill;
 
-        // Startup Modal
+        // Main Menu & Startup Modal
+        private VisualElement _mainMenuOverlay;
+        private Button _menuContinueBtn;
+        private Label _menuContinueMeta;
+        private VisualElement _menuLoadSlotsPanel;
+        private Button _loadSlotQuickBtn;
+        private Button _loadSlotAutoBtn;
+        private bool _isShowingNewGameSetup;
+        private bool _isLoadPanelExpanded;
+
         private VisualElement _startupOverlay;
         private TextField _companyNameField;
         private Button _sectorAppliancesBtn;
@@ -150,9 +171,7 @@ namespace FactoryTycoon.UI
         private OpsTab _activeTab = OpsTab.None;
         private int _pointerHoverDepth;
         private int _lastBoundVersion = -1;
-        private float _toastTimer;
         private string _inspectedInstanceId;
-        private string _deliverableContractId;
 
         private void Awake()
         {
@@ -160,6 +179,7 @@ namespace FactoryTycoon.UI
             if (!_timeController) _timeController = FindAnyObjectByType<TimeController>();
             if (!_gridSystemView) _gridSystemView = FindAnyObjectByType<GridSystemView>();
             if (!_session) _session = FindAnyObjectByType<FactorySessionController>();
+            if (!_cameraController) _cameraController = FindAnyObjectByType<IsometricCameraController>();
         }
 
         private void OnEnable()
@@ -184,12 +204,15 @@ namespace FactoryTycoon.UI
 
         private void Update()
         {
-            if (_toastTimer > 0f)
+            if (_activeToasts.Count == 0) return;
+            float dt = Time.unscaledDeltaTime;
+            for (int i = _activeToasts.Count - 1; i >= 0; i--)
             {
-                _toastTimer -= Time.unscaledDeltaTime;
-                if (_toastTimer <= 0f && _toastBanner != null)
+                _activeToasts[i].RemainingSeconds -= dt;
+                if (_activeToasts[i].RemainingSeconds <= 0f)
                 {
-                    _toastBanner.AddToClassList("toast-banner--hidden");
+                    _activeToasts[i].Element?.RemoveFromHierarchy();
+                    _activeToasts.RemoveAt(i);
                 }
             }
         }
@@ -293,7 +316,8 @@ namespace FactoryTycoon.UI
 
         private void QueryInspectorAndToast()
         {
-            _toastBanner = Root.Q<Label>("ToastBanner");
+            _toastStack = Root.Q<VisualElement>("ToastStack");
+            _activeToasts.Clear();
             _inspectorCard = Root.Q<VisualElement>("InspectorCard");
             _inspectorTitle = Root.Q<Label>("InspectorTitle");
             _inspectorSub = Root.Q<Label>("InspectorSub");
@@ -362,9 +386,10 @@ namespace FactoryTycoon.UI
             _supplyRecipeLabel = Root.Q<Label>("SupplyRecipeLabel");
             _inquiryInfoLabel = Root.Q<Label>("InquiryInfoLabel");
             _inquiryCostHintLabel = Root.Q<Label>("InquiryCostHintLabel");
+            _inquiryFeedbackLabel = Root.Q<Label>("InquiryFeedbackLabel");
             _inquiryOfferRow = Root.Q<VisualElement>("InquiryOfferRow");
-            _activeContractLabel = Root.Q<Label>("ActiveContractLabel");
-            _deliverContractBtn = Root.Q<Button>("BtnDeliverContract");
+            _activeContractsTitle = Root.Q<Label>("ActiveContractsTitle");
+            _activeContractsScroll = Root.Q<ScrollView>("ActiveContractsScroll");
             _financeCurrentLabel = Root.Q<Label>("FinanceCurrentLabel");
             _financeFixedLabel = Root.Q<Label>("FinanceFixedLabel");
             _financeLastPeriodLabel = Root.Q<Label>("FinanceLastPeriodLabel");
@@ -374,6 +399,7 @@ namespace FactoryTycoon.UI
             _companyValuationLabel = Root.Q<Label>("CompanyValuationLabel");
             _prestigeBreakdownLabel = Root.Q<Label>("PrestigeBreakdownLabel");
             _leaderboardList = Root.Q<VisualElement>("LeaderboardList");
+            _factorySitesList = Root.Q<VisualElement>("FactorySitesList");
             _unlockRoadmapLabel = Root.Q<Label>("UnlockRoadmapLabel");
             _unlockStatusLabel = Root.Q<Label>("UnlockStatusLabel");
             _buyFactory2Btn = Root.Q<Button>("BtnBuyFactory2");
@@ -455,12 +481,9 @@ namespace FactoryTycoon.UI
 
             BindButton("BtnOffer15", () => _session?.TrySubmitInquiryOffer(15));
             BindButton("BtnOffer25", () => _session?.TrySubmitInquiryOffer(25));
-            BindButton("BtnOffer40", () => _session?.TrySubmitInquiryOffer(40));
+            BindButton("BtnOffer35", () => _session?.TrySubmitInquiryOffer(35));
+            BindButton("BtnOffer50", () => _session?.TrySubmitInquiryOffer(50));
             BindButton("BtnSearchCustomer", () => _session?.RequestNewCustomerInquiry());
-            BindButton("BtnDeliverContract", () =>
-            {
-                if (!string.IsNullOrEmpty(_deliverableContractId)) _session?.TryDeliverContract(_deliverableContractId);
-            });
 
             // Bind HR & Services
             BindButton("BtnHrSubRoster", () => SetHrSubTab(HrSubTab.Roster));
@@ -519,6 +542,65 @@ namespace FactoryTycoon.UI
 
         private void QueryStartupModal()
         {
+            _mainMenuOverlay = Root.Q<VisualElement>("MainMenuOverlay");
+            _menuContinueBtn = Root.Q<Button>("BtnMenuContinue");
+            _menuContinueMeta = Root.Q<Label>("MenuContinueMeta");
+            _menuLoadSlotsPanel = Root.Q<VisualElement>("MenuLoadSlotsPanel");
+            _loadSlotQuickBtn = Root.Q<Button>("BtnLoadSlotQuick");
+            _loadSlotAutoBtn = Root.Q<Button>("BtnLoadSlotAuto");
+
+            BindButton("BtnMenuContinue", () =>
+            {
+                if (FactorySessionController.TryGetLatestSaveSlot(out string slot, out _))
+                {
+                    _isShowingNewGameSetup = false;
+                    _session?.LoadQuickGame(slot);
+                    RefreshStartupModal();
+                }
+            });
+
+            BindButton("BtnMenuNewGame", () =>
+            {
+                _isShowingNewGameSetup = true;
+                _isLoadPanelExpanded = false;
+                RefreshStartupModal();
+            });
+
+            BindButton("BtnMenuLoadToggle", () =>
+            {
+                _isLoadPanelExpanded = !_isLoadPanelExpanded;
+                RefreshStartupModal();
+            });
+
+            BindButton("BtnLoadSlotQuick", () =>
+            {
+                if (_session != null && _session.LoadQuickGame("quicksave"))
+                {
+                    _isShowingNewGameSetup = false;
+                    _isLoadPanelExpanded = false;
+                    RefreshStartupModal();
+                }
+            });
+
+            BindButton("BtnLoadSlotAuto", () =>
+            {
+                if (_session != null && _session.LoadQuickGame("autosave"))
+                {
+                    _isShowingNewGameSetup = false;
+                    _isLoadPanelExpanded = false;
+                    RefreshStartupModal();
+                }
+            });
+
+            BindButton("BtnMenuQuit", () =>
+            {
+#if UNITY_EDITOR
+                UnityEditor.EditorApplication.isPlaying = false;
+#else
+                Application.Quit();
+#endif
+            });
+
             _startupOverlay = Root.Q<VisualElement>("StartupOverlay");
             _companyNameField = Root.Q<TextField>("CompanyNameField");
             _sectorAppliancesBtn = Root.Q<Button>("BtnSectorAppliances");
@@ -534,9 +616,16 @@ namespace FactoryTycoon.UI
                 _sectorFurnitureBtn.clicked += () => { OnUiClickSfx?.Invoke(); SelectPendingSector(SectorType.Furniture); };
             }
 
+            BindButton("BtnStartupBack", () =>
+            {
+                _isShowingNewGameSetup = false;
+                RefreshStartupModal();
+            });
+
             BindButton("BtnStartFactory", () =>
             {
                 string companyName = _companyNameField != null ? _companyNameField.value : "Karo Sanayi A.Ş.";
+                _isShowingNewGameSetup = false;
                 _session?.StartNewSession(companyName, _pendingSector);
                 RefreshStartupModal();
             });
@@ -673,6 +762,7 @@ namespace FactoryTycoon.UI
             {
                 _session.OnSessionStateChanged += RefreshSessionPanels;
                 _session.OnNotification += ShowToast;
+                _session.OnCameraFocusRequested += HandleCameraFocusRequested;
             }
         }
 
@@ -698,7 +788,14 @@ namespace FactoryTycoon.UI
             {
                 _session.OnSessionStateChanged -= RefreshSessionPanels;
                 _session.OnNotification -= ShowToast;
+                _session.OnCameraFocusRequested -= HandleCameraFocusRequested;
             }
+        }
+
+        private void HandleCameraFocusRequested(Vector3 worldPos)
+        {
+            if (!_cameraController) _cameraController = FindAnyObjectByType<IsometricCameraController>();
+            _cameraController?.FocusWorldPosition(worldPos);
         }
 
         private void RefreshAll()
@@ -722,9 +819,46 @@ namespace FactoryTycoon.UI
 
         private void RefreshStartupModal()
         {
-            if (_startupOverlay == null) return;
-            bool hide = _session != null && _session.IsSessionStarted;
-            _startupOverlay.EnableInClassList("startup-overlay--hidden", hide);
+            bool started = _session != null && _session.IsSessionStarted;
+            bool showMainMenu = !started && !_isShowingNewGameSetup;
+            bool showNewSetup = !started && _isShowingNewGameSetup;
+
+            _mainMenuOverlay?.EnableInClassList("startup-overlay--hidden", !showMainMenu);
+            _startupOverlay?.EnableInClassList("startup-overlay--hidden", !showNewSetup);
+
+            if (showMainMenu)
+            {
+                bool hasLatest = FactorySessionController.TryGetLatestSaveSlot(out string latestSlot, out var latestSnap);
+                _menuContinueBtn?.SetEnabled(hasLatest);
+                if (_menuContinueMeta != null)
+                {
+                    _menuContinueMeta.text = hasLatest
+                        ? $"{latestSnap.CompanyName} · Gün {latestSnap.TotalDaysElapsed + 1} · {latestSnap.Cash:N0} $"
+                        : "Henüz kayıtlı oyun bulunmuyor.";
+                }
+
+                _menuLoadSlotsPanel?.EnableInClassList("menu-load-panel--hidden", !_isLoadPanelExpanded);
+                if (_isLoadPanelExpanded)
+                {
+                    if (_loadSlotQuickBtn != null)
+                    {
+                        bool hasQuick = FactorySessionController.TryPeekSaveSlot("quicksave", out var qSnap);
+                        _loadSlotQuickBtn.SetEnabled(hasQuick);
+                        _loadSlotQuickBtn.text = hasQuick
+                            ? $"Hızlı Kayıt — {qSnap.CompanyName} (Gün {qSnap.TotalDaysElapsed + 1} · {qSnap.Cash:N0} $)"
+                            : "Hızlı Kayıt — Boş";
+                    }
+                    if (_loadSlotAutoBtn != null)
+                    {
+                        bool hasAuto = FactorySessionController.TryPeekSaveSlot("autosave", out var aSnap);
+                        _loadSlotAutoBtn.SetEnabled(hasAuto);
+                        _loadSlotAutoBtn.text = hasAuto
+                            ? $"Otomatik Kayıt — {aSnap.CompanyName} (Gün {aSnap.TotalDaysElapsed + 1} · {aSnap.Cash:N0} $)"
+                            : "Otomatik Kayıt — Boş";
+                    }
+                }
+            }
+
             SelectPendingSector(_pendingSector);
         }
 
@@ -811,7 +945,7 @@ namespace FactoryTycoon.UI
                 if (inq == null || inq.IsClosed)
                 {
                     _inquiryInfoLabel.text = _session.HasAdminOfficeReady
-                        ? "Aktif müşteri talebi yok. 'Yeni Müşteri Ara' ile talep al."
+                        ? "Aktif müşteri talebi yok. 'Yeni Müşteri Ara' ile yeni teklif alabilirsin."
                         : "Müşteri teklifleri için önce İdari Ofis tamamlanmalı.";
                     _inquiryCostHintLabel.text = string.Empty;
                     _inquiryOfferRow?.SetEnabled(false);
@@ -826,34 +960,85 @@ namespace FactoryTycoon.UI
                 }
             }
 
-            _deliverableContractId = null;
-            ActiveContract currentContract = null;
-            for (int i = 0; i < _session.Contracts.ActiveContracts.Count; i++)
+            if (_inquiryFeedbackLabel != null)
             {
-                if (!_session.Contracts.ActiveContracts[i].IsDelivered)
-                {
-                    currentContract = _session.Contracts.ActiveContracts[i];
-                    break;
-                }
+                _inquiryFeedbackLabel.text = _session.LastNegotiationFeedback ?? string.Empty;
             }
 
-            if (_activeContractLabel != null)
+            if (_activeContractsScroll == null) return;
+            Vector2 prevOffset = _activeContractsScroll.scrollOffset;
+            _activeContractsScroll.Clear();
+
+            int activeCount = 0;
+            int currentDay = _timeController != null ? _timeController.Clock.CurrentDate.TotalDaysElapsed : 0;
+
+            for (int i = 0; i < _session.Contracts.ActiveContracts.Count; i++)
             {
-                if (currentContract == null)
+                var ctr = _session.Contracts.ActiveContracts[i];
+                if (ctr.IsDelivered) continue;
+                activeCount++;
+
+                _session.TryGetOrderForContract(ctr.ContractId, out var ord);
+                int done = ord != null ? ord.ProducedGoodCount : 0;
+                bool ready = ord != null && ord.IsCompleted;
+                int pct = ctr.Quantity > 0 ? Mathf.Clamp(Mathf.FloorToInt(100f * done / ctr.Quantity), 0, 100) : 100;
+                int remDays = ctr.DeadlineDay - currentDay;
+                string deadlineStr = remDays >= 0 ? $"Kalan {remDays} gün" : $"{-remDays} gün gecikti!";
+
+                var card = new VisualElement();
+                card.AddToClassList("contract-card");
+                if (ready) card.AddToClassList("contract-card--ready");
+
+                var title = new Label($"{ctr.CustomerName} · {FactorySessionController.GetProductDisplayNameTr(ctr.ProductId)} Sv.{ctr.ProductLevel}") { pickingMode = PickingMode.Ignore };
+                title.AddToClassList("contract-card-title");
+
+                var meta = new Label($"{done}/{ctr.Quantity} adet · {ctr.UnitSellPrice} $/ad · {ctr.TotalRevenue:N0} $ · {deadlineStr}") { pickingMode = PickingMode.Ignore };
+                meta.AddToClassList("contract-card-meta");
+
+                var track = new VisualElement { pickingMode = PickingMode.Ignore };
+                track.AddToClassList("progress-track");
+                track.style.height = 8;
+                var fill = new VisualElement { pickingMode = PickingMode.Ignore };
+                fill.AddToClassList("progress-fill");
+                if (ready) fill.AddToClassList("progress-fill--done");
+                fill.style.width = Length.Percent(pct);
+                track.Add(fill);
+
+                string capturedId = ctr.ContractId;
+                var deliverBtn = new Button(() =>
                 {
-                    _activeContractLabel.text = $"Aktif sözleşme yok · Tamamlanan teslimat: {_session.Contracts.CompletedDeliveriesCount}";
-                    _deliverContractBtn?.SetEnabled(false);
-                }
-                else
+                    OnUiClickSfx?.Invoke();
+                    _session?.TryDeliverContract(capturedId);
+                })
                 {
-                    _session.TryGetOrderForContract(currentContract.ContractId, out var ord);
-                    int done = ord != null ? ord.ProducedGoodCount : 0;
-                    bool ready = ord != null && ord.IsCompleted;
-                    _activeContractLabel.text = $"{currentContract.CustomerName}: {done}/{currentContract.Quantity} · Toplam {currentContract.TotalRevenue:N0} $";
-                    if (ready) _deliverableContractId = currentContract.ContractId;
-                    _deliverContractBtn?.SetEnabled(ready);
-                }
+                    text = ready ? $"Teslim Et & Tahsil Et (+{ctr.TotalRevenue:N0} $)" : $"Üretiliyor (%{pct})"
+                };
+                deliverBtn.AddToClassList("ops-action-btn");
+                if (ready) deliverBtn.AddToClassList("ops-action-btn--success");
+                deliverBtn.AddToClassList("ops-action-btn--full");
+                deliverBtn.style.height = 28;
+                deliverBtn.SetEnabled(ready);
+
+                card.Add(title);
+                card.Add(meta);
+                card.Add(track);
+                card.Add(deliverBtn);
+                _activeContractsScroll.Add(card);
             }
+
+            if (_activeContractsTitle != null)
+            {
+                _activeContractsTitle.text = $"AKTİF SÖZLEŞMELER ({activeCount}) · Teslim: {_session.Contracts.CompletedDeliveriesCount}";
+            }
+
+            if (activeCount == 0)
+            {
+                var empty = new Label("İmzalanmış aktif sözleşme yok.");
+                empty.AddToClassList("ops-info-muted");
+                _activeContractsScroll.Add(empty);
+            }
+
+            _activeContractsScroll.scrollOffset = prevOffset;
         }
 
         private void RefreshHrTab()
@@ -1248,6 +1433,33 @@ namespace FactoryTycoon.UI
                 _unlockStatusLabel.text = $"2. Fabrika: {f2Status}\nOtomasyon: {autoStatus}";
             }
 
+            if (_factorySitesList != null)
+            {
+                _factorySitesList.Clear();
+                for (int i = 0; i < mf.Factories.Count; i++)
+                {
+                    var site = mf.Factories[i];
+                    var row = new VisualElement();
+                    row.AddToClassList("factory-site-row");
+
+                    double shipMult = mf.GetShippingCostMultiplier(site.FactoryId);
+                    var lbl = new Label($"{site.Name} · Nakliye x{shipMult:0.00}") { pickingMode = PickingMode.Ignore };
+                    lbl.AddToClassList("factory-site-label");
+
+                    string capturedSiteId = site.FactoryId;
+                    var goBtn = new Button(() =>
+                    {
+                        OnUiClickSfx?.Invoke();
+                        _session?.FocusFactorySite(capturedSiteId);
+                    }) { text = "Git" };
+                    goBtn.AddToClassList("factory-site-go-btn");
+
+                    row.Add(lbl);
+                    row.Add(goBtn);
+                    _factorySitesList.Add(row);
+                }
+            }
+
             if (_buyFactory2Btn != null)
             {
                 int landCost = mf.CalculateIndependentFactoryLandCost(40, _session.Hr.AnnualPriceIndex);
@@ -1454,10 +1666,22 @@ namespace FactoryTycoon.UI
 
         public void ShowToast(string message)
         {
-            if (_toastBanner == null || string.IsNullOrEmpty(message)) return;
-            _toastBanner.text = message;
-            _toastBanner.RemoveFromClassList("toast-banner--hidden");
-            _toastTimer = _toastDurationSeconds;
+            if (_toastStack == null || string.IsNullOrEmpty(message)) return;
+
+            var lbl = new Label(message) { pickingMode = PickingMode.Ignore };
+            lbl.AddToClassList("toast-item");
+
+            // Insert at index 0 so newest notifications always appear at the top and older ones flow downward
+            _toastStack.Insert(0, lbl);
+            _activeToasts.Insert(0, new ActiveToastEntry { Element = lbl, RemainingSeconds = _toastDurationSeconds });
+
+            const int maxVisibleToasts = 5;
+            while (_activeToasts.Count > maxVisibleToasts)
+            {
+                int lastIdx = _activeToasts.Count - 1;
+                _activeToasts[lastIdx].Element?.RemoveFromHierarchy();
+                _activeToasts.RemoveAt(lastIdx);
+            }
         }
 
         private void UpdateCalendar(CalendarDate date, GameSpeed speed)
