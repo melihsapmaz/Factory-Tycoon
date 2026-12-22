@@ -31,6 +31,7 @@ namespace FactoryTycoon.Grid
         public event Action<string> OnNotification;
         public event Action<PeriodSettlementResult> OnPeriodSettled;
         public event Action<Vector3> OnCameraFocusRequested;
+        public event Action OnRawMaterialsDepleted;
 
         public SimulationCatalog Catalog { get; private set; }
         public EconomyBalanceConfig Balance { get; private set; }
@@ -570,6 +571,7 @@ namespace FactoryTycoon.Grid
             }
 
             Ledger.RecordPartsPurchase(totalCost);
+            _timeController?.Clock.ClearCriticalAlert("raw_parts_depleted");
             NotifyChanged();
             OnNotification?.Invoke($"{unitCount} adet {product.DisplayName} için parça alındı (-{totalCost:N0} $).");
             return true;
@@ -825,9 +827,75 @@ namespace FactoryTycoon.Grid
             if (Strike == null || !Strike.IsProductionHalted)
             {
                 Production.AdvanceTick(isWorkTick);
+                if (isWorkTick)
+                {
+                    CheckRawMaterialsDepleted();
+                }
             }
             Research.AdvanceTick();
             BuildingUpgrades.AdvanceTick();
+        }
+
+        private void CheckRawMaterialsDepleted()
+        {
+            if (_timeController == null || Production == null || Production.Machines.Count == 0 || Production.Orders.Count == 0)
+            {
+                return;
+            }
+
+            bool hasActiveStaffedMachine = false;
+            for (int i = 0; i < Production.Machines.Count; i++)
+            {
+                var m = Production.Machines[i];
+                if (!m.IsPausedByPlayer && m.AssignedOperators > 0)
+                {
+                    hasActiveStaffedMachine = true;
+                    break;
+                }
+            }
+            if (!hasActiveStaffedMachine) return;
+
+            bool hasIncompleteOrder = false;
+            bool anyOrderHasIngredients = false;
+
+            for (int i = 0; i < Production.Orders.Count; i++)
+            {
+                var ord = Production.Orders[i];
+                if (ord.IsCompleted) continue;
+                if (!Catalog.Products.TryGetValue(ord.ProductId, out var prod)) continue;
+
+                hasIncompleteOrder = true;
+                bool hasAllParts = true;
+                for (int p = 0; p < prod.Ingredients.Count; p++)
+                {
+                    var ing = prod.Ingredients[p];
+                    int avail = RawWarehouse.GetReservedForOrder(ord.OrderId, ing.PartId) + RawWarehouse.GetUnreservedQuantity(ing.PartId);
+                    if (avail < ing.Quantity)
+                    {
+                        hasAllParts = false;
+                        break;
+                    }
+                }
+
+                if (hasAllParts)
+                {
+                    anyOrderHasIngredients = true;
+                    break;
+                }
+            }
+
+            if (hasIncompleteOrder && !anyOrderHasIngredients)
+            {
+                if (_timeController.Clock.RequestCriticalPause("raw_parts_depleted"))
+                {
+                    OnRawMaterialsDepleted?.Invoke();
+                    OnNotification?.Invoke("UYARI: Depoda hammadde bitti! Oyun duraklatıldı — Tedarik ekranından yeni parça al.");
+                }
+            }
+            else if (anyOrderHasIngredients)
+            {
+                _timeController.Clock.ClearCriticalAlert("raw_parts_depleted");
+            }
         }
 
         private void HandleWorkHourPassed(CalendarDate date)

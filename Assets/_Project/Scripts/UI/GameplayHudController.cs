@@ -779,6 +779,7 @@ namespace FactoryTycoon.UI
                 _session.OnSessionStateChanged += RefreshSessionPanels;
                 _session.OnNotification += ShowToast;
                 _session.OnCameraFocusRequested += HandleCameraFocusRequested;
+                _session.OnRawMaterialsDepleted += HandleRawMaterialsDepleted;
             }
         }
 
@@ -805,7 +806,13 @@ namespace FactoryTycoon.UI
                 _session.OnSessionStateChanged -= RefreshSessionPanels;
                 _session.OnNotification -= ShowToast;
                 _session.OnCameraFocusRequested -= HandleCameraFocusRequested;
+                _session.OnRawMaterialsDepleted -= HandleRawMaterialsDepleted;
             }
+        }
+
+        private void HandleRawMaterialsDepleted()
+        {
+            SetOpsTab(OpsTab.Supply);
         }
 
         private void HandleCameraFocusRequested(Vector3 worldPos)
