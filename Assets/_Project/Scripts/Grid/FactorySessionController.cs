@@ -27,6 +27,9 @@ namespace FactoryTycoon.Grid
         [SerializeField] private TimeController _timeController;
         [SerializeField] private GridSystemView _gridSystemView;
 
+        [Header("Debug / Telemetry")]
+        [SerializeField] private bool _logEventsToConsole = true;
+
         public event Action OnSessionStateChanged;
         public event Action<string> OnNotification;
         public event Action<PeriodSettlementResult> OnPeriodSettled;
@@ -91,6 +94,8 @@ namespace FactoryTycoon.Grid
         private int _nextInquiryNumber = 1;
         private int _parcelExpansionIndex;
         private bool _starterInquirySpawned;
+        private int _hourlyGoodProduced;
+        private int _hourlyDefectProduced;
 
         public string ActiveStarterProductId =>
             ActiveSector == SectorType.Furniture ? SimulationCatalog.ProductTable : SimulationCatalog.ProductKettle;
@@ -151,6 +156,8 @@ namespace FactoryTycoon.Grid
             {
                 var clock = _timeController.Clock;
                 clock.OnSimulationTick += HandleSimulationTick;
+                clock.OnSpeedChanged += HandleSpeedChangedLog;
+                clock.OnCriticalPauseRequested += HandleCriticalPauseLog;
                 clock.OnWorkHourPassed += HandleWorkHourPassed;
                 clock.OnDayPassed += HandleDayPassed;
                 clock.OnPeriodPassed += HandlePeriodPassed;
@@ -159,6 +166,8 @@ namespace FactoryTycoon.Grid
 
             if (_gridSystemView != null)
             {
+                _gridSystemView.Grid.OnBuildingPlaced += HandleBuildingPlacedLog;
+                _gridSystemView.Grid.OnBuildingRemoved += HandleBuildingRemovedLog;
                 _gridSystemView.Construction.OnCompleted += HandleBuildingCompleted;
             }
 
@@ -168,18 +177,27 @@ namespace FactoryTycoon.Grid
             Production.OnUnitProduced += HandleUnitProduced;
             Production.OnOrderCompleted += HandleOrderCompleted;
 
-            Hr.OnEmployeeHired += _ => { SyncHrEffectsToSystems(); NotifyChanged(); };
+            Hr.OnEmployeeHired += HandleEmployeeHired;
             Hr.OnEmployeeDeparted += HandleEmployeeDeparted;
             Hr.OnRetirementAlert += HandleRetirementAlert;
-            Hr.OnEmergencyHrCandidateReady += _ => OnNotification?.Invoke("İK ayrıldı! Ücretsiz acil İK adayı hazır.");
+            Hr.OnEmergencyHrCandidateReady += HandleEmergencyHrReady;
             Hr.OnAnnualInflationApplied += HandleAnnualInflation;
 
+            Research.OnProjectStarted += HandleResearchStartedLog;
             Research.OnProductUnlocked += HandleProductUnlocked;
             Research.OnProductLevelUpgraded += HandleProductUpgraded;
+            Loans.OnLoanTaken += HandleLoanTakenLog;
+            Loans.OnInstallmentPaid += HandleLoanInstallmentLog;
+            Loans.OnLoanClosed += HandleLoanClosedLog;
+            BuildingUpgrades.OnUpgradeStarted += HandleBuildingUpgradeStartedLog;
             BuildingUpgrades.OnUpgradeCompleted += HandleBuildingUpgradeCompleted;
             Progression.OnMilestoneCompleted += HandleMilestoneCompleted;
+            MultiFactory.OnFactorySiteAdded += HandleFactorySiteAddedLog;
+            MultiFactory.OnRetailDailySale += HandleRetailSaleLog;
             MultiFactory.OnPermanentAutomationUnlocked += HandlePermanentAutomationUnlocked;
             Strike.OnStrikeStarted += HandleStrikeStarted;
+            Strike.OnStrikeAccepted += HandleStrikeAcceptedLog;
+            Strike.OnStrikeRejected += HandleStrikeRejectedLog;
             Strike.OnStrikeFulfilled += HandleStrikeFulfilled;
             Strike.OnStrikePromiseBreached += HandleStrikeBreached;
             Strike.OnStrikeEndedNaturally += HandleStrikeEndedNaturally;
@@ -192,6 +210,8 @@ namespace FactoryTycoon.Grid
             {
                 var clock = _timeController.Clock;
                 clock.OnSimulationTick -= HandleSimulationTick;
+                clock.OnSpeedChanged -= HandleSpeedChangedLog;
+                clock.OnCriticalPauseRequested -= HandleCriticalPauseLog;
                 clock.OnWorkHourPassed -= HandleWorkHourPassed;
                 clock.OnDayPassed -= HandleDayPassed;
                 clock.OnPeriodPassed -= HandlePeriodPassed;
@@ -200,6 +220,8 @@ namespace FactoryTycoon.Grid
 
             if (_gridSystemView != null)
             {
+                _gridSystemView.Grid.OnBuildingPlaced -= HandleBuildingPlacedLog;
+                _gridSystemView.Grid.OnBuildingRemoved -= HandleBuildingRemovedLog;
                 _gridSystemView.Construction.OnCompleted -= HandleBuildingCompleted;
             }
 
@@ -209,15 +231,26 @@ namespace FactoryTycoon.Grid
             Production.OnUnitProduced -= HandleUnitProduced;
             Production.OnOrderCompleted -= HandleOrderCompleted;
 
+            Hr.OnEmployeeHired -= HandleEmployeeHired;
             Hr.OnEmployeeDeparted -= HandleEmployeeDeparted;
             Hr.OnRetirementAlert -= HandleRetirementAlert;
+            Hr.OnEmergencyHrCandidateReady -= HandleEmergencyHrReady;
             Hr.OnAnnualInflationApplied -= HandleAnnualInflation;
+            Research.OnProjectStarted -= HandleResearchStartedLog;
             Research.OnProductUnlocked -= HandleProductUnlocked;
             Research.OnProductLevelUpgraded -= HandleProductUpgraded;
+            Loans.OnLoanTaken -= HandleLoanTakenLog;
+            Loans.OnInstallmentPaid -= HandleLoanInstallmentLog;
+            Loans.OnLoanClosed -= HandleLoanClosedLog;
+            BuildingUpgrades.OnUpgradeStarted -= HandleBuildingUpgradeStartedLog;
             BuildingUpgrades.OnUpgradeCompleted -= HandleBuildingUpgradeCompleted;
             Progression.OnMilestoneCompleted -= HandleMilestoneCompleted;
+            MultiFactory.OnFactorySiteAdded -= HandleFactorySiteAddedLog;
+            MultiFactory.OnRetailDailySale -= HandleRetailSaleLog;
             MultiFactory.OnPermanentAutomationUnlocked -= HandlePermanentAutomationUnlocked;
             Strike.OnStrikeStarted -= HandleStrikeStarted;
+            Strike.OnStrikeAccepted -= HandleStrikeAcceptedLog;
+            Strike.OnStrikeRejected -= HandleStrikeRejectedLog;
             Strike.OnStrikeFulfilled -= HandleStrikeFulfilled;
             Strike.OnStrikePromiseBreached -= HandleStrikeBreached;
             Strike.OnStrikeEndedNaturally -= HandleStrikeEndedNaturally;
@@ -229,6 +262,7 @@ namespace FactoryTycoon.Grid
             CompanyName = string.IsNullOrWhiteSpace(companyName) ? "Karo Sanayi A.Ş." : companyName.Trim();
             ActiveSector = sector;
             IsSessionStarted = true;
+            LogTelemetry("Oturum", $"Yeni oyun başladı: '{CompanyName}' | Sektör: {sector} | Başlangıç Nakit: {Finances.Cash:N0} $");
             NotifyChanged();
             OnNotification?.Invoke($"{CompanyName} kuruldu! İlk olarak 4 zorunlu binayı 4×4 arsaya yerleştir.");
         }
@@ -660,6 +694,7 @@ namespace FactoryTycoon.Grid
             int salesSkill = GetEffectiveSalesNegotiationSkill();
 
             var outcome = Contracts.NegotiateOffer(CurrentInquiry, proposedPrice, salesSkill, currentDay, out var signed);
+            LogTelemetry("Pazarlık", $"Müşteri: {CurrentInquiry.CustomerName} | Adet: {CurrentInquiry.Quantity} | Tahmini Maliyet: {unitCost} $ | Müşteri Tavan: {CurrentInquiry.MaxAcceptableUnitPrice} $ | Satış Beceri: {salesSkill} | Teklif: {proposedPrice} $ (+%{marginPercent}) => {outcome}");
             if (outcome == NegotiationOutcome.Accepted && signed != null)
             {
                 string orderId = $"ord_{_nextOrderNumber++:D4}";
@@ -917,6 +952,13 @@ namespace FactoryTycoon.Grid
                 _workedHoursThisPeriod[emp.Id] = _workedHoursThisPeriod.TryGetValue(emp.Id, out double cur) ? cur + 1.0 : 1.0;
             }
 
+            if (_hourlyGoodProduced > 0 || _hourlyDefectProduced > 0 || elec > 0)
+            {
+                LogTelemetry("Üretim", $"Saatlik özet: +{_hourlyGoodProduced} sağlam / {_hourlyDefectProduced} hurda | Elektrik: -{elec} $ | HM Depo: {RawWarehouse.UsedVolume}/{RawWarehouse.TotalCapacity} | SV Depo: {ShippingWarehouse.UsedVolume}/{ShippingWarehouse.TotalCapacity}");
+                _hourlyGoodProduced = 0;
+                _hourlyDefectProduced = 0;
+            }
+
             NotifyChanged();
         }
 
@@ -951,6 +993,12 @@ namespace FactoryTycoon.Grid
 
             SyncHrEffectsToSystems();
             RecalculatePrestigeAndMilestones();
+            int activeContractsCount = 0;
+            for (int i = 0; i < Contracts.ActiveContracts.Count; i++)
+            {
+                if (!Contracts.ActiveContracts[i].IsDelivered) activeContractsCount++;
+            }
+            LogTelemetry("Gün Sonu", $"Nakit: {Finances.Cash:N0} $ | Şirket Değeri: {CompanyValue:N0} $ | Prestij: {Prestige} | Mutluluk: %{Happiness} | Personel: {TotalStaffCount} | HM: {RawWarehouse.UsedVolume}/{RawWarehouse.TotalCapacity} | SV: {ShippingWarehouse.UsedVolume}/{ShippingWarehouse.TotalCapacity} | Aktif Sözleşme: {activeContractsCount}");
             NotifyChanged();
         }
 
@@ -973,6 +1021,7 @@ namespace FactoryTycoon.Grid
             LastPeriodResult = result;
             OnPeriodSettled?.Invoke(result);
             string loanNote = loanInstallment > 0 ? $" · Kredi: -{loanInstallment:N0} $" : string.Empty;
+            LogTelemetry("Dönem Sonu", $"Gelir: +{result.Revenue:N0} $ | Parça: -{result.PartsCost:N0} $ | Elektrik: -{result.ElectricityCost:N0} $ | Sevkiyat: -{result.ShippingCost:N0} $ | Maaş+Sabit: -{result.PayrollCost + result.OtherFixedCost:N0} $ | Vergi: -{result.TaxPaid:N0} $ (Teşvik -%{taxDiscount * 100:0.#}) | Net Kâr: {result.NetProfit:N0} ${loanNote} | Kasa: {Finances.Cash:N0} $");
             OnNotification?.Invoke($"Dönem kapandı! Net Kâr: {result.NetProfit:N0} $ (Vergi: {result.TaxPaid:N0} ${loanNote})");
 
             SaveQuickGame("autosave", silent: true);
@@ -989,6 +1038,7 @@ namespace FactoryTycoon.Grid
         private void HandleYearPassed(CalendarDate date)
         {
             double rate = Hr.RollAnnualMarketInflation();
+            LogTelemetry("Yıl Sonu", $"Yıl {date.Year} başladı | Enflasyon: +%{rate * 100:0} | Fiyat Endeksi: {Hr.AnnualPriceIndex:0.00}x");
             OnNotification?.Invoke($"Yıl {date.Year} başladı! Piyasa artışı +%{rate * 100:0} (Fiyat Endeksi: {Hr.AnnualPriceIndex:0.00}x). İK'dan yıllık zam verebilirsin.");
             NotifyChanged();
         }
@@ -997,12 +1047,14 @@ namespace FactoryTycoon.Grid
         {
             SyncHrEffectsToSystems();
             string trReason = reason == "Retired" ? "emekli oldu" : reason == "Resigned" ? "istifa etti" : "işten çıkarıldı";
+            LogTelemetry("İK", $"Personel ayrıldı: {emp.FullName} ({GetStaffRoleDisplayNameTr(emp.Role)}) => {trReason}");
             OnNotification?.Invoke($"{emp.FullName} {trReason}.");
             NotifyChanged();
         }
 
         private void HandleRetirementAlert(Employee emp, int age)
         {
+            LogTelemetry("İK", $"Emeklilik uyarısı: {emp.FullName} {age} yaşına girdi", isWarning: true);
             OnNotification?.Invoke($"{emp.FullName} {age} yaşına girdi (Emeklilik uyarısı).");
         }
 
@@ -1012,18 +1064,21 @@ namespace FactoryTycoon.Grid
         {
             Progression.MarkNewProductDiscovered();
             RecalculatePrestigeAndMilestones();
+            LogTelemetry("AR-GE", $"Yeni ürün açıldı: {GetProductDisplayNameTr(productId)}");
             OnNotification?.Invoke($"AR-GE tamamlandı! Yeni ürün açıldı: {GetProductDisplayNameTr(productId)}");
             NotifyChanged();
         }
 
         private void HandleProductUpgraded(string productId, int level)
         {
+            LogTelemetry("ÜR-GE", $"Ürün seviyesi yükseldi: {GetProductDisplayNameTr(productId)} => Sv.{level}");
             OnNotification?.Invoke($"ÜR-GE tamamlandı! {GetProductDisplayNameTr(productId)} artık Seviye {level}!");
             NotifyChanged();
         }
 
         private void HandleBuildingCompleted(ConstructionRecord record)
         {
+            LogTelemetry("İnşaat", $"Bina inşaatı tamamlandı: {record.DefinitionId} (ID:{record.InstanceId})");
             if (AllFourStartersReady && !_starterInquirySpawned)
             {
                 RequestNewCustomerInquiry();
@@ -1036,6 +1091,7 @@ namespace FactoryTycoon.Grid
 
         private void HandleCashChanged(int newBalance, int delta, string reason)
         {
+            LogTelemetry("Finans", $"Nakit {(delta >= 0 ? "+" : "")}{delta:N0} $ => {newBalance:N0} $ ({reason})");
             if (newBalance >= 0 && _timeController != null)
             {
                 _timeController.Clock.ClearCriticalAlert("cash_negative");
@@ -1045,12 +1101,56 @@ namespace FactoryTycoon.Grid
 
         private void HandleUnitProduced(ProductionOrder order, int quality, bool isDefective)
         {
-            if (!isDefective)
+            if (isDefective)
             {
+                _hourlyDefectProduced++;
+            }
+            else
+            {
+                _hourlyGoodProduced++;
                 Progression.RecordUnitProduced(quality);
             }
             NotifyChanged();
         }
+
+        // ==================== CONSOLE TELEMETRY LOGGING ====================
+
+        private void LogTelemetry(string category, string message, bool isWarning = false)
+        {
+            if (!_logEventsToConsole) return;
+            string stamp = _timeController != null
+                ? $"Y{_timeController.Clock.CurrentDate.Year} D{_timeController.Clock.CurrentDate.Period:D2} G{_timeController.Clock.CurrentDate.DayOfPeriod:D2} {_timeController.Clock.CurrentDate.Hour:D2}:{_timeController.Clock.CurrentDate.Minute:D2}"
+                : "INIT";
+            string line = $"[FT][{stamp}][{category}] {message}";
+            if (isWarning) Debug.LogWarning(line);
+            else Debug.Log(line);
+        }
+
+        private void HandleSpeedChangedLog(GameSpeed speed) => LogTelemetry("Zaman", $"Hız değişti => {speed}");
+        private void HandleCriticalPauseLog(string alertKey) => LogTelemetry("UYARI", $"Otomatik kritik duraklatma tetiklendi: {alertKey}", isWarning: true);
+        private void HandleBuildingPlacedLog(PlacedBuilding b) => LogTelemetry("İnşaat", $"Bina yerleştirildi: {b.DefinitionId} @ ({b.Origin.X},{b.Origin.Z}) Rot:{b.Rotation} (ID:{b.InstanceId})");
+        private void HandleBuildingRemovedLog(PlacedBuilding b) => LogTelemetry("İnşaat", $"Bina kaldırıldı: {b.DefinitionId} (ID:{b.InstanceId})");
+        private void HandleEmployeeHired(Employee e)
+        {
+            double avg = (e.Stats.Loyalty + e.Stats.Resilience + e.Stats.Intelligence + e.Stats.PrimarySkill + e.Stats.SecondarySkill + e.Stats.TertiarySkill) / 6.0;
+            LogTelemetry("İK", $"İşe alındı: {e.FullName} ({GetStaffRoleDisplayNameTr(e.Role)}, {e.AgeYears} yaş, {e.PeriodSalary:N0} $/dönem, Ort. Radar: {avg:0.0})");
+            SyncHrEffectsToSystems();
+            NotifyChanged();
+        }
+        private void HandleEmergencyHrReady(Employee e)
+        {
+            LogTelemetry("İK", $"Acil ücretsiz İK adayı oluşturuldu: {e.FullName}", isWarning: true);
+            OnNotification?.Invoke("İK ayrıldı! Ücretsiz acil İK adayı hazır.");
+        }
+        private void HandleResearchStartedLog(ResearchProject p) => LogTelemetry("AR-GE", $"Proje başladı: {p.Kind} -> {GetProductDisplayNameTr(p.TargetProductId)} Sv.{p.TargetLevel}");
+        private void HandleLoanTakenLog(ActiveBankLoan l) => LogTelemetry("Kredi", $"Kredi alındı: {l.DisplayName} (+{l.Principal:N0} $, {l.TermPeriods} dönem × {l.GetNextInstallmentAmount():N0} $)");
+        private void HandleLoanInstallmentLog(ActiveBankLoan l, int paid) => LogTelemetry("Kredi", $"Kredi taksiti ödendi: -{paid:N0} $ (Kalan: {l.RemainingPeriods}/{l.TermPeriods} dönem)");
+        private void HandleLoanClosedLog(ActiveBankLoan l) => LogTelemetry("Kredi", $"Kredi tamamen kapandı: {l.DisplayName} (Toplam ödenen: {l.TotalPaidSoFar:N0} $)");
+        private void HandleBuildingUpgradeStartedLog(BuildingUpgradeTask t) => LogTelemetry("Yükseltme", $"Bina yükseltme başladı: {t.BuildingInstanceId} Sv.{t.FromLevel} -> Sv.{t.TargetLevel}");
+        private void HandleFactorySiteAddedLog(FactorySiteRecord site) => LogTelemetry("Şirket", $"Yeni bağımsız fabrika açıldı: {site.Name} @ ({site.PlotOriginX},{site.PlotOriginZ}) | Arsa: -{site.LandPurchasePrice:N0} $");
+        private void HandleRetailSaleLog(RetailSaleResult sale) => LogTelemetry("Mağaza", $"Fabrika Mağazası günlük satış: {sale.UnitsSold}× {GetProductDisplayNameTr(sale.ProductId)} => +{sale.RevenueEarned:N0} $");
+        private void HandleStrikeAcceptedLog(StrikeDemand d) => LogTelemetry("GREV", $"Grev talepleri KABUL EDİLDİ! Üretim başladı. Termin gün: {d.DeadlineDay}", isWarning: true);
+        private void HandleStrikeRejectedLog(StrikeDemand d) => LogTelemetry("GREV", "Grev talepleri REDDEDİLDİ! Üretim durmaya devam ediyor.", isWarning: true);
 
         // ==================== PHASE 4: LOANS, UPGRADES, MULTI-FACTORY & SAVE/LOAD ====================
 
@@ -1209,6 +1309,7 @@ namespace FactoryTycoon.Grid
             var snap = BuildSaveSnapshot();
             string path = SaveGameSerializer.GetDefaultSavePath(slot);
             bool ok = SaveGameSerializer.SaveToFile(snap, path);
+            LogTelemetry("Kayıt", $"Oyun kaydedildi ({slot}.json): ok={ok} | Nakit={snap.Cash:N0} $ | Bina={snap.Buildings.Count} | Makine={snap.Machines.Count} | Sözleşme={snap.Contracts.Count} | Personel={snap.Employees.Count}");
             if (!silent)
             {
                 OnNotification?.Invoke(ok ? $"Oyun kaydedildi ({slot}.json)." : "Kayıt yazılamadı!");
@@ -1226,6 +1327,7 @@ namespace FactoryTycoon.Grid
             }
 
             ApplySaveSnapshot(snap);
+            LogTelemetry("Kayıt", $"Oyun yüklendi ({slot}.json): '{CompanyName}' | Gün={snap.TotalDaysElapsed + 1} | Nakit={Finances.Cash:N0} $ | Bina={snap.Buildings.Count} | Makine={Production.Machines.Count} | Sözleşme={Contracts.ActiveContracts.Count} | Personel={Hr.Employees.Count}");
             NotifyChanged();
             OnNotification?.Invoke($"Kayıt yüklendi: {CompanyName} (Gün {snap.TotalDaysElapsed + 1} · {Finances.Cash:N0} $).");
             return true;
@@ -1556,18 +1658,21 @@ namespace FactoryTycoon.Grid
 
         private void HandleBuildingUpgradeCompleted(string buildingInstanceId, int newLevel)
         {
+            LogTelemetry("Yükseltme", $"Üretim binası yükseltildi: {buildingInstanceId} => Seviye {newLevel} ({ScalingBalance.GetSlotsForLevel(newLevel)} makine yeri)");
             OnNotification?.Invoke($"Üretim binası Seviye {newLevel} oldu ({ScalingBalance.GetSlotsForLevel(newLevel)} makine yeri)!");
             NotifyChanged();
         }
 
         private void HandleMilestoneCompleted(MilestoneDefinition milestone)
         {
+            LogTelemetry("Başarım", $"Kilometre Taşı tamamlandı: {milestone.Title} (+{milestone.CashReward:N0} $)");
             OnNotification?.Invoke($"Kilometre Taşı: {milestone.Title}! (+{milestone.CashReward:N0} $ ödül)");
             NotifyChanged();
         }
 
         private void HandlePermanentAutomationUnlocked()
         {
+            LogTelemetry("Şirket", "201+ personele ulaşıldı! Tesis bazlı otomasyon KALICI açıldı!");
             OnNotification?.Invoke("201+ personele ulaşıldı! Tesis bazlı otomasyon kalıcı olarak açıldı!");
             NotifyChanged();
         }
@@ -1600,6 +1705,7 @@ namespace FactoryTycoon.Grid
 
         private void HandleStrikeStarted(StrikeDemand demand)
         {
+            LogTelemetry("GREV", $"GREV BAŞLADI! Sebep: {demand.ReasonSummary} | Termin Gün: {demand.DeadlineDay} | Talepler: {demand.BuildDemandSummaryTr().Replace("\n", " ")}", isWarning: true);
             _timeController?.Clock.RequestCriticalPause("factory_strike");
             OnNotification?.Invoke("GREV BAŞLADI! Üretim durdu — üstteki pankarta tıklayarak talepleri incele.");
             NotifyChanged();
@@ -1607,6 +1713,7 @@ namespace FactoryTycoon.Grid
 
         private void HandleStrikeFulfilled()
         {
+            LogTelemetry("GREV", "Grev taahhüdü zamanında yerine getirildi! Çalışan morali yükseldi.");
             _timeController?.Clock.ClearCriticalAlert("factory_strike");
             OnNotification?.Invoke("Grev taahhüdü zamanında yerine getirildi! Çalışan morali yükseldi.");
             NotifyChanged();
@@ -1614,12 +1721,14 @@ namespace FactoryTycoon.Grid
 
         private void HandleStrikeBreached(StrikeDemand demand)
         {
+            LogTelemetry("GREV", "Grev termininde söz tutulmadı! Fabrika yeniden greve çıktı!", isWarning: true);
             OnNotification?.Invoke("KRİTİK: Grev termininde söz tutulmadı! Fabrika yeniden greve çıktı!");
             NotifyChanged();
         }
 
         private void HandleStrikeEndedNaturally()
         {
+            LogTelemetry("GREV", "Çalışan morali toparlandığı için grev kendiliğinden sona erdi.");
             _timeController?.Clock.ClearCriticalAlert("factory_strike");
             OnNotification?.Invoke("Çalışan morali toparlandığı için grev kendiliğinden sona erdi!");
             NotifyChanged();
@@ -1628,6 +1737,7 @@ namespace FactoryTycoon.Grid
         private void HandleUnusualEventTriggered(UnusualEventRecord rec)
         {
             if (rec == null) return;
+            LogTelemetry("OLAY", $"{rec.Title} | Net Kayıp: -{rec.NetFinancialLoss:N0} $ | Önleme: {(rec.WasMitigated ? "Evet" : "Hayır")} | {rec.Description}", isWarning: true);
             OnNotification?.Invoke($"OLAY — {rec.Title}: {rec.Description}");
             RecalculatePrestigeAndMilestones();
             NotifyChanged();
@@ -1636,6 +1746,7 @@ namespace FactoryTycoon.Grid
         private void HandleOrderCompleted(ProductionOrder order)
         {
             var prod = Catalog.Products[order.ProductId];
+            LogTelemetry("Üretim", $"Sipariş tamamlandı: {order.OrderId} ({prod.DisplayName} × {order.ProducedGoodCount} sağlam, {order.DefectiveCount} hurda, Ort. Kalite: {order.AverageProducedQuality})");
             OnNotification?.Invoke($"{order.TargetGoodQuantity} adet {prod.DisplayName} üretimi tamamlandı! Teslim edebilirsin.");
             NotifyChanged();
         }
