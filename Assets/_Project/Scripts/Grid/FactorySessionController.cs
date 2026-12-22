@@ -21,6 +21,7 @@ namespace FactoryTycoon.Grid
         [SerializeField] private SimulationCatalogAsset _catalogAsset;
         [SerializeField] private HrAndResearchBalanceProfile _hrBalanceProfile;
         [SerializeField] private ScalingAndLifecycleBalanceProfile _scalingBalanceProfile;
+        [SerializeField] private EventsAndStrikeBalanceProfile _eventsBalanceProfile;
 
         [Header("Scene References")]
         [SerializeField] private TimeController _timeController;
@@ -34,6 +35,7 @@ namespace FactoryTycoon.Grid
         public EconomyBalanceConfig Balance { get; private set; }
         public HrAndResearchBalanceConfig HrBalance { get; private set; }
         public ScalingAndLifecycleBalanceConfig ScalingBalance { get; private set; }
+        public EventsAndStrikeBalanceConfig EventsBalance { get; private set; }
         public CompanyFinances Finances { get; private set; }
         public WarehouseInventory RawWarehouse { get; private set; }
         public WarehouseInventory ShippingWarehouse { get; private set; }
@@ -46,6 +48,8 @@ namespace FactoryTycoon.Grid
         public ProgressionAndPrestigeSystem Progression { get; private set; }
         public ProductionBuildingUpgradeSystem BuildingUpgrades { get; private set; }
         public MultiFactoryAndRetailSystem MultiFactory { get; private set; }
+        public StrikeSystem Strike { get; private set; }
+        public UnusualEventSystem UnusualEvents { get; private set; }
 
         public string CompanyName { get; private set; } = "Karo Sanayi A.Ş.";
         public SectorType ActiveSector { get; private set; } = SectorType.HomeAppliances;
@@ -97,6 +101,7 @@ namespace FactoryTycoon.Grid
             Catalog = _catalogAsset != null ? _catalogAsset.BuildRuntimeCatalog() : SimulationCatalog.CreateDefaultStarterCatalog();
             HrBalance = _hrBalanceProfile != null ? _hrBalanceProfile.ToConfig() : HrAndResearchBalanceConfig.CreateDefault();
             ScalingBalance = _scalingBalanceProfile != null ? _scalingBalanceProfile.ToConfig() : ScalingAndLifecycleBalanceConfig.CreateDefault();
+            EventsBalance = _eventsBalanceProfile != null ? _eventsBalanceProfile.ToConfig() : EventsAndStrikeBalanceConfig.CreateDefault();
 
             Finances = new CompanyFinances(Balance.StartingCash);
             RawWarehouse = new WarehouseInventory(Balance.RawWarehouseBaseCapacity);
@@ -110,6 +115,8 @@ namespace FactoryTycoon.Grid
             Progression = new ProgressionAndPrestigeSystem(ScalingBalance);
             BuildingUpgrades = new ProductionBuildingUpgradeSystem(ScalingBalance);
             MultiFactory = new MultiFactoryAndRetailSystem(ScalingBalance);
+            Strike = new StrikeSystem(EventsBalance);
+            UnusualEvents = new UnusualEventSystem(EventsBalance, randomSeed: 2026);
 
             // Start with 1 HR staff per GDD v0.4
             Hr.CreateAndHireStarterHr();
@@ -156,6 +163,11 @@ namespace FactoryTycoon.Grid
             BuildingUpgrades.OnUpgradeCompleted += HandleBuildingUpgradeCompleted;
             Progression.OnMilestoneCompleted += HandleMilestoneCompleted;
             MultiFactory.OnPermanentAutomationUnlocked += HandlePermanentAutomationUnlocked;
+            Strike.OnStrikeStarted += HandleStrikeStarted;
+            Strike.OnStrikeFulfilled += HandleStrikeFulfilled;
+            Strike.OnStrikePromiseBreached += HandleStrikeBreached;
+            Strike.OnStrikeEndedNaturally += HandleStrikeEndedNaturally;
+            UnusualEvents.OnEventTriggered += HandleUnusualEventTriggered;
         }
 
         private void OnDisable()
@@ -189,6 +201,11 @@ namespace FactoryTycoon.Grid
             BuildingUpgrades.OnUpgradeCompleted -= HandleBuildingUpgradeCompleted;
             Progression.OnMilestoneCompleted -= HandleMilestoneCompleted;
             MultiFactory.OnPermanentAutomationUnlocked -= HandlePermanentAutomationUnlocked;
+            Strike.OnStrikeStarted -= HandleStrikeStarted;
+            Strike.OnStrikeFulfilled -= HandleStrikeFulfilled;
+            Strike.OnStrikePromiseBreached -= HandleStrikeBreached;
+            Strike.OnStrikeEndedNaturally -= HandleStrikeEndedNaturally;
+            UnusualEvents.OnEventTriggered -= HandleUnusualEventTriggered;
         }
 
         public void StartNewSession(string companyName, SectorType sector)
@@ -750,7 +767,10 @@ namespace FactoryTycoon.Grid
 
         private void HandleSimulationTick(CalendarDate date, bool isWorkTick)
         {
-            Production.AdvanceTick(isWorkTick);
+            if (Strike == null || !Strike.IsProductionHalted)
+            {
+                Production.AdvanceTick(isWorkTick);
+            }
             Research.AdvanceTick();
             BuildingUpgrades.AdvanceTick();
         }
@@ -781,6 +801,11 @@ namespace FactoryTycoon.Grid
         {
             bool isWeeklyCheck = date.TotalDaysElapsed > 0 && date.TotalDaysElapsed % SimulationClock.DaysPerWeek == 0;
             Hr.AdvanceCalendarDay(Finances, isWeeklyCheck);
+
+            // Phase 5: Evaluate Factory-Wide Strike & Rare Unusual Events (protected during first 28 days)
+            bool hasRunningMachines = Production != null && Production.Machines.Count > 0;
+            Strike?.EvaluateDaily(date.TotalDaysElapsed, Hr, Finances.IsNegative, date.Year);
+            UnusualEvents?.EvaluateDaily(date.TotalDaysElapsed, Hr, Finances, hasRunningMachines, Hr.AnnualPriceIndex);
 
             if (HasRetailStoreReady && Catalog.Products.TryGetValue(ActiveStarterProductId, out var starterProd))
             {
@@ -1256,6 +1281,67 @@ namespace FactoryTycoon.Grid
         private void HandlePermanentAutomationUnlocked()
         {
             OnNotification?.Invoke("201+ personele ulaşıldı! Tesis bazlı otomasyon kalıcı olarak açıldı!");
+            NotifyChanged();
+        }
+
+        // ==================== PHASE 5: STRIKE NEGOTIATION & UNUSUAL EVENTS ====================
+
+        public bool AcceptStrikeDemands()
+        {
+            int day = _timeController != null ? _timeController.Clock.CurrentDate.TotalDaysElapsed : 0;
+            if (Strike == null || !Strike.AcceptDemands(day, Hr)) return false;
+
+            _timeController?.Clock.ClearCriticalAlert("factory_strike");
+            SyncHrEffectsToSystems();
+            RecalculatePrestigeAndMilestones();
+            NotifyChanged();
+            OnNotification?.Invoke($"Grev talepleri kabul edildi! Üretim yeniden başladı (Termin: {EventsBalance.StrikeDeadlineDays} gün).");
+            return true;
+        }
+
+        public bool RejectStrikeDemands()
+        {
+            if (Strike == null || !Strike.RejectDemands(Hr)) return false;
+
+            SyncHrEffectsToSystems();
+            RecalculatePrestigeAndMilestones();
+            NotifyChanged();
+            OnNotification?.Invoke("Grev talepleri reddedildi! Üretim durmaya devam ediyor ve moral düştü.");
+            return true;
+        }
+
+        private void HandleStrikeStarted(StrikeDemand demand)
+        {
+            _timeController?.Clock.RequestCriticalPause("factory_strike");
+            OnNotification?.Invoke("GREV BAŞLADI! Üretim durdu — üstteki pankarta tıklayarak talepleri incele.");
+            NotifyChanged();
+        }
+
+        private void HandleStrikeFulfilled()
+        {
+            _timeController?.Clock.ClearCriticalAlert("factory_strike");
+            OnNotification?.Invoke("Grev taahhüdü zamanında yerine getirildi! Çalışan morali yükseldi.");
+            NotifyChanged();
+        }
+
+        private void HandleStrikeBreached(StrikeDemand demand)
+        {
+            OnNotification?.Invoke("KRİTİK: Grev termininde söz tutulmadı! Fabrika yeniden greve çıktı!");
+            NotifyChanged();
+        }
+
+        private void HandleStrikeEndedNaturally()
+        {
+            _timeController?.Clock.ClearCriticalAlert("factory_strike");
+            OnNotification?.Invoke("Çalışan morali toparlandığı için grev kendiliğinden sona erdi!");
+            NotifyChanged();
+        }
+
+        private void HandleUnusualEventTriggered(UnusualEventRecord rec)
+        {
+            if (rec == null) return;
+            OnNotification?.Invoke($"OLAY — {rec.Title}: {rec.Description}");
+            RecalculatePrestigeAndMilestones();
             NotifyChanged();
         }
 

@@ -1127,6 +1127,82 @@
     flex-shrink: 0;
 }
 
+/* ==================== PHASE 5: STRIKE BANNER & NEGOTIATION MODAL ==================== */
+
+.strike-banner-row {
+    flex-direction: row;
+    justify-content: center;
+    margin-top: 8px;
+}
+
+.strike-banner {
+    height: 36px;
+    padding: 0 22px;
+    background-color: rgba(196, 54, 44, 0.96);
+    border-width: 2px;
+    border-bottom-width: 3px;
+    border-color: var(--safety-yellow);
+    border-bottom-color: #7D1F19;
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-size: 13px;
+    -unity-font-style: bold;
+    letter-spacing: 0.6px;
+    -unity-text-align: middle-center;
+}
+
+.strike-banner:hover {
+    background-color: #DF4338;
+}
+
+.strike-banner--promise {
+    background-color: rgba(212, 118, 24, 0.95);
+    border-color: var(--safety-yellow);
+    border-bottom-color: #8A4608;
+}
+
+.strike-banner--hidden {
+    display: none;
+}
+
+.strike-modal {
+    flex-direction: column;
+    width: 520px;
+    background-color: rgba(20, 27, 34, 0.98);
+    border-width: 2px;
+    border-top-width: 4px;
+    border-color: var(--alert-red);
+    border-top-color: var(--safety-yellow);
+    border-radius: var(--radius-md);
+    padding: 20px 24px;
+}
+
+.strike-kicker {
+    font-size: 11px;
+    -unity-font-style: bold;
+    color: var(--safety-yellow);
+    letter-spacing: 1px;
+    margin: 0;
+    padding: 0;
+}
+
+.strike-title {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: #FF8E85;
+    margin: 6px 0 6px 0;
+    padding: 0;
+}
+
+.strike-deadline {
+    font-size: 12px;
+    -unity-font-style: bold;
+    color: var(--safety-yellow);
+    margin: 8px 0 0 0;
+    padding: 0;
+}
+
+
 
 
 

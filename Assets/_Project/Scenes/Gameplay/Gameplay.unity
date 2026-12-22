@@ -404,6 +404,7 @@ MonoBehaviour:
   _catalogAsset: {fileID: 11400000, guid: 2278cd78df9d2f5478c9257ad347db37, type: 2}
   _hrBalanceProfile: {fileID: 11400000, guid: 6de095c9ab9d0d54c8607aac7c7d38fc, type: 2}
   _scalingBalanceProfile: {fileID: 11400000, guid: 09c878ec769c869469e6aa99656a3568, type: 2}
+  _eventsBalanceProfile: {fileID: 11400000, guid: e5b3ad87a615d6f44adeeae4ce6f9740, type: 2}
   _timeController: {fileID: 1367538013}
   _gridSystemView: {fileID: 734217123}
 --- !u!1 &734217122

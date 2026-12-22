@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 351d416a796bfdc4e8a3f7c816bdb0cb, type: 3}
+  m_Name: EventsBalance_Default
+  m_EditorClassIdentifier: FactoryTycoon.Simulation::FactoryTycoon.Simulation.EventsAndStrikeBalanceProfile
+  _profileId: default
+  _displayName: Standart Olaylar & Grev (Docs v0.4)
+  _initialGracePeriodDays: 28
+  _minDaysBetweenRandomEvents: 14
+  _dailyRandomEventBaseChance: 0.045
+  _machineBreakdownRepairCost: 2500
+  _workplaceAccidentCost: 3500
+  _workplaceAccidentHappinessDelta: -6
+  _oshaAccidentMitigationFactor: 0.65
+  _powerOutageGeneratorFuelCost: 1800
+  _theftBaseLoss: 3000
+  _securityPreventionMinInstinct: 55
+  _naturalDisasterBaseDamage: 9000
+  _insuranceCoverageRate: 0.8
+  _strikeTriggerHappinessThreshold: 25
+  _strikeTriggerConsecutiveLowDays: 3
+  _strikeNaturalEndHappinessThreshold: 45
+  _strikeDeadlineDays: 14
+  _strikeDemandRaisePercent: 4
+  _strikeAcceptHappinessBoost: 12
+  _strikeFulfillHappinessBoost: 8
+  _strikeRejectHappinessPenalty: -8
+  _strikeBreachHappinessPenalty: -15
+  _strikePostResolutionCooldownDays: 21

@@ -30,7 +30,7 @@ namespace FactoryTycoon.UI
         public event Action OnUiClickSfx;
 
         public VisualElement Root { get; private set; }
-        public bool IsPointerOverHud => _pointerHoverDepth > 0 || (_session != null && !_session.IsSessionStarted);
+        public bool IsPointerOverHud => _pointerHoverDepth > 0 || (_session != null && !_session.IsSessionStarted) || _isStrikeModalOpen;
 
         // Top HUD
         private Label _dateMainLabel;
@@ -116,6 +116,19 @@ namespace FactoryTycoon.UI
         private Button _svcOshaBtn;
         private Button _svcCafeteriaBtn;
         private Button _svcTrainingBtn;
+        private Button _svcInsuranceBtn;
+
+        // Phase 5: Strike Banner, Negotiation Modal & Events
+        private Button _strikeBannerBtn;
+        private VisualElement _strikeModalOverlay;
+        private Label _strikeModalTitle;
+        private Label _strikeReasonLabel;
+        private Label _strikeDemandBodyLabel;
+        private Label _strikeDeadlineLabel;
+        private Button _strikeAcceptBtn;
+        private Button _strikeRejectBtn;
+        private Label _eventsStatusLabel;
+        private bool _isStrikeModalOpen;
 
         // Research Tab
         private Label _researchLabsLabel;
@@ -408,6 +421,18 @@ namespace FactoryTycoon.UI
             _svcOshaBtn = Root.Q<Button>("BtnSvcOsha");
             _svcCafeteriaBtn = Root.Q<Button>("BtnSvcCafeteria");
             _svcTrainingBtn = Root.Q<Button>("BtnSvcTraining");
+            _svcInsuranceBtn = Root.Q<Button>("BtnSvcInsurance");
+
+            // Phase 5: Strike & Events elements
+            _strikeBannerBtn = Root.Q<Button>("BtnStrikeBanner");
+            _strikeModalOverlay = Root.Q<VisualElement>("StrikeModalOverlay");
+            _strikeModalTitle = Root.Q<Label>("StrikeModalTitle");
+            _strikeReasonLabel = Root.Q<Label>("StrikeReasonLabel");
+            _strikeDemandBodyLabel = Root.Q<Label>("StrikeDemandBodyLabel");
+            _strikeDeadlineLabel = Root.Q<Label>("StrikeDeadlineLabel");
+            _strikeAcceptBtn = Root.Q<Button>("BtnStrikeAccept");
+            _strikeRejectBtn = Root.Q<Button>("BtnStrikeReject");
+            _eventsStatusLabel = Root.Q<Label>("EventsStatusLabel");
 
             // Research elements
             _researchLabsLabel = Root.Q<Label>("ResearchLabsLabel");
@@ -459,6 +484,23 @@ namespace FactoryTycoon.UI
             BindButton("BtnSvcOsha", () => _session?.ToggleService(BusinessServiceType.Osha));
             BindButton("BtnSvcCafeteria", () => _session?.ToggleService(BusinessServiceType.Cafeteria));
             BindButton("BtnSvcTraining", () => _session?.ToggleService(BusinessServiceType.StaffTraining));
+            BindButton("BtnSvcInsurance", () => _session?.ToggleService(BusinessServiceType.DisasterInsurance));
+
+            // Phase 5: Strike Banner & Modal
+            BindButton("BtnStrikeBanner", () => OpenStrikeModal(true));
+            BindButton("BtnStrikeClose", () => OpenStrikeModal(false));
+            BindButton("BtnStrikeAccept", () =>
+            {
+                if (_session != null && _session.AcceptStrikeDemands())
+                {
+                    OpenStrikeModal(false);
+                }
+            });
+            BindButton("BtnStrikeReject", () =>
+            {
+                _session?.RejectStrikeDemands();
+                OpenStrikeModal(false);
+            });
 
             // Bind Research & Expansion
             BindButton("BtnBuyParcel2x4", () => _session?.TryBuyAdjacent2x4Parcel());
@@ -520,6 +562,13 @@ namespace FactoryTycoon.UI
         {
             if (tabIndex < 0 || tabIndex > 6) SetOpsTab(OpsTab.None);
             else SetOpsTab((OpsTab)tabIndex);
+        }
+
+        public void OpenStrikeModal(bool open)
+        {
+            _isStrikeModalOpen = open && _session?.Strike != null && _session.Strike.State != StrikeState.None;
+            _strikeModalOverlay?.EnableInClassList("startup-overlay--hidden", !_isStrikeModalOpen);
+            RefreshStrikeAndEvents();
         }
 
         public void OpenHrSubTab(int subTabIndex)
@@ -699,6 +748,7 @@ namespace FactoryTycoon.UI
             RefreshCompanyTab();
             RefreshFinanceTab();
             RefreshInspectedBuildingCard();
+            RefreshStrikeAndEvents();
         }
 
         private void RefreshProductionAndSupply()
@@ -859,6 +909,7 @@ namespace FactoryTycoon.UI
             _svcOshaBtn?.EnableInClassList("service-pill--on", hr.IsServiceActive(BusinessServiceType.Osha));
             _svcCafeteriaBtn?.EnableInClassList("service-pill--on", hr.IsServiceActive(BusinessServiceType.Cafeteria));
             _svcTrainingBtn?.EnableInClassList("service-pill--on", hr.IsServiceActive(BusinessServiceType.StaffTraining));
+            _svcInsuranceBtn?.EnableInClassList("service-pill--on", hr.IsServiceActive(BusinessServiceType.DisasterInsurance));
         }
 
         private void RefreshStaffRoster(HrSystem hr)
@@ -1060,6 +1111,82 @@ namespace FactoryTycoon.UI
                 {
                     _urgeStatusLabel.text = $"{FactorySessionController.GetProductDisplayNameTr(starterId)}: Seviye {lvl} / {_session.HrBalance.MaxProductLevel}";
                     _urgeProgressFill.style.width = Length.Percent(lvl * 20);
+                }
+            }
+        }
+
+        private void RefreshStrikeAndEvents()
+        {
+            if (_session == null) return;
+
+            var strike = _session.Strike;
+            var events = _session.UnusualEvents;
+            int currentDay = _timeController != null ? _timeController.Clock.CurrentDate.TotalDaysElapsed : 0;
+
+            if (_strikeBannerBtn != null && strike != null)
+            {
+                bool showBanner = strike.State != StrikeState.None;
+                _strikeBannerBtn.EnableInClassList("strike-banner--hidden", !showBanner);
+                _strikeBannerBtn.EnableInClassList("strike-banner--promise", strike.State == StrikeState.PromiseDeadlineActive);
+
+                if (strike.State == StrikeState.ActiveStrike)
+                {
+                    _strikeBannerBtn.text = "GREV VAR! ÜRETİM DURDU — TALEPLERİ GÖR & PAZARLIK ET";
+                }
+                else if (strike.State == StrikeState.PromiseDeadlineActive && strike.CurrentDemand != null)
+                {
+                    int remDays = Mathf.Max(0, strike.CurrentDemand.DeadlineDay - currentDay);
+                    _strikeBannerBtn.text = $"GREV TAAHHÜDÜ AKTİF · Kalan Süre: {remDays} gün — Talepleri Gör";
+                }
+            }
+
+            if (strike != null && strike.State == StrikeState.None && _isStrikeModalOpen)
+            {
+                _isStrikeModalOpen = false;
+                _strikeModalOverlay?.AddToClassList("startup-overlay--hidden");
+            }
+
+            if (_isStrikeModalOpen && strike != null && strike.CurrentDemand != null)
+            {
+                var d = strike.CurrentDemand;
+                bool isActive = strike.State == StrikeState.ActiveStrike;
+                if (_strikeModalTitle != null)
+                {
+                    _strikeModalTitle.text = isActive ? "Çalışanlar Üretimi Durdurdu!" : "Aktif Grev Taahhüdü";
+                }
+                if (_strikeReasonLabel != null) _strikeReasonLabel.text = d.ReasonSummary;
+                if (_strikeDemandBodyLabel != null) _strikeDemandBodyLabel.text = d.BuildDemandSummaryTr();
+                if (_strikeDeadlineLabel != null)
+                {
+                    int rem = Mathf.Max(0, d.DeadlineDay - currentDay);
+                    _strikeDeadlineLabel.text = isActive
+                        ? $"Termin: Kabul edildiğinde {rem} gün içinde yerine getirilmeli"
+                        : $"Kalan Termin: {rem} gün (Söz tutulmazsa grev yeniden başlar!)";
+                }
+
+                _strikeAcceptBtn?.SetEnabled(isActive);
+                _strikeRejectBtn?.SetEnabled(isActive);
+            }
+
+            if (_eventsStatusLabel != null)
+            {
+                string strikeText = strike != null && strike.State == StrikeState.ActiveStrike
+                    ? "GREV AKTİF (Üretim Durdu)"
+                    : strike != null && strike.State == StrikeState.PromiseDeadlineActive
+                        ? "Grev Taahhüdü Devam Ediyor"
+                        : "Aktif grev yok";
+
+                if (events != null && events.LatestEvent != null)
+                {
+                    var latest = events.LatestEvent;
+                    _eventsStatusLabel.text = $"{strikeText}\nSon Olay (Gün {latest.DayOccurred + 1}): {latest.Title} ({(latest.NetFinancialLoss > 0 ? $"-{latest.NetFinancialLoss:N0} $" : "Hasarsız")})";
+                }
+                else
+                {
+                    string shield = currentDay < _session.EventsBalance.InitialGracePeriodDays
+                        ? $"İlk {_session.EventsBalance.InitialGracePeriodDays} gün olay koruması aktif"
+                        : "Henüz olağandışı olay yaşanmadı";
+                    _eventsStatusLabel.text = $"{strikeText} · {shield}.";
                 }
             }
         }

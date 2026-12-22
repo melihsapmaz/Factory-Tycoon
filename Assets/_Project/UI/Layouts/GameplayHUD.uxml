@@ -50,6 +50,11 @@
             <ui:Button name="BtnBuildToggle" text="İNŞAAT [B]" class="build-toggle-btn" />
         </ui:VisualElement>
 
+        <!-- PHASE 5: FACTORY-WIDE STRIKE PICKET BANNER -->
+        <ui:VisualElement class="strike-banner-row" picking-mode="Ignore">
+            <ui:Button name="BtnStrikeBanner" text="GREV VAR! ÜRETİM DURDU — PAZARLIK İÇİN TIKLA" class="strike-banner strike-banner--hidden" />
+        </ui:VisualElement>
+
         <!-- MIDDLE OVERLAY: LEFT MENU + OPS DRAWER + TOAST + BUILDING INSPECTOR -->
         <ui:VisualElement name="MiddleOverlay" class="middle-overlay" picking-mode="Ignore">
             <ui:VisualElement class="left-column" picking-mode="Ignore">
@@ -254,6 +259,7 @@
                                     <ui:Button name="BtnSvcOsha" text="İSG" class="service-pill" />
                                     <ui:Button name="BtnSvcCafeteria" text="Yemekhane" class="service-pill" />
                                     <ui:Button name="BtnSvcTraining" text="Eğitim" class="service-pill" />
+                                    <ui:Button name="BtnSvcInsurance" text="Sigorta" class="service-pill" />
                                 </ui:VisualElement>
                             </ui:VisualElement>
                         </ui:VisualElement>
@@ -307,6 +313,11 @@
                                 <ui:Button name="BtnBuyFactory2" text="2. Fabrika Al" class="ops-action-btn ops-action-btn--primary" />
                                 <ui:Button name="BtnToggleAutomation" text="Otomasyon (201+)" class="ops-action-btn" />
                             </ui:VisualElement>
+                        </ui:VisualElement>
+
+                        <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
+                            <ui:Label text="OLAĞANDIŞI OLAYLAR &amp; GREV DURUMU" class="ops-info-title" picking-mode="Ignore" />
+                            <ui:Label name="EventsStatusLabel" text="İlk 4 hafta koruma aktif · Aktif grev yok." class="ops-info-muted" style="margin-top: 0;" picking-mode="Ignore" />
                         </ui:VisualElement>
                     </ui:VisualElement>
 
@@ -456,6 +467,31 @@
                 </ui:VisualElement>
 
                 <ui:Button name="BtnStartFactory" text="FABRİKAYI KUR" class="startup-confirm-btn" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- PHASE 5: STRIKE NEGOTIATION MODAL -->
+        <ui:VisualElement name="StrikeModalOverlay" class="startup-overlay startup-overlay--hidden">
+            <ui:VisualElement class="strike-modal">
+                <ui:VisualElement class="inspector-header" picking-mode="Ignore">
+                    <ui:Label text="FABRİKA GENELİ GREV · PAZARLIK PENCERESİ" class="strike-kicker" picking-mode="Ignore" />
+                    <ui:Button name="BtnStrikeClose" text="X" class="inspector-close-btn" />
+                </ui:VisualElement>
+                <ui:Label name="StrikeModalTitle" text="Çalışanlar Üretimi Durdurdu!" class="strike-title" picking-mode="Ignore" />
+                <ui:Label name="StrikeReasonLabel" text="Kritik çalışan memnuniyeti nedeniyle üretim durdu." class="startup-subtitle" style="margin-bottom: 10px;" picking-mode="Ignore" />
+
+                <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
+                    <ui:Label text="ÇALIŞAN TALEPLERİ &amp; TERMİN TARİHİ" class="ops-info-title" picking-mode="Ignore" />
+                    <ui:Label name="StrikeDemandBodyLabel" text="• Tüm kadroya en az %4 zam" class="ops-info-text" picking-mode="Ignore" />
+                    <ui:Label name="StrikeDeadlineLabel" text="Termin: 14 gün içinde yerine getirilmeli" class="strike-deadline" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+                <ui:Label text="Taleplerin kapsamı pazarlık edilemez. Kabul edersen üretim derhal başlar; termin tarihinde söz tutulmazsa grev yeniden patlar." class="ops-info-muted" style="margin-bottom: 12px;" picking-mode="Ignore" />
+
+                <ui:VisualElement class="ops-btn-row">
+                    <ui:Button name="BtnStrikeAccept" text="TALEPLERİ KABUL ET" class="ops-action-btn ops-action-btn--success" style="height: 40px; font-size: 13px;" />
+                    <ui:Button name="BtnStrikeReject" text="REDDET" class="ops-action-btn ops-action-btn--danger" style="height: 40px; font-size: 13px;" />
+                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
