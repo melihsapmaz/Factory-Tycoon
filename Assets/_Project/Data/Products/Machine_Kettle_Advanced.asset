@@ -9,9 +9,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
+  m_Script: {fileID: 11500000, guid: 4b87b31270abcfc48ae067471d0079ff, type: 3}
   m_Name: Machine_Kettle_Advanced
-  m_EditorClassIdentifier: FactoryTycoon.Simulation:FactoryTycoon.Simulation:MachineDefinitionAsset
+  m_EditorClassIdentifier: FactoryTycoon.Simulation::FactoryTycoon.Simulation.MachineDefinitionAsset
   _id: mach_kettle_adv
   _displayName: "Geli\u015Fmi\u015F Su Is\u0131t\u0131c\u0131s\u0131 Makinesi"
   _product: {fileID: 11400000, guid: f58027b267d362540a3d02a22d762343, type: 2}

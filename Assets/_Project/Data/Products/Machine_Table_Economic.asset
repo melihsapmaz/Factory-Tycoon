@@ -9,9 +9,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
+  m_Script: {fileID: 11500000, guid: 4b87b31270abcfc48ae067471d0079ff, type: 3}
   m_Name: Machine_Table_Economic
-  m_EditorClassIdentifier: FactoryTycoon.Simulation:FactoryTycoon.Simulation:MachineDefinitionAsset
+  m_EditorClassIdentifier: FactoryTycoon.Simulation::FactoryTycoon.Simulation.MachineDefinitionAsset
   _id: mach_table_eco
   _displayName: Ekonomik Masa Makinesi
   _product: {fileID: 11400000, guid: 3e1adca8cf369a84781c3428164f9769, type: 2}

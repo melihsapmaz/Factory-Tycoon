@@ -2,31 +2,37 @@ using System;
 using System.Globalization;
 using FactoryTycoon.Core;
 using FactoryTycoon.Grid;
+using FactoryTycoon.Simulation;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace FactoryTycoon.UI
 {
     /// <summary>
-    /// Controls the Gameplay Top HUD (date, speed controls, KPI strip),
-    /// Building Construction Inspector Card, feedback toast, and Bottom Build Drawer
-    /// using Unity 6's PanelRenderer with versioned UI reload callbacks.
+    /// Controls the full Phase 2 Gameplay UI:
+    /// Top HUD (calendar, speeds, live KPIs), Startup Sector Modal, Left Operations Drawer
+    /// (Production/Machines, Supply/Warehouses, Contracts/Negotiation, Period Finance),
+    /// Building Inspector Card, Feedback Toast, and Bottom Build Drawer via Unity 6 PanelRenderer.
     /// </summary>
     public sealed class GameplayHudController : MonoBehaviour
     {
         private static readonly CultureInfo TrCulture = new CultureInfo("tr-TR");
         private static readonly string[] DayShortNames = { "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz" };
 
+        private enum OpsTab { None = -1, Production = 0, Supply = 1, Contracts = 2, Finance = 3 }
+
         [SerializeField] private PanelRenderer _panelRenderer;
         [SerializeField] private TimeController _timeController;
         [SerializeField] private GridSystemView _gridSystemView;
-        [SerializeField, Min(1f)] private float _toastDurationSeconds = 3.5f;
+        [SerializeField] private FactorySessionController _session;
+        [SerializeField, Min(1f)] private float _toastDurationSeconds = 4f;
 
         public event Action OnUiClickSfx;
 
         public VisualElement Root { get; private set; }
-        public bool IsPointerOverHud => _pointerHoverDepth > 0;
+        public bool IsPointerOverHud => _pointerHoverDepth > 0 || (_session != null && !_session.IsSessionStarted);
 
+        // Top HUD
         private Label _dateMainLabel;
         private Label _dateSubLabel;
         private Label _cashLabel;
@@ -34,10 +40,10 @@ namespace FactoryTycoon.UI
         private Label _happinessLabel;
         private Label _staffLabel;
         private Label _warehouseLabel;
-
         private Button _buildToggleBtn;
         private VisualElement _buildDrawer;
 
+        // Toast & Inspector
         private Label _toastBanner;
         private VisualElement _inspectorCard;
         private Label _inspectorTitle;
@@ -47,26 +53,48 @@ namespace FactoryTycoon.UI
         private Button _inspectorCloseBtn;
         private Button _inspectorMoveBtn;
 
+        // Left Nav & Ops Drawer
+        private readonly Button[] _navButtons = new Button[4];
+        private VisualElement _opsDrawer;
+        private Label _opsDrawerTitle;
+        private readonly VisualElement[] _opsTabPanels = new VisualElement[4];
+        private Label _prodSummaryLabel;
+        private Label _prodQueueLabel;
+        private Label _supplyRawLabel;
+        private Label _supplyShipLabel;
+        private Label _supplyRecipeLabel;
+        private Label _inquiryInfoLabel;
+        private Label _inquiryCostHintLabel;
+        private VisualElement _inquiryOfferRow;
+        private Label _activeContractLabel;
+        private Button _deliverContractBtn;
+        private Label _financeCurrentLabel;
+        private Label _financeFixedLabel;
+        private Label _financeLastPeriodLabel;
+
+        // Startup Modal
+        private VisualElement _startupOverlay;
+        private TextField _companyNameField;
+        private Button _sectorAppliancesBtn;
+        private Button _sectorFurnitureBtn;
+        private SectorType _pendingSector = SectorType.HomeAppliances;
+
         private readonly (GameSpeed Speed, Button Btn)[] _speedButtons = new (GameSpeed, Button)[7];
         private readonly Button[] _buildCards = new Button[4];
 
+        private OpsTab _activeTab = OpsTab.None;
         private int _pointerHoverDepth;
         private int _lastBoundVersion = -1;
         private float _toastTimer;
         private string _inspectedInstanceId;
-
-        private int _cash = 150000;
-        private int _prestige;
-        private int _happiness = 80;
-        private int _staffCount = 1;
-        private int _rawWarehousePercent;
-        private int _shippingWarehousePercent;
+        private string _deliverableContractId;
 
         private void Awake()
         {
             if (!_panelRenderer) _panelRenderer = GetComponent<PanelRenderer>();
             if (!_timeController) _timeController = FindAnyObjectByType<TimeController>();
             if (!_gridSystemView) _gridSystemView = FindAnyObjectByType<GridSystemView>();
+            if (!_session) _session = FindAnyObjectByType<FactorySessionController>();
         }
 
         private void OnEnable()
@@ -103,11 +131,7 @@ namespace FactoryTycoon.UI
 
         private void HandleUiReloaded(PanelRenderer panelRenderer, VisualElement root, int version)
         {
-            if (root == null)
-            {
-                return;
-            }
-
+            if (root == null) return;
             if (version == _lastBoundVersion && ReferenceEquals(Root, root))
             {
                 RefreshAll();
@@ -118,6 +142,25 @@ namespace FactoryTycoon.UI
             _pointerHoverDepth = 0;
             Root = root;
 
+            QueryTopBar();
+            QueryInspectorAndToast();
+            QueryLeftNavAndOpsDrawer();
+            QueryStartupModal();
+
+            RegisterHoverBlocking(Root.Q<VisualElement>("CalendarPanel"));
+            RegisterHoverBlocking(Root.Q<VisualElement>("KpiPanel"));
+            RegisterHoverBlocking(_buildToggleBtn);
+            RegisterHoverBlocking(_buildDrawer);
+            RegisterHoverBlocking(_inspectorCard);
+            RegisterHoverBlocking(Root.Q<VisualElement>("LeftNav"));
+            RegisterHoverBlocking(_opsDrawer);
+
+            PopulateBuildingCardLabels();
+            RefreshAll();
+        }
+
+        private void QueryTopBar()
+        {
             _dateMainLabel = Root.Q<Label>("DateMainLabel");
             _dateSubLabel = Root.Q<Label>("DateSubLabel");
             _cashLabel = Root.Q<Label>("CashValueLabel");
@@ -125,18 +168,8 @@ namespace FactoryTycoon.UI
             _happinessLabel = Root.Q<Label>("HappinessValueLabel");
             _staffLabel = Root.Q<Label>("StaffValueLabel");
             _warehouseLabel = Root.Q<Label>("WarehouseValueLabel");
-
             _buildToggleBtn = Root.Q<Button>("BtnBuildToggle");
             _buildDrawer = Root.Q<VisualElement>("BuildDrawer");
-
-            _toastBanner = Root.Q<Label>("ToastBanner");
-            _inspectorCard = Root.Q<VisualElement>("InspectorCard");
-            _inspectorTitle = Root.Q<Label>("InspectorTitle");
-            _inspectorSub = Root.Q<Label>("InspectorSub");
-            _inspectorProgressFill = Root.Q<VisualElement>("InspectorProgressFill");
-            _inspectorStage = Root.Q<Label>("InspectorStage");
-            _inspectorCloseBtn = Root.Q<Button>("BtnInspectorClose");
-            _inspectorMoveBtn = Root.Q<Button>("BtnInspectorMove");
 
             var speedMap = new (GameSpeed speed, string name)[]
             {
@@ -176,6 +209,37 @@ namespace FactoryTycoon.UI
                 };
             }
 
+            for (int i = 0; i < _buildCards.Length; i++)
+            {
+                int idx = i;
+                var card = Root.Q<Button>($"BtnBuild{i}");
+                _buildCards[i] = card;
+                if (card != null)
+                {
+                    card.clicked += () =>
+                    {
+                        OnUiClickSfx?.Invoke();
+                        if (_gridSystemView != null)
+                        {
+                            _gridSystemView.SelectBuilding(idx);
+                            if (!_gridSystemView.IsBuildMode) _gridSystemView.SetBuildMode(true);
+                        }
+                    };
+                }
+            }
+        }
+
+        private void QueryInspectorAndToast()
+        {
+            _toastBanner = Root.Q<Label>("ToastBanner");
+            _inspectorCard = Root.Q<VisualElement>("InspectorCard");
+            _inspectorTitle = Root.Q<Label>("InspectorTitle");
+            _inspectorSub = Root.Q<Label>("InspectorSub");
+            _inspectorProgressFill = Root.Q<VisualElement>("InspectorProgressFill");
+            _inspectorStage = Root.Q<Label>("InspectorStage");
+            _inspectorCloseBtn = Root.Q<Button>("BtnInspectorClose");
+            _inspectorMoveBtn = Root.Q<Button>("BtnInspectorMove");
+
             if (_inspectorCloseBtn != null)
             {
                 _inspectorCloseBtn.clicked += () =>
@@ -196,46 +260,173 @@ namespace FactoryTycoon.UI
                     }
                 };
             }
+        }
 
-            for (int i = 0; i < _buildCards.Length; i++)
+        private void QueryLeftNavAndOpsDrawer()
+        {
+            _opsDrawer = Root.Q<VisualElement>("OpsDrawer");
+            _opsDrawerTitle = Root.Q<Label>("OpsDrawerTitle");
+
+            var navNames = new[] { "BtnNavProduction", "BtnNavSupply", "BtnNavContracts", "BtnNavFinance" };
+            var panelNames = new[] { "TabProduction", "TabSupply", "TabContracts", "TabFinance" };
+
+            for (int i = 0; i < 4; i++)
             {
-                int index = i;
-                var card = Root.Q<Button>($"BtnBuild{i}");
-                _buildCards[i] = card;
-                if (card != null)
+                var tab = (OpsTab)i;
+                _navButtons[i] = Root.Q<Button>(navNames[i]);
+                _opsTabPanels[i] = Root.Q<VisualElement>(panelNames[i]);
+                if (_navButtons[i] != null)
                 {
-                    card.clicked += () =>
+                    _navButtons[i].clicked += () =>
                     {
                         OnUiClickSfx?.Invoke();
-                        if (_gridSystemView != null)
-                        {
-                            _gridSystemView.SelectBuilding(index);
-                            if (!_gridSystemView.IsBuildMode)
-                            {
-                                _gridSystemView.SetBuildMode(true);
-                            }
-                        }
+                        ToggleOpsTab(tab);
                     };
                 }
             }
 
-            RegisterHoverBlocking(Root.Q<VisualElement>("CalendarPanel"));
-            RegisterHoverBlocking(Root.Q<VisualElement>("KpiPanel"));
-            RegisterHoverBlocking(_buildToggleBtn);
-            RegisterHoverBlocking(_buildDrawer);
-            RegisterHoverBlocking(_inspectorCard);
+            var closeOps = Root.Q<Button>("BtnOpsClose");
+            if (closeOps != null)
+            {
+                closeOps.clicked += () =>
+                {
+                    OnUiClickSfx?.Invoke();
+                    SetOpsTab(OpsTab.None);
+                };
+            }
 
-            PopulateBuildingCardLabels();
-            RefreshAll();
+            _prodSummaryLabel = Root.Q<Label>("ProdSummaryLabel");
+            _prodQueueLabel = Root.Q<Label>("ProdQueueLabel");
+            _supplyRawLabel = Root.Q<Label>("SupplyRawLabel");
+            _supplyShipLabel = Root.Q<Label>("SupplyShipLabel");
+            _supplyRecipeLabel = Root.Q<Label>("SupplyRecipeLabel");
+            _inquiryInfoLabel = Root.Q<Label>("InquiryInfoLabel");
+            _inquiryCostHintLabel = Root.Q<Label>("InquiryCostHintLabel");
+            _inquiryOfferRow = Root.Q<VisualElement>("InquiryOfferRow");
+            _activeContractLabel = Root.Q<Label>("ActiveContractLabel");
+            _deliverContractBtn = Root.Q<Button>("BtnDeliverContract");
+            _financeCurrentLabel = Root.Q<Label>("FinanceCurrentLabel");
+            _financeFixedLabel = Root.Q<Label>("FinanceFixedLabel");
+            _financeLastPeriodLabel = Root.Q<Label>("FinanceLastPeriodLabel");
+
+            BindButton("BtnHireStarterCrew", () => _session?.TryHireStarterCrew());
+            BindButton("BtnHireOperator", () => _session?.TryHireOperator());
+            BindButton("BtnBuyEcoMachine", () => _session?.TryBuyMachine(MachineTier.Economic));
+            BindButton("BtnBuyStdMachine", () => _session?.TryBuyMachine(MachineTier.Standard));
+            BindButton("BtnBuyAdvMachine", () => _session?.TryBuyMachine(MachineTier.Advanced));
+            BindButton("BtnStockOrder50", () => _session?.TryCreateStockOrder(50));
+
+            BindButton("BtnBuyParts50", () => _session?.TryBuyPartsForUnits(50));
+            BindButton("BtnBuyParts100", () => _session?.TryBuyPartsForUnits(100));
+            BindButton("BtnBuyParts200", () => _session?.TryBuyPartsForUnits(200));
+
+            BindButton("BtnOffer15", () => _session?.TrySubmitInquiryOffer(15));
+            BindButton("BtnOffer25", () => _session?.TrySubmitInquiryOffer(25));
+            BindButton("BtnOffer40", () => _session?.TrySubmitInquiryOffer(40));
+            BindButton("BtnSearchCustomer", () => _session?.RequestNewCustomerInquiry());
+            BindButton("BtnDeliverContract", () =>
+            {
+                if (!string.IsNullOrEmpty(_deliverableContractId))
+                {
+                    _session?.TryDeliverContract(_deliverableContractId);
+                }
+            });
+        }
+
+        private void QueryStartupModal()
+        {
+            _startupOverlay = Root.Q<VisualElement>("StartupOverlay");
+            _companyNameField = Root.Q<TextField>("CompanyNameField");
+            _sectorAppliancesBtn = Root.Q<Button>("BtnSectorAppliances");
+            _sectorFurnitureBtn = Root.Q<Button>("BtnSectorFurniture");
+
+            if (_sectorAppliancesBtn != null)
+            {
+                _sectorAppliancesBtn.clicked += () =>
+                {
+                    OnUiClickSfx?.Invoke();
+                    SelectPendingSector(SectorType.HomeAppliances);
+                };
+            }
+
+            if (_sectorFurnitureBtn != null)
+            {
+                _sectorFurnitureBtn.clicked += () =>
+                {
+                    OnUiClickSfx?.Invoke();
+                    SelectPendingSector(SectorType.Furniture);
+                };
+            }
+
+            BindButton("BtnStartFactory", () =>
+            {
+                string companyName = _companyNameField != null ? _companyNameField.value : "Karo Sanayi A.Ş.";
+                _session?.StartNewSession(companyName, _pendingSector);
+                RefreshStartupModal();
+            });
+        }
+
+        private void SelectPendingSector(SectorType sector)
+        {
+            _pendingSector = sector;
+            _sectorAppliancesBtn?.EnableInClassList("sector-card--selected", sector == SectorType.HomeAppliances);
+            _sectorFurnitureBtn?.EnableInClassList("sector-card--selected", sector == SectorType.Furniture);
+        }
+
+        private void BindButton(string name, Action handler)
+        {
+            var btn = Root.Q<Button>(name);
+            if (btn != null)
+            {
+                btn.clicked += () =>
+                {
+                    OnUiClickSfx?.Invoke();
+                    handler?.Invoke();
+                };
+            }
+        }
+
+        public void OpenOpsTab(int tabIndex)
+        {
+            if (tabIndex < 0 || tabIndex > 3) SetOpsTab(OpsTab.None);
+            else SetOpsTab((OpsTab)tabIndex);
+        }
+
+        private void ToggleOpsTab(OpsTab tab) => SetOpsTab(_activeTab == tab ? OpsTab.None : tab);
+
+        private void SetOpsTab(OpsTab tab)
+        {
+            _activeTab = tab;
+            bool open = tab != OpsTab.None;
+
+            _opsDrawer?.EnableInClassList("ops-drawer--hidden", !open);
+            if (!open) _pointerHoverDepth = 0;
+
+            for (int i = 0; i < 4; i++)
+            {
+                bool active = (int)tab == i;
+                _navButtons[i]?.EnableInClassList("nav-btn--active", active);
+                _opsTabPanels[i]?.EnableInClassList("ops-section--hidden", !active);
+            }
+
+            if (_opsDrawerTitle != null)
+            {
+                _opsDrawerTitle.text = tab switch
+                {
+                    OpsTab.Production => "Üretim & Makineler",
+                    OpsTab.Supply => "Parça Tedariki & Depolar",
+                    OpsTab.Contracts => "Sözleşmeler & Pazarlık",
+                    OpsTab.Finance => "28 Günlük Dönem Finansı",
+                    _ => string.Empty
+                };
+            }
+
+            RefreshSessionPanels();
         }
 
         private void RegisterHoverBlocking(VisualElement element)
         {
-            if (element == null)
-            {
-                return;
-            }
-
+            if (element == null) return;
             element.RegisterCallback<PointerEnterEvent>(_ => _pointerHoverDepth++);
             element.RegisterCallback<PointerLeaveEvent>(_ => _pointerHoverDepth = Mathf.Max(0, _pointerHoverDepth - 1));
         }
@@ -256,12 +447,12 @@ namespace FactoryTycoon.UI
                 _gridSystemView.OnSelectedBuildingChanged += HandleSelectedBuildingChanged;
                 _gridSystemView.OnBuildingInspected += HandleBuildingInspected;
                 _gridSystemView.OnPlacementFeedback += ShowToast;
+            }
 
-                if (_gridSystemView.Finances != null)
-                {
-                    _gridSystemView.Finances.OnCashChanged += HandleCashChanged;
-                    _cash = _gridSystemView.Finances.Cash;
-                }
+            if (_session != null)
+            {
+                _session.OnSessionStateChanged += RefreshSessionPanels;
+                _session.OnNotification += ShowToast;
             }
         }
 
@@ -281,11 +472,12 @@ namespace FactoryTycoon.UI
                 _gridSystemView.OnSelectedBuildingChanged -= HandleSelectedBuildingChanged;
                 _gridSystemView.OnBuildingInspected -= HandleBuildingInspected;
                 _gridSystemView.OnPlacementFeedback -= ShowToast;
+            }
 
-                if (_gridSystemView.Finances != null)
-                {
-                    _gridSystemView.Finances.OnCashChanged -= HandleCashChanged;
-                }
+            if (_session != null)
+            {
+                _session.OnSessionStateChanged -= RefreshSessionPanels;
+                _session.OnNotification -= ShowToast;
             }
         }
 
@@ -301,48 +493,176 @@ namespace FactoryTycoon.UI
             {
                 HandleBuildModeChanged(_gridSystemView.IsBuildMode);
                 HandleSelectedBuildingChanged(_gridSystemView.SelectedBuildingIndex);
-                if (_gridSystemView.Finances != null)
+            }
+
+            RefreshStartupModal();
+            SetOpsTab(_activeTab);
+            RefreshSessionPanels();
+        }
+
+        private void RefreshStartupModal()
+        {
+            if (_startupOverlay == null) return;
+            bool hide = _session != null && _session.IsSessionStarted;
+            _startupOverlay.EnableInClassList("startup-overlay--hidden", hide);
+            SelectPendingSector(_pendingSector);
+        }
+
+        private void RefreshSessionPanels()
+        {
+            if (_session == null) return;
+
+            RefreshStartupModal();
+            SetCash(_session.Finances.Cash);
+            SetPrestige(_session.Prestige);
+            SetHappiness(_session.Happiness);
+            SetStaffCount(_session.TotalStaffCount);
+            SetWarehouseFill(_session.RawWarehouse.FillPercent, _session.ShippingWarehouse.FillPercent);
+
+            if (Root == null) return;
+
+            var prod = _session.Catalog.Products[_session.ActiveStarterProductId];
+
+            // Production Tab
+            if (_prodSummaryLabel != null)
+            {
+                if (!_session.HasProductionReady)
                 {
-                    _cash = _gridSystemView.Finances.Cash;
+                    _prodSummaryLabel.text = "Önce Üretim Binası (2×4) inşaatı tamamlanmalı.";
+                }
+                else
+                {
+                    int running = 0;
+                    for (int i = 0; i < _session.Production.Machines.Count; i++)
+                    {
+                        if (_session.Production.Machines[i].AssignedOperators > 0) running++;
+                    }
+                    _prodSummaryLabel.text = $"Makine: {_session.Production.Machines.Count}/{_session.MachineSlotCapacity} (Aktif: {running}) · Operatör: {_session.OperatorStaffCount}";
                 }
             }
 
-            SetCash(_cash);
-            SetPrestige(_prestige);
-            SetHappiness(_happiness);
-            SetStaffCount(_staffCount);
-            SetWarehouseFill(_rawWarehousePercent, _shippingWarehousePercent);
+            if (_prodQueueLabel != null)
+            {
+                int pending = 0;
+                int goodDone = 0;
+                int defects = 0;
+                for (int i = 0; i < _session.Production.Orders.Count; i++)
+                {
+                    var o = _session.Production.Orders[i];
+                    if (!o.IsCompleted) pending++;
+                    goodDone += o.ProducedGoodCount;
+                    defects += o.DefectiveCount;
+                }
+                _prodQueueLabel.text = $"Aktif Emir: {pending} · Üretilen: {goodDone} sağlam / {defects} hurda";
+            }
+
+            // Supply Tab
+            if (_supplyRawLabel != null)
+            {
+                _supplyRawLabel.text = $"Parça Deposu: {_session.RawWarehouse.UsedVolume:N0} / {_session.RawWarehouse.TotalCapacity:N0} (%{_session.RawWarehouse.FillPercent})";
+            }
+
+            if (_supplyShipLabel != null)
+            {
+                int finishedQty = _session.ShippingWarehouse.GetTotalQuantity(prod.Id);
+                _supplyShipLabel.text = $"Sevkiyat Deposu: {_session.ShippingWarehouse.UsedVolume:N0} / {_session.ShippingWarehouse.TotalCapacity:N0} · {finishedQty} {prod.DisplayName}";
+            }
+
+            if (_supplyRecipeLabel != null)
+            {
+                int baseCost = prod.CalculateBasePartsCost(_session.Catalog.Parts);
+                _supplyRecipeLabel.text = $"{prod.DisplayName} parça maliyeti: {baseCost} $/adet · Nakliye: {prod.ShippingCostPerUnit} $";
+            }
+
+            // Contracts Tab
+            var inq = _session.CurrentInquiry;
+            if (_inquiryInfoLabel != null && _inquiryCostHintLabel != null)
+            {
+                if (inq == null || inq.IsClosed)
+                {
+                    _inquiryInfoLabel.text = _session.HasAdminOfficeReady
+                        ? "Aktif müşteri talebi yok. 'Yeni Müşteri Ara' ile talep al."
+                        : "Müşteri teklifleri için önce İdari Ofis tamamlanmalı.";
+                    _inquiryCostHintLabel.text = string.Empty;
+                    _inquiryOfferRow?.SetEnabled(false);
+                }
+                else
+                {
+                    var inqProd = _session.Catalog.Products[inq.ProductId];
+                    int estCost = _session.EstimateFullUnitCost(inq.ProductId);
+                    _inquiryInfoLabel.text = $"{inq.CustomerName}: {inq.Quantity}× {inqProd.DisplayName} (Min. Kalite {inq.MinQuality}, Termin {inq.DeadlineDays} gün)";
+                    _inquiryCostHintLabel.text = $"Tahmini birim maliyet: {estCost} $ · Kalan sabır: {inq.RemainingPatience}";
+                    _inquiryOfferRow?.SetEnabled(true);
+                }
+            }
+
+            _deliverableContractId = null;
+            ActiveContract currentContract = null;
+            for (int i = 0; i < _session.Contracts.ActiveContracts.Count; i++)
+            {
+                if (!_session.Contracts.ActiveContracts[i].IsDelivered)
+                {
+                    currentContract = _session.Contracts.ActiveContracts[i];
+                    break;
+                }
+            }
+
+            if (_activeContractLabel != null)
+            {
+                if (currentContract == null)
+                {
+                    _activeContractLabel.text = $"Aktif sözleşme yok · Tamamlanan teslimat: {_session.Contracts.CompletedDeliveriesCount}";
+                    _deliverContractBtn?.SetEnabled(false);
+                }
+                else
+                {
+                    _session.TryGetOrderForContract(currentContract.ContractId, out var ord);
+                    int done = ord != null ? ord.ProducedGoodCount : 0;
+                    bool ready = ord != null && ord.IsCompleted;
+                    _activeContractLabel.text = $"{currentContract.CustomerName}: {done}/{currentContract.Quantity} · Toplam {currentContract.TotalRevenue:N0} $";
+                    if (ready) _deliverableContractId = currentContract.ContractId;
+                    _deliverContractBtn?.SetEnabled(ready);
+                }
+            }
+
+            // Finance Tab
+            if (_financeCurrentLabel != null && _financeFixedLabel != null)
+            {
+                var l = _session.Ledger;
+                _financeCurrentLabel.text = $"Gelir: +{l.PeriodRevenue:N0} $ · Parça: -{l.PeriodPartsCost:N0} $\nElektrik: -{l.PeriodElectricityCost:N0} $ · Sevkiyat: -{l.PeriodShippingCost:N0} $";
+                int estFixed = _session.EstimatedPeriodPayroll + _session.Balance.BaseOtherFixedExpenses;
+                _financeFixedLabel.text = $"Dönem sonu tahmini sabit gider: {estFixed:N0} $ (Maaş {_session.EstimatedPeriodPayroll:N0} $ + Sabit {_session.Balance.BaseOtherFixedExpenses:N0} $)";
+            }
+
+            if (_financeLastPeriodLabel != null)
+            {
+                if (_session.LastPeriodResult.HasValue)
+                {
+                    var r = _session.LastPeriodResult.Value;
+                    _financeLastPeriodLabel.text = $"Gelir: {r.Revenue:N0} $ · Vergi: {r.TaxPaid:N0} $ · Net Kâr: {r.NetProfit:N0} $";
+                }
+                else
+                {
+                    _financeLastPeriodLabel.text = "Henüz dönem kapanışı gerçekleşmedi (Her 28 günde bir).";
+                }
+            }
         }
 
         private void PopulateBuildingCardLabels()
         {
-            if (Root == null || _gridSystemView == null || _gridSystemView.AvailableBuildings == null)
-            {
-                return;
-            }
-
+            if (Root == null || _gridSystemView == null || _gridSystemView.AvailableBuildings == null) return;
             var defs = _gridSystemView.AvailableBuildings;
             for (int i = 0; i < _buildCards.Length && i < defs.Length; i++)
             {
                 var def = defs[i];
-                if (def == null)
-                {
-                    continue;
-                }
-
+                if (def == null) continue;
                 var title = Root.Q<Label>($"BuildTitle{i}");
                 var size = Root.Q<Label>($"BuildSize{i}");
                 var cost = Root.Q<Label>($"BuildCost{i}");
-
                 if (title != null) title.text = def.DisplayName;
                 if (size != null) size.text = $"{def.Footprint} · {def.BuildDurationDays} gün";
                 if (cost != null) cost.text = $"{def.Cost.ToString("N0", TrCulture)} $";
             }
-        }
-
-        private void HandleCashChanged(int newBalance, int delta, string reason)
-        {
-            SetCash(newBalance);
         }
 
         private void HandleSimulationTick(CalendarDate date, bool isWorkTick)
@@ -353,19 +673,12 @@ namespace FactoryTycoon.UI
         private void HandleSpeedChanged(GameSpeed speed)
         {
             UpdateSpeedHighlight(speed);
-            if (_timeController != null)
-            {
-                UpdateCalendar(_timeController.Clock.CurrentDate, speed);
-            }
+            if (_timeController != null) UpdateCalendar(_timeController.Clock.CurrentDate, speed);
         }
 
         private void HandleBuildingInspected(PlacedBuilding placed, BuildingDefinition def, ConstructionRecord record)
         {
-            if (_inspectorCard == null)
-            {
-                return;
-            }
-
+            if (_inspectorCard == null) return;
             if (placed == null)
             {
                 _inspectedInstanceId = null;
@@ -379,34 +692,20 @@ namespace FactoryTycoon.UI
 
             bool completed = record == null || record.IsCompleted;
             int pct = record != null ? record.ProgressPercent : 100;
-            string stageText = record != null
-                ? ConstructionRecord.GetStageDisplayNameTr(record.Stage)
-                : "Faaliyette";
+            string stageText = record != null ? ConstructionRecord.GetStageDisplayNameTr(record.Stage) : "Faaliyette";
 
-            if (_inspectorTitle != null)
-            {
-                _inspectorTitle.text = def != null ? def.DisplayName : placed.DefinitionId;
-            }
-
-            if (_inspectorSub != null)
-            {
-                _inspectorSub.text = $"{placed.RotatedFootprint} · {(completed ? "Faaliyette" : "İnşaat Halinde")}";
-            }
-
+            if (_inspectorTitle != null) _inspectorTitle.text = def != null ? def.DisplayName : placed.DefinitionId;
+            if (_inspectorSub != null) _inspectorSub.text = $"{placed.RotatedFootprint} · {(completed ? "Faaliyette" : "İnşaat Halinde")}";
             if (_inspectorProgressFill != null)
             {
                 _inspectorProgressFill.style.width = Length.Percent(pct);
                 _inspectorProgressFill.EnableInClassList("progress-fill--done", completed);
             }
-
             if (_inspectorStage != null)
             {
-                _inspectorStage.text = completed
-                    ? "%100 · Faaliyette"
-                    : $"%{pct} · {stageText} · {record.RemainingDays:0.0} gün";
+                _inspectorStage.text = completed ? "%100 · Faaliyette" : $"%{pct} · {stageText} · {record.RemainingDays:0.0} gün";
                 _inspectorStage.EnableInClassList("inspector-stage--done", completed);
             }
-
             if (_inspectorMoveBtn != null)
             {
                 bool canMoveFree = _gridSystemView != null && _gridSystemView.IsFreeSetupPhase;
@@ -416,11 +715,7 @@ namespace FactoryTycoon.UI
 
         public void ShowToast(string message)
         {
-            if (_toastBanner == null || string.IsNullOrEmpty(message))
-            {
-                return;
-            }
-
+            if (_toastBanner == null || string.IsNullOrEmpty(message)) return;
             _toastBanner.text = message;
             _toastBanner.RemoveFromClassList("toast-banner--hidden");
             _toastTimer = _toastDurationSeconds;
@@ -439,23 +734,10 @@ namespace FactoryTycoon.UI
                 string status;
                 bool activeShift = false;
 
-                if (speed == GameSpeed.Paused)
-                {
-                    status = "DURAKLATILDI";
-                }
-                else if (date.IsShiftActive)
-                {
-                    status = "VARDİYA";
-                    activeShift = true;
-                }
-                else if (date.IsWorkday)
-                {
-                    status = "MESAİ DIŞI";
-                }
-                else
-                {
-                    status = "HAFTA SONU";
-                }
+                if (speed == GameSpeed.Paused) status = "DURAKLATILDI";
+                else if (date.IsShiftActive) { status = "VARDİYA"; activeShift = true; }
+                else if (date.IsWorkday) status = "MESAİ DIŞI";
+                else status = "HAFTA SONU";
 
                 _dateSubLabel.text = $"{dayName} {date.Hour:D2}:{date.Minute:D2} · {status}";
                 _dateSubLabel.EnableInClassList("date-sub--shift", activeShift);
@@ -469,7 +751,6 @@ namespace FactoryTycoon.UI
             {
                 var (speed, btn) = _speedButtons[i];
                 if (btn == null) continue;
-
                 bool isMatch = speed == currentSpeed;
                 btn.EnableInClassList("speed-btn--paused-active", isMatch && speed == GameSpeed.Paused);
                 btn.EnableInClassList("speed-btn--active", isMatch && speed != GameSpeed.Paused);
@@ -478,18 +759,11 @@ namespace FactoryTycoon.UI
 
         private void HandleBuildModeChanged(bool active)
         {
-            if (_buildToggleBtn != null)
-            {
-                _buildToggleBtn.EnableInClassList("build-toggle-btn--active", active);
-            }
-
+            _buildToggleBtn?.EnableInClassList("build-toggle-btn--active", active);
             if (_buildDrawer != null)
             {
                 _buildDrawer.EnableInClassList("build-drawer--hidden", !active);
-                if (!active)
-                {
-                    _pointerHoverDepth = 0;
-                }
+                if (!active) _pointerHoverDepth = 0;
             }
         }
 
@@ -497,18 +771,12 @@ namespace FactoryTycoon.UI
         {
             for (int i = 0; i < _buildCards.Length; i++)
             {
-                if (_buildCards[i] != null)
-                {
-                    _buildCards[i].EnableInClassList("build-card--selected", i == selectedIndex);
-                }
+                _buildCards[i]?.EnableInClassList("build-card--selected", i == selectedIndex);
             }
         }
 
-        // ==================== PUBLIC KPI SETTERS ====================
-
         public void SetCash(int amount)
         {
-            _cash = amount;
             if (_cashLabel == null) return;
             _cashLabel.text = $"{amount.ToString("N0", TrCulture)} $";
             _cashLabel.EnableInClassList("kpi-value--cash", amount >= 0);
@@ -517,31 +785,25 @@ namespace FactoryTycoon.UI
 
         public void SetPrestige(int prestige)
         {
-            _prestige = Mathf.Clamp(prestige, 0, 100);
-            if (_prestigeLabel == null) return;
-            _prestigeLabel.text = _prestige.ToString();
+            if (_prestigeLabel != null) _prestigeLabel.text = Mathf.Clamp(prestige, 0, 100).ToString();
         }
 
         public void SetHappiness(int percent)
         {
-            _happiness = Mathf.Clamp(percent, 0, 100);
-            if (_happinessLabel == null) return;
-            _happinessLabel.text = $"{_happiness}%";
+            if (_happinessLabel != null) _happinessLabel.text = $"{Mathf.Clamp(percent, 0, 100)}%";
         }
 
         public void SetStaffCount(int count)
         {
-            _staffCount = Mathf.Max(0, count);
-            if (_staffLabel == null) return;
-            _staffLabel.text = _staffCount.ToString();
+            if (_staffLabel != null) _staffLabel.text = Mathf.Max(0, count).ToString();
         }
 
         public void SetWarehouseFill(int rawPercent, int shippingPercent)
         {
-            _rawWarehousePercent = Mathf.Clamp(rawPercent, 0, 100);
-            _shippingWarehousePercent = Mathf.Clamp(shippingPercent, 0, 100);
-            if (_warehouseLabel == null) return;
-            _warehouseLabel.text = $"HM {_rawWarehousePercent}% · SV {_shippingWarehousePercent}%";
+            if (_warehouseLabel != null)
+            {
+                _warehouseLabel.text = $"HM {Mathf.Clamp(rawPercent, 0, 100)}% · SV {Mathf.Clamp(shippingPercent, 0, 100)}%";
+            }
         }
     }
 }

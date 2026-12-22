@@ -9,9 +9,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
+  m_Script: {fileID: 11500000, guid: 0520f2c27726b2c4bba463970c9aaa69, type: 3}
   m_Name: Catalog_Default
-  m_EditorClassIdentifier: FactoryTycoon.Simulation:FactoryTycoon.Simulation:SimulationCatalogAsset
+  m_EditorClassIdentifier: FactoryTycoon.Simulation::FactoryTycoon.Simulation.SimulationCatalogAsset
   _balanceProfile: {fileID: 11400000, guid: f23871e1542148348a905405e52ea5c2, type: 2}
   _parts:
   - {fileID: 11400000, guid: ae69f767cdc69cc4f810cf5146de07bb, type: 2}

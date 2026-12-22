@@ -357,6 +357,53 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &727247604
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 727247605}
+  - component: {fileID: 727247606}
+  m_Layer: 0
+  m_Name: FactorySession
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &727247605
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 727247604}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1072597779}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &727247606
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 727247604}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 332b70bd51042d44e8b0e2a729175469, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FactoryTycoon.Grid::FactoryTycoon.Grid.FactorySessionController
+  _catalogAsset: {fileID: 11400000, guid: 2278cd78df9d2f5478c9257ad347db37, type: 2}
+  _timeController: {fileID: 1367538013}
+  _gridSystemView: {fileID: 734217123}
 --- !u!1 &734217122
 GameObject:
   m_ObjectHideFlags: 0
@@ -617,6 +664,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1367538011}
+  - {fileID: 727247605}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1367538010
@@ -787,6 +835,7 @@ MonoBehaviour:
   _panelRenderer: {fileID: 1686310925}
   _timeController: {fileID: 1367538013}
   _gridSystemView: {fileID: 734217123}
+  _session: {fileID: 727247606}
   _toastDurationSeconds: 3.5
 --- !u!1931382934 &1686310925
 PanelRenderer:

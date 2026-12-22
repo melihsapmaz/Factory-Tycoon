@@ -50,8 +50,99 @@
             <ui:Button name="BtnBuildToggle" text="İNŞAAT [B]" class="build-toggle-btn" />
         </ui:VisualElement>
 
-        <!-- MIDDLE OVERLAY: TOAST + BUILDING INSPECTOR -->
+        <!-- MIDDLE OVERLAY: LEFT MENU + OPS DRAWER + TOAST + BUILDING INSPECTOR -->
         <ui:VisualElement name="MiddleOverlay" class="middle-overlay" picking-mode="Ignore">
+            <ui:VisualElement class="left-column" picking-mode="Ignore">
+                <ui:VisualElement name="LeftNav" class="left-nav">
+                    <ui:Button name="BtnNavProduction" text="Üretim" class="nav-btn" />
+                    <ui:Button name="BtnNavSupply" text="Tedarik" class="nav-btn" />
+                    <ui:Button name="BtnNavContracts" text="Sözleşme" class="nav-btn" />
+                    <ui:Button name="BtnNavFinance" text="Finans" class="nav-btn" />
+                </ui:VisualElement>
+
+                <ui:VisualElement name="OpsDrawer" class="ops-drawer ops-drawer--hidden">
+                    <ui:VisualElement class="inspector-header" picking-mode="Ignore">
+                        <ui:Label name="OpsDrawerTitle" text="Üretim &amp; Makineler" class="inspector-title" picking-mode="Ignore" />
+                        <ui:Button name="BtnOpsClose" text="X" class="inspector-close-btn" />
+                    </ui:VisualElement>
+
+                    <!-- TAB 1: PRODUCTION & MACHINES -->
+                    <ui:VisualElement name="TabProduction" class="ops-section">
+                        <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
+                            <ui:Label text="ÜRETİM HATTI &amp; KADRO" class="ops-info-title" picking-mode="Ignore" />
+                            <ui:Label name="ProdSummaryLabel" text="Üretim Binası bekleniyor..." class="ops-info-text" picking-mode="Ignore" />
+                            <ui:Label name="ProdQueueLabel" text="Kuyrukta aktif emir yok." class="ops-info-muted" picking-mode="Ignore" />
+                        </ui:VisualElement>
+
+                        <ui:VisualElement class="ops-btn-row">
+                            <ui:Button name="BtnHireStarterCrew" text="8 Kişi Kadro" class="ops-action-btn ops-action-btn--success" />
+                            <ui:Button name="BtnHireOperator" text="+1 Operatör" class="ops-action-btn" />
+                        </ui:VisualElement>
+
+                        <ui:VisualElement class="ops-btn-row">
+                            <ui:Button name="BtnBuyEcoMachine" text="Ekonomik 18k" class="ops-action-btn" />
+                            <ui:Button name="BtnBuyStdMachine" text="Standart 30k" class="ops-action-btn ops-action-btn--primary" />
+                            <ui:Button name="BtnBuyAdvMachine" text="Gelişmiş 48k" class="ops-action-btn" />
+                        </ui:VisualElement>
+
+                        <ui:Button name="BtnStockOrder50" text="+50 Adet Stoğa Üretim Emri" class="ops-action-btn ops-action-btn--full" />
+                    </ui:VisualElement>
+
+                    <!-- TAB 2: SUPPLY & WAREHOUSES -->
+                    <ui:VisualElement name="TabSupply" class="ops-section ops-section--hidden">
+                        <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
+                            <ui:Label text="DEPO DURUMU (HACİM)" class="ops-info-title" picking-mode="Ignore" />
+                            <ui:Label name="SupplyRawLabel" text="Parça Deposu: 0 / 1.200 (%0)" class="ops-info-text" picking-mode="Ignore" />
+                            <ui:Label name="SupplyShipLabel" text="Sevkiyat Deposu: 0 / 600 (%0)" class="ops-info-muted" picking-mode="Ignore" />
+                        </ui:VisualElement>
+
+                        <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
+                            <ui:Label text="HIZLI PARÇA TEDARİKİ" class="ops-info-title" picking-mode="Ignore" />
+                            <ui:Label name="SupplyRecipeLabel" text="Reçete: 1x Elektronik + 2x Mekanik (48 $/adet)" class="ops-info-muted" picking-mode="Ignore" />
+                            <ui:VisualElement class="ops-btn-row">
+                                <ui:Button name="BtnBuyParts50" text="50 Ürünlük" class="ops-action-btn" />
+                                <ui:Button name="BtnBuyParts100" text="100 Ürünlük" class="ops-action-btn" />
+                                <ui:Button name="BtnBuyParts200" text="200 (1 Hft)" class="ops-action-btn ops-action-btn--primary" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <!-- TAB 3: CONTRACTS & NEGOTIATION -->
+                    <ui:VisualElement name="TabContracts" class="ops-section ops-section--hidden">
+                        <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
+                            <ui:Label text="GELEN MÜŞTERİ TALEBİ" class="ops-info-title" picking-mode="Ignore" />
+                            <ui:Label name="InquiryInfoLabel" text="Aktif teklif yok. Müşteri arayın." class="ops-info-text" picking-mode="Ignore" />
+                            <ui:Label name="InquiryCostHintLabel" text="" class="ops-info-muted" picking-mode="Ignore" />
+                            <ui:VisualElement name="InquiryOfferRow" class="ops-btn-row">
+                                <ui:Button name="BtnOffer15" text="+%15 Kâr" class="ops-action-btn ops-action-btn--success" />
+                                <ui:Button name="BtnOffer25" text="+%25 Kâr" class="ops-action-btn ops-action-btn--primary" />
+                                <ui:Button name="BtnOffer40" text="+%40 Kâr" class="ops-action-btn" />
+                            </ui:VisualElement>
+                            <ui:Button name="BtnSearchCustomer" text="Yeni Müşteri Ara" class="ops-action-btn ops-action-btn--full" />
+                        </ui:VisualElement>
+
+                        <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
+                            <ui:Label text="AKTİF SÖZLEŞME &amp; TESLİMAT" class="ops-info-title" picking-mode="Ignore" />
+                            <ui:Label name="ActiveContractLabel" text="İmzalanmış aktif sözleşme yok." class="ops-info-text" picking-mode="Ignore" />
+                            <ui:Button name="BtnDeliverContract" text="Teslim Et &amp; Tahsil Et" class="ops-action-btn ops-action-btn--success ops-action-btn--full" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <!-- TAB 4: PERIOD FINANCE -->
+                    <ui:VisualElement name="TabFinance" class="ops-section ops-section--hidden">
+                        <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
+                            <ui:Label text="AKTİF 28 GÜNLÜK DÖNEM" class="ops-info-title" picking-mode="Ignore" />
+                            <ui:Label name="FinanceCurrentLabel" text="Gelir: 0 $ · Parça: 0 $ · Elektrik: 0 $" class="ops-info-text" picking-mode="Ignore" />
+                            <ui:Label name="FinanceFixedLabel" text="Tahmini Sabit Gider: 3.600 $/dönem" class="ops-info-muted" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
+                            <ui:Label text="SON KAPANAN DÖNEM" class="ops-info-title" picking-mode="Ignore" />
+                            <ui:Label name="FinanceLastPeriodLabel" text="Henüz dönem kapanışı gerçekleşmedi." class="ops-info-muted" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
             <ui:Label name="ToastBanner" text="" class="toast-banner toast-banner--hidden" picking-mode="Ignore" />
 
             <ui:VisualElement name="InspectorCard" class="inspector-card inspector-card--hidden">
@@ -110,6 +201,35 @@
                 </ui:VisualElement>
 
                 <ui:Label text="Sol Tık: Yerleştir  ·  R: 90° Döndür  ·  M: Taşı  ·  X / Del: Kaldır  ·  Esc: Çıkış" class="build-hints" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- STARTUP SECTOR SELECTION MODAL -->
+        <ui:VisualElement name="StartupOverlay" class="startup-overlay">
+            <ui:VisualElement name="StartupModal" class="startup-modal">
+                <ui:Label text="KARO GAMES · FACTORY TYCOON" class="startup-kicker" picking-mode="Ignore" />
+                <ui:Label text="Şirketini Kur" class="startup-title" picking-mode="Ignore" />
+                <ui:Label text="150.000 $ başlangıç sermayesi, ücretsiz 4×4 sanayi arsası ve 1 İK personeli ile başlıyorsun. İlk üretim sektörünü seç:" class="startup-subtitle" picking-mode="Ignore" />
+
+                <ui:Label text="ŞİRKET ADI" class="startup-field-label" picking-mode="Ignore" />
+                <ui:TextField name="CompanyNameField" value="Karo Sanayi A.Ş." class="startup-name-field" />
+
+                <ui:Label text="BAŞLANGIÇ SEKTÖRÜ" class="startup-field-label" picking-mode="Ignore" />
+                <ui:VisualElement class="sector-row">
+                    <ui:Button name="BtnSectorAppliances" class="sector-card sector-card--selected">
+                        <ui:Label text="Beyaz Eşya" class="sector-card-title" picking-mode="Ignore" />
+                        <ui:Label text="Teknoloji ve yüksek kalite odaklı başlangıç hattı." class="sector-card-desc" picking-mode="Ignore" />
+                        <ui:Label text="Su Isıtıcısı · 40/gün · 100 $" class="sector-card-stat" picking-mode="Ignore" />
+                    </ui:Button>
+
+                    <ui:Button name="BtnSectorFurniture" class="sector-card">
+                        <ui:Label text="Mobilya &amp; Dekorasyon" class="sector-card-title" picking-mode="Ignore" />
+                        <ui:Label text="Yüksek birim kâr ve malzeme verimliliği odaklı hat." class="sector-card-desc" picking-mode="Ignore" />
+                        <ui:Label text="Masa · 20/gün · 200 $" class="sector-card-stat" picking-mode="Ignore" />
+                    </ui:Button>
+                </ui:VisualElement>
+
+                <ui:Button name="BtnStartFactory" text="FABRİKAYI KUR" class="startup-confirm-btn" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

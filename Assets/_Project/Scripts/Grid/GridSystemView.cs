@@ -64,9 +64,9 @@ namespace FactoryTycoon.Grid
         public event Action<PlacedBuilding, BuildingDefinition, ConstructionRecord> OnBuildingInspected;
         public event Action<string> OnPlacementFeedback;
 
-        public FactoryGrid Grid => _grid;
-        public BuildingConstructionTracker Construction => _construction;
-        public CompanyFinances Finances => _finances;
+        public FactoryGrid Grid => _grid ??= new FactoryGrid(_starterWidth, _starterDepth);
+        public BuildingConstructionTracker Construction => _construction ??= new BuildingConstructionTracker();
+        public CompanyFinances Finances => _finances ??= new CompanyFinances(CompanyFinances.DefaultStartingCash);
         public bool IsBuildMode => _isBuildMode;
         public bool IsRelocating => _movingBuilding != null;
         public bool IsFreeSetupPhase => _timeController == null || _timeController.Clock.TotalTicks == 0;
@@ -79,13 +79,48 @@ namespace FactoryTycoon.Grid
             _isPointerOverUi = check;
         }
 
+        public void BindExternalFinances(CompanyFinances externalFinances)
+        {
+            if (externalFinances != null)
+            {
+                _finances = externalFinances;
+            }
+        }
+
+        public bool HasCompletedBuilding(string definitionId)
+        {
+            var tracker = Construction;
+            foreach (var rec in tracker.Records.Values)
+            {
+                if (rec.DefinitionId == definitionId && rec.IsCompleted)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        public int CountCompletedBuildings(string definitionId)
+        {
+            var tracker = Construction;
+            int count = 0;
+            foreach (var rec in tracker.Records.Values)
+            {
+                if (rec.DefinitionId == definitionId && rec.IsCompleted)
+                {
+                    count++;
+                }
+            }
+            return count;
+        }
+
         private void Awake()
         {
             if (!_timeController) _timeController = FindAnyObjectByType<TimeController>();
 
-            _grid = new FactoryGrid(_starterWidth, _starterDepth);
-            _construction = new BuildingConstructionTracker();
-            _finances = new CompanyFinances(CompanyFinances.DefaultStartingCash);
+            _ = Grid;
+            _ = Construction;
+            _ = Finances;
 
             _grid.OnBuildingPlaced += HandleBuildingPlaced;
             _grid.OnBuildingRemoved += HandleBuildingRemoved;
