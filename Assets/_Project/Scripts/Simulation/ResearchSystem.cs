@@ -182,5 +182,36 @@ namespace FactoryTycoon.Simulation
             }
             return count;
         }
+
+        public void RestoreState(IEnumerable<string> unlockedProducts, Dictionary<string, int> productLevels)
+        {
+            _unlockedProducts.Clear();
+            _productLevels.Clear();
+            _activeProjects.Clear();
+
+            if (unlockedProducts != null)
+            {
+                foreach (var p in unlockedProducts)
+                {
+                    if (!string.IsNullOrEmpty(p))
+                    {
+                        _unlockedProducts.Add(p);
+                        _productLevels[p] = 1;
+                    }
+                }
+            }
+
+            if (productLevels != null)
+            {
+                foreach (var kvp in productLevels)
+                {
+                    if (!string.IsNullOrEmpty(kvp.Key))
+                    {
+                        _unlockedProducts.Add(kvp.Key);
+                        _productLevels[kvp.Key] = Math.Clamp(kvp.Value, 1, _balance.MaxProductLevel);
+                    }
+                }
+            }
+        }
     }
 }

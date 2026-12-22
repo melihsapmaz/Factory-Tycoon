@@ -220,5 +220,15 @@ namespace FactoryTycoon.Core
                 OnYearPassed?.Invoke(now);
             }
         }
+
+        public void RestoreCalendarState(int totalDaysElapsed, int hour, int minute)
+        {
+            _totalDaysElapsed = Math.Max(0, totalDaysElapsed);
+            _hour = Math.Clamp(hour, 0, HoursPerDay - 1);
+            _minute = Math.Clamp((minute / MinutesPerTick) * MinutesPerTick, 0, 50);
+            _accumulator = 0.0;
+            SetSpeed(GameSpeed.Paused);
+            OnSimulationTick?.Invoke(CurrentDate, CurrentDate.IsShiftActive);
+        }
     }
 }

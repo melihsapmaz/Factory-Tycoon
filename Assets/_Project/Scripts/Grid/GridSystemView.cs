@@ -114,6 +114,69 @@ namespace FactoryTycoon.Grid
             return count;
         }
 
+        public List<string> GetCompletedBuildingInstanceIds(string definitionId)
+        {
+            var ids = new List<string>();
+            var tracker = Construction;
+            foreach (var rec in tracker.Records.Values)
+            {
+                if (rec.DefinitionId == definitionId && rec.IsCompleted)
+                {
+                    ids.Add(rec.InstanceId);
+                }
+            }
+            return ids;
+        }
+
+        public int CalculateTotalBuildingResaleValue(double resaleFactor)
+        {
+            double sum = 0.0;
+            foreach (var placed in Grid.Buildings.Values)
+            {
+                var def = FindDefinition(placed.DefinitionId);
+                if (def != null)
+                {
+                    sum += def.Cost * resaleFactor;
+                }
+            }
+            return (int)Math.Round(sum);
+        }
+
+        public void RestoreBuildingsFromSave(List<SavedBuildingRecord> savedBuildings, int parcelExpansionCount)
+        {
+            ClearInspection();
+            var existingIds = new List<string>(Grid.Buildings.Keys);
+            for (int i = 0; i < existingIds.Count; i++)
+            {
+                Grid.TryRemove(existingIds[i], out _);
+            }
+
+            for (int p = 0; p < parcelExpansionCount; p++)
+            {
+                TryUnlockAdjacentParcel(new GridCoord(4 + p * 2, 0), 2, 4);
+            }
+
+            if (savedBuildings == null) return;
+            for (int i = 0; i < savedBuildings.Count; i++)
+            {
+                var b = savedBuildings[i];
+                var def = FindDefinition(b.DefinitionId);
+                if (def == null) continue;
+                var rot = (BuildingRotation)b.RotationDeg;
+                var origin = new GridCoord(b.OriginX, b.OriginZ);
+                if (Grid.TryPlace(def.Id, origin, def.Footprint, rot, out var placed) && b.IsCompleted)
+                {
+                    if (Construction.Records.TryGetValue(placed.InstanceId, out var rec))
+                    {
+                        for (int t = 0; t < rec.TotalTicksRequired + 2 && !rec.IsCompleted; t++)
+                        {
+                            Construction.AdvanceTick();
+                        }
+                    }
+                }
+            }
+        }
+
         private void Awake()
         {
             if (!_timeController) _timeController = FindAnyObjectByType<TimeController>();
@@ -399,6 +462,7 @@ namespace FactoryTycoon.Grid
             if (keyboard.digit4Key.wasPressedThisFrame) { SelectBuilding(3); return true; }
             if (keyboard.digit5Key.wasPressedThisFrame) { SelectBuilding(4); return true; }
             if (keyboard.digit6Key.wasPressedThisFrame) { SelectBuilding(5); return true; }
+            if (keyboard.digit7Key.wasPressedThisFrame) { SelectBuilding(6); return true; }
             return false;
         }
 

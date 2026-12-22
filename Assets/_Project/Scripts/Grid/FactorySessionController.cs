@@ -20,6 +20,7 @@ namespace FactoryTycoon.Grid
         [Header("Data Assets (Read-Only)")]
         [SerializeField] private SimulationCatalogAsset _catalogAsset;
         [SerializeField] private HrAndResearchBalanceProfile _hrBalanceProfile;
+        [SerializeField] private ScalingAndLifecycleBalanceProfile _scalingBalanceProfile;
 
         [Header("Scene References")]
         [SerializeField] private TimeController _timeController;
@@ -32,6 +33,7 @@ namespace FactoryTycoon.Grid
         public SimulationCatalog Catalog { get; private set; }
         public EconomyBalanceConfig Balance { get; private set; }
         public HrAndResearchBalanceConfig HrBalance { get; private set; }
+        public ScalingAndLifecycleBalanceConfig ScalingBalance { get; private set; }
         public CompanyFinances Finances { get; private set; }
         public WarehouseInventory RawWarehouse { get; private set; }
         public WarehouseInventory ShippingWarehouse { get; private set; }
@@ -40,12 +42,17 @@ namespace FactoryTycoon.Grid
         public PeriodFinanceLedger Ledger { get; private set; }
         public HrSystem Hr { get; private set; }
         public ResearchSystem Research { get; private set; }
+        public BankLoanSystem Loans { get; private set; }
+        public ProgressionAndPrestigeSystem Progression { get; private set; }
+        public ProductionBuildingUpgradeSystem BuildingUpgrades { get; private set; }
+        public MultiFactoryAndRetailSystem MultiFactory { get; private set; }
 
         public string CompanyName { get; private set; } = "Karo Sanayi A.Ş.";
         public SectorType ActiveSector { get; private set; } = SectorType.HomeAppliances;
         public bool IsSessionStarted { get; private set; }
 
-        public int Prestige { get; private set; }
+        public int Prestige => Progression != null ? Progression.Prestige : 0;
+        public int CompanyValue => CalculateCurrentCompanyValue();
         public int Happiness => Hr != null ? Hr.GetAverageHappiness() : 80;
         public int TotalStaffCount => Hr != null ? Hr.Employees.Count : 1;
         public int OperatorStaffCount => Hr != null ? Hr.CountByRole(StaffRole.ProductionOperator) : 0;
@@ -68,9 +75,13 @@ namespace FactoryTycoon.Grid
         public string ActiveStarterProductId =>
             ActiveSector == SectorType.Furniture ? SimulationCatalog.ProductTable : SimulationCatalog.ProductKettle;
 
-        public int MachineSlotCapacity => CountCompleted("production") * 2;
+        public int MachineSlotCapacity =>
+            _gridSystemView != null && BuildingUpgrades != null
+                ? BuildingUpgrades.GetTotalMachineSlotCapacity(_gridSystemView.GetCompletedBuildingInstanceIds("production"))
+                : CountCompleted("production") * 2;
         public int ActiveRndLabCount => CountCompleted("rnd_lab");
         public int ActiveProductLabCount => CountCompleted("product_lab");
+        public bool HasRetailStoreReady => HasCompleted("retail_store");
         public bool HasProductionReady => HasCompleted("production");
         public bool HasRawWarehouseReady => HasCompleted("raw_warehouse");
         public bool HasShippingWarehouseReady => HasCompleted("shipping_warehouse");
@@ -85,6 +96,7 @@ namespace FactoryTycoon.Grid
             Balance = _catalogAsset != null ? _catalogAsset.BuildBalanceConfig() : EconomyBalanceConfig.CreateDefault();
             Catalog = _catalogAsset != null ? _catalogAsset.BuildRuntimeCatalog() : SimulationCatalog.CreateDefaultStarterCatalog();
             HrBalance = _hrBalanceProfile != null ? _hrBalanceProfile.ToConfig() : HrAndResearchBalanceConfig.CreateDefault();
+            ScalingBalance = _scalingBalanceProfile != null ? _scalingBalanceProfile.ToConfig() : ScalingAndLifecycleBalanceConfig.CreateDefault();
 
             Finances = new CompanyFinances(Balance.StartingCash);
             RawWarehouse = new WarehouseInventory(Balance.RawWarehouseBaseCapacity);
@@ -94,10 +106,15 @@ namespace FactoryTycoon.Grid
             Ledger = new PeriodFinanceLedger(Balance);
             Hr = new HrSystem(HrBalance, randomSeed: 2026);
             Research = new ResearchSystem(HrBalance);
+            Loans = new BankLoanSystem(ScalingBalance);
+            Progression = new ProgressionAndPrestigeSystem(ScalingBalance);
+            BuildingUpgrades = new ProductionBuildingUpgradeSystem(ScalingBalance);
+            MultiFactory = new MultiFactoryAndRetailSystem(ScalingBalance);
 
             // Start with 1 HR staff per GDD v0.4
             Hr.CreateAndHireStarterHr();
             Hr.RefreshCandidatePool(SelectedScoutRole, GetEffectiveHrScoutingSkill(), count: 3);
+            RecalculatePrestigeAndMilestones();
 
             if (_gridSystemView != null)
             {
@@ -136,6 +153,9 @@ namespace FactoryTycoon.Grid
 
             Research.OnProductUnlocked += HandleProductUnlocked;
             Research.OnProductLevelUpgraded += HandleProductUpgraded;
+            BuildingUpgrades.OnUpgradeCompleted += HandleBuildingUpgradeCompleted;
+            Progression.OnMilestoneCompleted += HandleMilestoneCompleted;
+            MultiFactory.OnPermanentAutomationUnlocked += HandlePermanentAutomationUnlocked;
         }
 
         private void OnDisable()
@@ -166,6 +186,9 @@ namespace FactoryTycoon.Grid
             Hr.OnAnnualInflationApplied -= HandleAnnualInflation;
             Research.OnProductUnlocked -= HandleProductUnlocked;
             Research.OnProductLevelUpgraded -= HandleProductUpgraded;
+            BuildingUpgrades.OnUpgradeCompleted -= HandleBuildingUpgradeCompleted;
+            Progression.OnMilestoneCompleted -= HandleMilestoneCompleted;
+            MultiFactory.OnPermanentAutomationUnlocked -= HandlePermanentAutomationUnlocked;
         }
 
         public void StartNewSession(string companyName, SectorType sector)
@@ -333,6 +356,8 @@ namespace FactoryTycoon.Grid
             {
                 _parcelExpansionIndex++;
                 HasExpandedParcel = true;
+                Progression.MarkExtraParcelPurchased();
+                RecalculatePrestigeAndMilestones();
                 NotifyChanged();
                 OnNotification?.Invoke($"Bitişik 2×4 ek parsel satın alındı (-{parcelPrice:N0} $)! Artık AR-GE/ÜR-GE binası kurabilirsin.");
                 return true;
@@ -605,9 +630,12 @@ namespace FactoryTycoon.Grid
             bool delivered = Contracts.TryDeliverContract(target, orderId, ShippingWarehouse, Finances, Ledger, currentDay, out int net);
             if (delivered)
             {
-                Prestige = Mathf.Clamp(Prestige + 5, 0, 100);
+                bool onTime = currentDay <= target.DeadlineDay;
+                int avgQ = Math.Max(60, ShippingWarehouse.GetAverageQuality(target.ProductId));
+                Progression.RecordDelivery(onTime, target.TotalRevenue, avgQ);
+                RecalculatePrestigeAndMilestones();
                 NotifyChanged();
-                OnNotification?.Invoke($"Teslimat tamamlandı! Net tahsilat: +{net:N0} $ · Prestij +5");
+                OnNotification?.Invoke($"Teslimat tamamlandı! Net tahsilat: +{net:N0} $ · Prestij: {Prestige}");
             }
             else
             {
@@ -724,6 +752,7 @@ namespace FactoryTycoon.Grid
         {
             Production.AdvanceTick(isWorkTick);
             Research.AdvanceTick();
+            BuildingUpgrades.AdvanceTick();
         }
 
         private void HandleWorkHourPassed(CalendarDate date)
@@ -752,7 +781,28 @@ namespace FactoryTycoon.Grid
         {
             bool isWeeklyCheck = date.TotalDaysElapsed > 0 && date.TotalDaysElapsed % SimulationClock.DaysPerWeek == 0;
             Hr.AdvanceCalendarDay(Finances, isWeeklyCheck);
+
+            if (HasRetailStoreReady && Catalog.Products.TryGetValue(ActiveStarterProductId, out var starterProd))
+            {
+                int retailStaff = Hr.CountByRole(StaffRole.RetailSales);
+                var sale = MultiFactory.ProcessDailyRetailSales(
+                    hasCompletedRetailStore: true,
+                    productId: ActiveStarterProductId,
+                    productReferencePrice: starterProd.ReferenceSellPrice,
+                    shippingWarehouse: ShippingWarehouse,
+                    finances: Finances,
+                    retailStaffCount: retailStaff,
+                    priceIndex: Hr.AnnualPriceIndex);
+
+                if (sale.UnitsSold > 0)
+                {
+                    Ledger.RecordSale(sale.RevenueEarned, 0);
+                    Progression.RecordRetailSaleRevenue(sale.RevenueEarned);
+                }
+            }
+
             SyncHrEffectsToSystems();
+            RecalculatePrestigeAndMilestones();
             NotifyChanged();
         }
 
@@ -767,14 +817,22 @@ namespace FactoryTycoon.Grid
             double taxDiscount = Hr.GetAccountingTaxIncentiveDiscount(Balance.MaxTaxIncentiveDiscount);
 
             var result = Ledger.SettlePeriodEnd(Finances, payroll, otherFixed, taxDiscount);
+            int loanInstallment = Loans.ProcessPeriodInstallment(Finances);
+            Progression.AdvanceCompetitorsOnePeriod(Hr.AnnualPriceIndex);
+            MultiFactory.ResetPeriodAutomationCaps();
+            RecalculatePrestigeAndMilestones();
+
             LastPeriodResult = result;
             OnPeriodSettled?.Invoke(result);
-            OnNotification?.Invoke($"Dönem kapandı! Net Kâr: {result.NetProfit:N0} $ (Vergi: {result.TaxPaid:N0} $, Teşvik: -%{taxDiscount * 100:0})");
+            string loanNote = loanInstallment > 0 ? $" · Kredi: -{loanInstallment:N0} $" : string.Empty;
+            OnNotification?.Invoke($"Dönem kapandı! Net Kâr: {result.NetProfit:N0} $ (Vergi: {result.TaxPaid:N0} ${loanNote})");
+
+            SaveQuickGame("autosave", silent: true);
 
             if (Finances.IsNegative && _timeController != null)
             {
                 _timeController.Clock.RequestCriticalPause("cash_negative");
-                OnNotification?.Invoke("KRİTİK: Nakit eksiye düştü! Oyun duraklatıldı.");
+                OnNotification?.Invoke("KRİTİK: Nakit eksiye düştü! Kurtarma için Finans sekmesinden Küçük Kredi alabilirsin.");
             }
 
             NotifyChanged();
@@ -804,6 +862,8 @@ namespace FactoryTycoon.Grid
 
         private void HandleProductUnlocked(string productId)
         {
+            Progression.MarkNewProductDiscovered();
+            RecalculatePrestigeAndMilestones();
             OnNotification?.Invoke($"AR-GE tamamlandı! Yeni ürün açıldı: {GetProductDisplayNameTr(productId)}");
             NotifyChanged();
         }
@@ -835,7 +895,369 @@ namespace FactoryTycoon.Grid
             NotifyChanged();
         }
 
-        private void HandleUnitProduced(ProductionOrder order, int quality, bool isDefective) => NotifyChanged();
+        private void HandleUnitProduced(ProductionOrder order, int quality, bool isDefective)
+        {
+            if (!isDefective)
+            {
+                Progression.RecordUnitProduced(quality);
+            }
+            NotifyChanged();
+        }
+
+        // ==================== PHASE 4: LOANS, UPGRADES, MULTI-FACTORY & SAVE/LOAD ====================
+
+        public int CalculateCurrentCompanyValue()
+        {
+            if (Finances == null || Loans == null) return 150_000;
+            int buildingResale = _gridSystemView != null
+                ? _gridSystemView.CalculateTotalBuildingResaleValue(ScalingBalance.BuildingResaleFactor)
+                : 0;
+
+            double machineResale = 0.0;
+            if (Production != null)
+            {
+                for (int i = 0; i < Production.Machines.Count; i++)
+                {
+                    machineResale += Production.Machines[i].Spec.PurchaseCost * ScalingBalance.MachineResaleFactor;
+                }
+            }
+
+            int stockCost = (int)Math.Round(
+                (RawWarehouse != null ? RawWarehouse.GetTotalStockCostValue() : 0.0) +
+                (ShippingWarehouse != null ? ShippingWarehouse.GetTotalStockCostValue() : 0.0));
+
+            return Loans.CalculateCompanyValue(Finances.Cash, buildingResale, (int)Math.Round(machineResale), stockCost);
+        }
+
+        public void RecalculatePrestigeAndMilestones()
+        {
+            if (Progression == null || Finances == null || Hr == null) return;
+            MultiFactory?.CheckAndLatchPermanentAutomation(TotalStaffCount);
+
+            Progression.RecalculatePrestige(
+                cash: Finances.Cash,
+                remainingDebt: Loans != null ? Loans.RemainingLoanPrincipal : 0,
+                averageEmployeeHappiness: Hr.GetAverageHappiness(),
+                hasSecurity: Hr.CountByRole(StaffRole.Security) > 0,
+                hasRetailStore: HasRetailStoreReady,
+                completedLabCount: ActiveRndLabCount + ActiveProductLabCount);
+
+            Progression.EvaluateMilestones(TotalStaffCount, Finances);
+        }
+
+        public bool TryTakeBankLoan(LoanPackageTier tier)
+        {
+            int val = CompanyValue;
+            if (!Loans.TryTakeLoan(tier, val, Finances, out string reason))
+            {
+                OnNotification?.Invoke(reason);
+                return false;
+            }
+
+            RecalculatePrestigeAndMilestones();
+            NotifyChanged();
+            var loan = Loans.ActiveLoan;
+            OnNotification?.Invoke($"{loan.DisplayName} kullanıldı (+{loan.Principal:N0} $ · {loan.TermPeriods} dönem × {loan.GetNextInstallmentAmount():N0} $).");
+            return true;
+        }
+
+        public bool TryStartProductionBuildingUpgrade(string buildingInstanceId)
+        {
+            if (!BuildingUpgrades.TryStartUpgrade(buildingInstanceId, Finances, Hr.AnnualPriceIndex, out string reason))
+            {
+                OnNotification?.Invoke(reason);
+                return false;
+            }
+
+            int nextLvl = BuildingUpgrades.GetLevel(buildingInstanceId) + 1;
+            NotifyChanged();
+            OnNotification?.Invoke($"Üretim binası Seviye {nextLvl} yükseltmesi başladı (3 gün · makineler durmadan çalışır).");
+            return true;
+        }
+
+        public bool TryBuyIndependentFactory(int distanceKm = 40)
+        {
+            if (!MultiFactory.TryBuyIndependentFactory(
+                name: $"Fabrika #{MultiFactory.Factories.Count + 1} ({distanceKm} km)",
+                distanceFromCenterKm: distanceKm,
+                isUnlockedByProgression: Progression.IsSecondFactoryUnlocked,
+                finances: Finances,
+                priceIndex: Hr.AnnualPriceIndex,
+                out var created,
+                out string reason))
+            {
+                OnNotification?.Invoke(reason);
+                return false;
+            }
+
+            RecalculatePrestigeAndMilestones();
+            NotifyChanged();
+            OnNotification?.Invoke($"{created.Name} satın alındı (-{created.LandPurchasePrice:N0} $ · Nakliye x{MultiFactory.GetShippingCostMultiplier(created.FactoryId):0.00})!");
+            return true;
+        }
+
+        public bool TryTogglePrimaryFactoryAutomation()
+        {
+            var site = MultiFactory.FindFactory("factory_1");
+            if (site == null) return false;
+            bool next = !site.IsAutomated;
+            if (!MultiFactory.TrySetFactoryAutomation(site.FactoryId, next, site.AutomationSpendCap, out string reason))
+            {
+                OnNotification?.Invoke(reason);
+                return false;
+            }
+
+            NotifyChanged();
+            OnNotification?.Invoke($"{site.Name} otomasyonu {(next ? $"açıldı (Tavan: {site.AutomationSpendCap:N0} $/dönem)" : "kapatıldı")}.");
+            return true;
+        }
+
+        public bool SaveQuickGame(string slot = "quicksave", bool silent = false)
+        {
+            var snap = BuildSaveSnapshot();
+            string path = SaveGameSerializer.GetDefaultSavePath(slot);
+            bool ok = SaveGameSerializer.SaveToFile(snap, path);
+            if (!silent)
+            {
+                OnNotification?.Invoke(ok ? $"Oyun kaydedildi ({slot}.json)." : "Kayıt yazılamadı!");
+            }
+            return ok;
+        }
+
+        public bool LoadQuickGame(string slot = "quicksave")
+        {
+            string path = SaveGameSerializer.GetDefaultSavePath(slot);
+            if (!SaveGameSerializer.TryLoadFromFile(path, out var snap))
+            {
+                OnNotification?.Invoke($"Kayıt dosyası bulunamadı ({slot}.json).");
+                return false;
+            }
+
+            ApplySaveSnapshot(snap);
+            NotifyChanged();
+            OnNotification?.Invoke($"Kayıt yüklendi: {CompanyName} (Gün {snap.TotalDaysElapsed + 1} · {Finances.Cash:N0} $).");
+            return true;
+        }
+
+        public SaveGameSnapshot BuildSaveSnapshot()
+        {
+            var date = _timeController != null ? _timeController.Clock.CurrentDate : new CalendarDate(0, 7, 0);
+            var snap = new SaveGameSnapshot
+            {
+                CompanyName = CompanyName,
+                ActiveSector = (int)ActiveSector,
+                IsSessionStarted = IsSessionStarted,
+                TotalDaysElapsed = date.TotalDaysElapsed,
+                CurrentHour = date.Hour,
+                CurrentMinute = date.Minute,
+                Cash = Finances.Cash,
+                ParcelExpansionCount = _parcelExpansionIndex,
+                HasActiveLoan = Loans.HasActiveLoan,
+                ActiveLoanTier = Loans.HasActiveLoan ? (int)Loans.ActiveLoan.Tier : 0,
+                ActiveLoanPeriodsPaid = Loans.HasActiveLoan ? Loans.ActiveLoan.PeriodsPaid : 0,
+                ActiveLoanTotalPaid = Loans.HasActiveLoan ? Loans.ActiveLoan.TotalPaidSoFar : 0,
+                ActiveLoanRemainingPrincipal = Loans.RemainingLoanPrincipal,
+                ClosedLoanCount = Loans.ClosedLoanCount,
+                TotalInterestPaid = Loans.TotalInterestPaid,
+                TotalDeliveries = Progression.TotalDeliveries,
+                OnTimeDeliveries = Progression.OnTimeDeliveries,
+                TotalUnitsProduced = Progression.TotalUnitsProduced,
+                TotalQualitySum = Progression.TotalQualitySum,
+                TotalRevenueEarned = Progression.TotalRevenueEarned,
+                CustomerSatisfactionScore = Progression.CustomerSatisfactionScore,
+                HasExtraParcel = Progression.HasBoughtFirstExtraParcel,
+                HasDiscoveredNewProduct = Progression.HasDiscoveredFirstNewProduct,
+                IsStaffTrainingUnlocked = Progression.IsStaffTrainingUnlocked,
+                CompletedMilestones = new List<string>(Progression.CompletedMilestoneIds),
+                IsAutomationPermanentlyUnlocked = MultiFactory.IsAutomationPermanentlyUnlocked,
+                TotalRetailUnitsSold = MultiFactory.TotalRetailUnitsSold,
+                TotalRetailRevenue = MultiFactory.TotalRetailRevenue,
+                AnnualPriceIndex = Hr.AnnualPriceIndex,
+                UnlockedProducts = new List<string>(Research.UnlockedProducts),
+                RawStock = RawWarehouse.ExportUnreservedSnapshot(),
+                ShippingStock = ShippingWarehouse.ExportUnreservedSnapshot()
+            };
+
+            foreach (var prodId in Research.UnlockedProducts)
+            {
+                snap.ProductLevels.Add(new SavedProductLevel { ProductId = prodId, Level = Research.GetProductLevel(prodId) });
+            }
+
+            for (int i = 0; i < MultiFactory.Factories.Count; i++)
+            {
+                var f = MultiFactory.Factories[i];
+                snap.Factories.Add(new SavedFactorySite
+                {
+                    FactoryId = f.FactoryId,
+                    Name = f.Name,
+                    DistanceFromCenterKm = f.DistanceFromCenterKm,
+                    LandPurchasePrice = f.LandPurchasePrice,
+                    IsAutomated = f.IsAutomated,
+                    AutomationSpendCap = f.AutomationSpendCap
+                });
+            }
+
+            if (_gridSystemView != null)
+            {
+                foreach (var b in _gridSystemView.Grid.Buildings.Values)
+                {
+                    bool done = !_gridSystemView.Construction.Records.TryGetValue(b.InstanceId, out var rec) || rec.IsCompleted;
+                    snap.Buildings.Add(new SavedBuildingRecord
+                    {
+                        InstanceId = b.InstanceId,
+                        DefinitionId = b.DefinitionId,
+                        OriginX = b.Origin.X,
+                        OriginZ = b.Origin.Z,
+                        RotationDeg = (int)b.Rotation,
+                        IsCompleted = done,
+                        Level = BuildingUpgrades.GetLevel(b.InstanceId)
+                    });
+                }
+            }
+
+            for (int i = 0; i < Hr.Employees.Count; i++)
+            {
+                var e = Hr.Employees[i];
+                snap.Employees.Add(new SavedEmployeeRecord
+                {
+                    Id = e.Id,
+                    FullName = e.FullName,
+                    Role = (int)e.Role,
+                    FactoryId = e.FactoryId,
+                    AgeYears = e.AgeYears,
+                    ServiceDays = e.ServiceDays,
+                    ActiveWorkedHours = e.ActiveWorkedHours,
+                    PeriodSalary = e.PeriodSalary,
+                    Happiness = e.Happiness,
+                    Loyalty = e.Stats.Loyalty,
+                    Resilience = e.Stats.Resilience,
+                    Intelligence = e.Stats.Intelligence,
+                    PrimarySkill = e.Stats.PrimarySkill,
+                    SecondarySkill = e.Stats.SecondarySkill,
+                    TertiarySkill = e.Stats.TertiarySkill
+                });
+            }
+
+            foreach (BusinessServiceType svc in Enum.GetValues(typeof(BusinessServiceType)))
+            {
+                if (Hr.IsServiceActive(svc)) snap.ActiveServices.Add((int)svc);
+            }
+
+            return snap;
+        }
+
+        public void ApplySaveSnapshot(SaveGameSnapshot snap)
+        {
+            if (snap == null) return;
+            CompanyName = string.IsNullOrWhiteSpace(snap.CompanyName) ? "Karo Sanayi A.Ş." : snap.CompanyName;
+            ActiveSector = (SectorType)snap.ActiveSector;
+            IsSessionStarted = snap.IsSessionStarted;
+            _parcelExpansionIndex = Math.Max(0, snap.ParcelExpansionCount);
+            HasExpandedParcel = _parcelExpansionIndex > 0;
+
+            Finances.RestoreCash(snap.Cash);
+            _timeController?.Clock.RestoreCalendarState(snap.TotalDaysElapsed, snap.CurrentHour, snap.CurrentMinute);
+
+            ActiveBankLoan restoredLoan = null;
+            if (snap.HasActiveLoan)
+            {
+                var spec = ScalingBalance.GetLoanPackage((LoanPackageTier)snap.ActiveLoanTier);
+                restoredLoan = new ActiveBankLoan(spec, snap.ActiveLoanPeriodsPaid, snap.ActiveLoanTotalPaid, snap.ActiveLoanRemainingPrincipal);
+            }
+            Loans.RestoreState(restoredLoan, snap.ClosedLoanCount, snap.TotalInterestPaid);
+
+            Progression.RestoreState(
+                snap.TotalDeliveries,
+                snap.OnTimeDeliveries,
+                snap.TotalUnitsProduced,
+                snap.TotalQualitySum,
+                snap.TotalRevenueEarned,
+                snap.CustomerSatisfactionScore,
+                snap.HasExtraParcel,
+                snap.HasDiscoveredNewProduct,
+                snap.IsStaffTrainingUnlocked,
+                snap.CompletedMilestones);
+
+            var sites = new List<FactorySiteRecord>();
+            if (snap.Factories != null)
+            {
+                for (int i = 0; i < snap.Factories.Count; i++)
+                {
+                    var sf = snap.Factories[i];
+                    sites.Add(new FactorySiteRecord(sf.FactoryId, sf.Name, sf.DistanceFromCenterKm, sf.LandPurchasePrice, sf.AutomationSpendCap, sf.IsAutomated));
+                }
+            }
+            MultiFactory.RestoreState(sites, snap.IsAutomationPermanentlyUnlocked, snap.TotalRetailUnitsSold, snap.TotalRetailRevenue);
+
+            var emps = new List<Employee>();
+            if (snap.Employees != null)
+            {
+                for (int i = 0; i < snap.Employees.Count; i++)
+                {
+                    var se = snap.Employees[i];
+                    var stats = new EmployeeRadarStats(se.Loyalty, se.Resilience, se.Intelligence, se.PrimarySkill, se.SecondarySkill, se.TertiarySkill);
+                    var emp = new Employee(se.Id, se.FullName, (StaffRole)se.Role, se.AgeYears, se.PeriodSalary, stats, se.Happiness, se.FactoryId, se.ServiceDays);
+                    if (se.ActiveWorkedHours > 0) emp.RecordActiveWorkHours(se.ActiveWorkedHours);
+                    emps.Add(emp);
+                }
+            }
+            var svcs = new List<BusinessServiceType>();
+            if (snap.ActiveServices != null)
+            {
+                for (int i = 0; i < snap.ActiveServices.Count; i++) svcs.Add((BusinessServiceType)snap.ActiveServices[i]);
+            }
+            Hr.RestoreState(emps, svcs, snap.AnnualPriceIndex);
+
+            var levelMap = new Dictionary<string, int>();
+            if (snap.ProductLevels != null)
+            {
+                for (int i = 0; i < snap.ProductLevels.Count; i++) levelMap[snap.ProductLevels[i].ProductId] = snap.ProductLevels[i].Level;
+            }
+            Research.RestoreState(snap.UnlockedProducts, levelMap);
+
+            RawWarehouse.ClearAndRestoreSnapshot(snap.RawStock);
+            ShippingWarehouse.ClearAndRestoreSnapshot(snap.ShippingStock);
+
+            _gridSystemView?.RestoreBuildingsFromSave(snap.Buildings, _parcelExpansionIndex);
+            var bLevels = new Dictionary<string, int>();
+            if (_gridSystemView != null && snap.Buildings != null)
+            {
+                foreach (var placed in _gridSystemView.Grid.Buildings.Values)
+                {
+                    for (int i = 0; i < snap.Buildings.Count; i++)
+                    {
+                        var sb = snap.Buildings[i];
+                        if (sb.DefinitionId == placed.DefinitionId && sb.OriginX == placed.Origin.X && sb.OriginZ == placed.Origin.Z)
+                        {
+                            bLevels[placed.InstanceId] = sb.Level;
+                            break;
+                        }
+                    }
+                }
+            }
+            BuildingUpgrades.RestoreState(bLevels, null);
+
+            SyncHrEffectsToSystems();
+            RecalculatePrestigeAndMilestones();
+        }
+
+        private void HandleBuildingUpgradeCompleted(string buildingInstanceId, int newLevel)
+        {
+            OnNotification?.Invoke($"Üretim binası Seviye {newLevel} oldu ({ScalingBalance.GetSlotsForLevel(newLevel)} makine yeri)!");
+            NotifyChanged();
+        }
+
+        private void HandleMilestoneCompleted(MilestoneDefinition milestone)
+        {
+            OnNotification?.Invoke($"Kilometre Taşı: {milestone.Title}! (+{milestone.CashReward:N0} $ ödül)");
+            NotifyChanged();
+        }
+
+        private void HandlePermanentAutomationUnlocked()
+        {
+            OnNotification?.Invoke("201+ personele ulaşıldı! Tesis bazlı otomasyon kalıcı olarak açıldı!");
+            NotifyChanged();
+        }
 
         private void HandleOrderCompleted(ProductionOrder order)
         {

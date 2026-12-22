@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 64bc826b256cfd74ea35db34a114e36d, type: 3}
+  m_Name: ScalingBalance_Default
+  m_EditorClassIdentifier: FactoryTycoon.Simulation::FactoryTycoon.Simulation.ScalingAndLifecycleBalanceProfile
+  _profileId: default
+  _displayName: "Standart \xD6l\xE7ekleme (Docs v0.4)"
+  _smallLoanPrincipal: 10000
+  _smallLoanTermPeriods: 6
+  _smallLoanTotalRepayment: 11000
+  _mediumLoanPrincipal: 30000
+  _mediumLoanTermPeriods: 12
+  _mediumLoanTotalRepayment: 34500
+  _mediumLoanMinCompanyValue: 75000
+  _largeLoanPrincipal: 100000
+  _largeLoanTermPeriods: 24
+  _largeLoanTotalRepayment: 120000
+  _largeLoanMinCompanyValue: 250000
+  _largeLoanMinClosedLoans: 1
+  _maxProductionBuildingLevel: 5
+  _upgradeDurationDays: 3
+  _levelMachineSlots: 020000000400000006000000080000000a000000i
+  _levelUpgradeCosts: 7094000030750000c8af0000e8fd0000905f0100i
+  _weightOnTimeDelivery: 0.3
+  _weightQuality: 0.25
+  _weightCustomerSatisfaction: 0.2
+  _weightFinancialStability: 0.1
+  _weightEmployeeHappiness: 0.1
+  _weightInfrastructure: 0.05
+  _unlockParcelOnTimeDeliveries: 3
+  _unlockSecondFactoryMinPrestige: 35
+  _unlockSecondFactoryMinDeliveries: 10
+  _secondFactoryBaseLandCost: 45000
+  _automationPermanentStaffThreshold: 201
+  _distanceShippingCostFactorPer10Km: 0.08
+  _distanceLandDiscountPer10Km: 0.05
+  _maxDistanceLandDiscount: 0.35
+  _retailStoreBuildCost: 17000
+  _retailStoreDailyBaseDemandUnits: 12
+  _retailStorePriceMarkup: 1.12
+  _defaultFactoryAutomationSpendCap: 25000
+  _buildingResaleFactor: 0.65
+  _machineResaleFactor: 0.6

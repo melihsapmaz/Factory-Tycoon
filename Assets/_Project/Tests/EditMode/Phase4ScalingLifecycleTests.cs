@@ -1,0 +1,227 @@
+using System.Collections.Generic;
+using FactoryTycoon.Core;
+using FactoryTycoon.Simulation;
+using NUnit.Framework;
+
+namespace FactoryTycoon.Tests.EditMode
+{
+    public class Phase4ScalingLifecycleTests
+    {
+        [Test]
+        public void BankLoans_EnforceUnlockGates_SingleActive_ExactRepayment_AndValuationInvariance()
+        {
+            var cfg = ScalingAndLifecycleBalanceConfig.CreateDefault();
+            var loans = new BankLoanSystem(cfg);
+            var finances = new CompanyFinances(50_000);
+
+            // Medium requires 75k value, Large requires 250k + 1 closed loan
+            Assert.IsFalse(loans.CanTakeLoan(LoanPackageTier.Medium, currentCompanyValue: 60_000, out _));
+            Assert.IsFalse(loans.CanTakeLoan(LoanPackageTier.Large, currentCompanyValue: 300_000, out _));
+
+            // Valuation before Small Loan: Cash 50k + Assets 40k = 90k
+            int valBefore = loans.CalculateCompanyValue(finances.Cash, 40_000, 0, 0);
+            Assert.AreEqual(90_000, valBefore);
+
+            // Small loan always open (rescue loan)
+            Assert.IsTrue(loans.TryTakeLoan(LoanPackageTier.Small, valBefore, finances, out _));
+            Assert.AreEqual(60_000, finances.Cash);
+            Assert.IsTrue(loans.HasActiveLoan);
+
+            // Taking a loan must NOT inflate company valuation (+10k cash, -10k principal = 0)
+            int valRightAfter = loans.CalculateCompanyValue(finances.Cash, 40_000, 0, 0);
+            Assert.AreEqual(valBefore, valRightAfter);
+
+            // Single active loan rule
+            Assert.IsFalse(loans.TryTakeLoan(LoanPackageTier.Medium, 120_000, finances, out _));
+
+            // Pay all 6 periods -> exact 11,000 total repayment
+            int totalPaid = 0;
+            for (int p = 0; p < 6; p++)
+            {
+                totalPaid += loans.ProcessPeriodInstallment(finances);
+            }
+            Assert.AreEqual(11_000, totalPaid);
+            Assert.IsFalse(loans.HasActiveLoan);
+            Assert.AreEqual(1, loans.ClosedLoanCount);
+
+            // Now Large loan unlocks when valuation >= 250k
+            Assert.IsTrue(loans.CanTakeLoan(LoanPackageTier.Large, currentCompanyValue: 260_000, out _));
+
+            // Negative cash must NOT be double-deducted
+            int negativeCashVal = loans.CalculateCompanyValue(cash: -10_000, buildingResaleValue: 50_000, machineResaleValue: 0, inventoryCostValue: 0);
+            Assert.AreEqual(40_000, negativeCashVal);
+        }
+
+        [Test]
+        public void ProductionBuildingUpgrade_Takes3CalendarDays_ScalesSlotsTo10_WithoutStoppingMachines()
+        {
+            var cfg = ScalingAndLifecycleBalanceConfig.CreateDefault();
+            var upgrades = new ProductionBuildingUpgradeSystem(cfg);
+            var finances = new CompanyFinances(300_000);
+            var clock = new SimulationClock(GameSpeed.Normal1x);
+            clock.OnSimulationTick += (_, __) => upgrades.AdvanceTick();
+
+            Assert.AreEqual(1, upgrades.GetLevel("prod_1"));
+            Assert.AreEqual(2, upgrades.GetMachineSlotCapacity("prod_1"));
+
+            int[] expectedSlots = { 2, 4, 6, 8, 10 };
+            for (int target = 2; target <= 5; target++)
+            {
+                Assert.IsTrue(upgrades.TryStartUpgrade("prod_1", finances, 1.0, out _));
+                Assert.IsTrue(upgrades.IsUpgrading("prod_1"));
+
+                // Advance 2.5 days (50 real seconds at 1x) -> not yet complete
+                clock.AdvanceRealSeconds(50.0);
+                Assert.AreEqual(target - 1, upgrades.GetLevel("prod_1"));
+
+                // Advance remaining 0.5 day (10 real seconds) -> completes at exact 3 calendar days
+                clock.AdvanceRealSeconds(10.0);
+                Assert.IsFalse(upgrades.IsUpgrading("prod_1"));
+                Assert.AreEqual(target, upgrades.GetLevel("prod_1"));
+                Assert.AreEqual(expectedSlots[target - 1], upgrades.GetMachineSlotCapacity("prod_1"));
+            }
+
+            // Cannot upgrade past Lv 5
+            Assert.IsFalse(upgrades.TryStartUpgrade("prod_1", finances, 1.0, out _));
+        }
+
+        [Test]
+        public void PrestigeWeights_InvestmentUnlockRoadmap_AndCompetitorLeaderboard_MatchSpec()
+        {
+            var cfg = ScalingAndLifecycleBalanceConfig.CreateDefault();
+            var prog = new ProgressionAndPrestigeSystem(cfg);
+            var finances = new CompanyFinances(100_000);
+
+            Assert.IsFalse(prog.IsFastStockSaleUnlocked);
+            Assert.IsFalse(prog.IsAdjacentParcelUnlocked);
+            Assert.IsFalse(prog.IsRndBuildingUnlocked);
+            Assert.IsFalse(prog.IsProductLabUnlocked);
+            Assert.IsFalse(prog.IsSecondFactoryUnlocked);
+
+            // Simulate 10 high-quality on-time deliveries + 500 units
+            for (int u = 0; u < 500; u++) prog.RecordUnitProduced(88);
+            for (int d = 0; d < 10; d++) prog.RecordDelivery(onTime: true, revenueEarned: 15_000, deliveredQuality: 88);
+
+            Assert.IsTrue(prog.IsFastStockSaleUnlocked);
+            Assert.IsTrue(prog.IsAdjacentParcelUnlocked);
+
+            prog.MarkExtraParcelPurchased();
+            Assert.IsTrue(prog.IsRndBuildingUnlocked);
+
+            prog.MarkNewProductDiscovered();
+            Assert.IsTrue(prog.IsProductLabUnlocked);
+
+            // Exact weighted prestige: OnTime=100 (30%), Quality=88 (25%), Customer=100 (20%), Finance=95 (10%), Emp=85 (10%), Infra=100 (5%)
+            // 30 + 22 + 20 + 9.5 + 8.5 + 5 = 95
+            var breakdown = prog.RecalculatePrestige(
+                cash: 120_000,
+                remainingDebt: 0,
+                averageEmployeeHappiness: 85,
+                hasSecurity: true,
+                hasRetailStore: true,
+                completedLabCount: 2);
+
+            Assert.AreEqual(95, breakdown.TotalPrestige);
+            Assert.IsTrue(prog.IsSecondFactoryUnlocked);
+
+            var awarded = prog.EvaluateMilestones(currentStaffCount: 16, finances);
+            Assert.GreaterOrEqual(awarded.Count, 5);
+            Assert.IsTrue(prog.IsStaffTrainingUnlocked);
+            Assert.Greater(finances.Cash, 100_000);
+
+            // Player with 1,000,000 company value ranks #1 on competitor leaderboard
+            Assert.AreEqual(1, prog.GetPlayerRank("Karo Sanayi", 1_000_000));
+            Assert.AreEqual(5, prog.GetPlayerRank("Karo Sanayi", 100_000));
+        }
+
+        [Test]
+        public void MultiFactoryDistance_201StaffPermanentAutomation_SpendCap_AndRetailStore()
+        {
+            var cfg = ScalingAndLifecycleBalanceConfig.CreateDefault();
+            var mf = new MultiFactoryAndRetailSystem(cfg);
+            var finances = new CompanyFinances(200_000);
+
+            // Farther factory has cheaper land but higher shipping multiplier
+            int nearLand = mf.CalculateIndependentFactoryLandCost(10);
+            int farLand = mf.CalculateIndependentFactoryLandCost(50);
+            Assert.Less(farLand, nearLand);
+
+            Assert.IsTrue(mf.TryBuyIndependentFactory("Kocaeli Tesis", 40, isUnlockedByProgression: true, finances, 1.0, out var site2, out _));
+            Assert.Greater(mf.GetShippingCostMultiplier(site2.FactoryId), mf.GetShippingCostMultiplier("factory_1"));
+
+            // Automation locked below 201 staff
+            Assert.IsFalse(mf.CheckAndLatchPermanentAutomation(200));
+            Assert.IsFalse(mf.TrySetFactoryAutomation(site2.FactoryId, true, 20_000, out _));
+
+            // Reaching 201 latches permanently even if staff later drops
+            Assert.IsTrue(mf.CheckAndLatchPermanentAutomation(201));
+            Assert.IsTrue(mf.IsAutomationPermanentlyUnlocked);
+            Assert.IsTrue(mf.TrySetFactoryAutomation(site2.FactoryId, true, 15_000, out _));
+
+            // Spend cap protects company treasury
+            Assert.IsTrue(site2.TryAuthorizeAutomatedSpend(10_000));
+            Assert.IsFalse(site2.TryAuthorizeAutomatedSpend(6_000)); // exceeds 15k cap
+            mf.ResetPeriodAutomationCaps();
+            Assert.IsTrue(site2.TryAuthorizeAutomatedSpend(6_000));
+
+            // Retail Store sells unreserved shipping stock directly with markup
+            var shipping = new WarehouseInventory(600);
+            shipping.TryAdd(SimulationCatalog.ProductKettle, 20, 1, 82, 48.0);
+            int cashBefore = finances.Cash;
+            var sale = mf.ProcessDailyRetailSales(true, SimulationCatalog.ProductKettle, 100, shipping, finances, retailStaffCount: 1);
+            Assert.AreEqual(16, sale.UnitsSold); // 12 base + 1*4 staff
+            Assert.AreEqual(16 * 112, sale.RevenueEarned);
+            Assert.AreEqual(cashBefore + sale.RevenueEarned, finances.Cash);
+            Assert.AreEqual(4, shipping.GetUnreservedQuantity(SimulationCatalog.ProductKettle));
+        }
+
+        [Test]
+        public void SaveGameSerializer_RoundTripsVersionedSnapshotAccurately()
+        {
+            var snap = new SaveGameSnapshot
+            {
+                CompanyName = "Karo Sanayi A.Ş.",
+                ActiveSector = (int)SectorType.HomeAppliances,
+                IsSessionStarted = true,
+                TotalDaysElapsed = 84,
+                CurrentHour = 14,
+                CurrentMinute = 30,
+                Cash = 92_450,
+                HasActiveLoan = true,
+                ActiveLoanTier = (int)LoanPackageTier.Medium,
+                ActiveLoanPeriodsPaid = 3,
+                ActiveLoanTotalPaid = 8_625,
+                ActiveLoanRemainingPrincipal = 22_500,
+                ClosedLoanCount = 1,
+                TotalDeliveries = 6,
+                OnTimeDeliveries = 5,
+                IsAutomationPermanentlyUnlocked = true,
+                CompletedMilestones = new List<string> { "ms_first_ship", "ms_prod_500" },
+                Buildings = new List<SavedBuildingRecord>
+                {
+                    new SavedBuildingRecord { InstanceId = "b_1", DefinitionId = "production", OriginX = 0, OriginZ = 0, RotationDeg = 0, IsCompleted = true, Level = 3 }
+                },
+                Employees = new List<SavedEmployeeRecord>
+                {
+                    new SavedEmployeeRecord { Id = "emp_1", FullName = "Selin Aydın", Role = (int)StaffRole.Hr, AgeYears = 31, ServiceDays = 400, PeriodSalary = 1_900, Happiness = 86, Loyalty = 75, Resilience = 78, Intelligence = 74, PrimarySkill = 70, SecondarySkill = 66, TertiarySkill = 72 }
+                }
+            };
+
+            string json = SaveGameSerializer.ToJson(snap, prettyPrint: false);
+            var restored = SaveGameSerializer.FromJson(json);
+
+            Assert.IsNotNull(restored);
+            Assert.AreEqual(SaveGameSerializer.CurrentSchemaVersion, restored.SchemaVersion);
+            Assert.AreEqual("Karo Sanayi A.Ş.", restored.CompanyName);
+            Assert.AreEqual(84, restored.TotalDaysElapsed);
+            Assert.AreEqual(92_450, restored.Cash);
+            Assert.IsTrue(restored.HasActiveLoan);
+            Assert.AreEqual(22_500, restored.ActiveLoanRemainingPrincipal);
+            Assert.AreEqual(1, restored.Buildings.Count);
+            Assert.AreEqual(3, restored.Buildings[0].Level);
+            Assert.AreEqual(1, restored.Employees.Count);
+            Assert.AreEqual("Selin Aydın", restored.Employees[0].FullName);
+            Assert.IsTrue(restored.IsAutomationPermanentlyUnlocked);
+        }
+    }
+}

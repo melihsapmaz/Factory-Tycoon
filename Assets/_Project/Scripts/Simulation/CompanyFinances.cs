@@ -70,5 +70,12 @@ namespace FactoryTycoon.Simulation
             _cash += amount;
             OnCashChanged?.Invoke(_cash, amount, reason ?? "Income");
         }
+
+        public void RestoreCash(int savedCash)
+        {
+            int delta = savedCash - _cash;
+            _cash = savedCash;
+            OnCashChanged?.Invoke(_cash, delta, "SaveRestore");
+        }
     }
 }

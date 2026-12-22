@@ -689,5 +689,19 @@ namespace FactoryTycoon.Simulation
                 _ => 1_200
             };
         }
+
+        public void RestoreState(List<Employee> employees, IEnumerable<BusinessServiceType> activeServices, double annualPriceIndex)
+        {
+            _employees.Clear();
+            if (employees != null) _employees.AddRange(employees);
+            _activeServices.Clear();
+            if (activeServices != null)
+            {
+                foreach (var svc in activeServices) _activeServices.Add(svc);
+            }
+            _annualPriceIndex = Math.Max(0.5, annualPriceIndex);
+            IsEmergencyHrOfferActive = false;
+            EnsureHrSafetyNet();
+        }
     }
 }

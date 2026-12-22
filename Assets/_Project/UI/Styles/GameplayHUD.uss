@@ -279,9 +279,9 @@
     flex-direction: column;
     align-items: flex-start;
     justify-content: space-between;
-    width: 162px;
+    width: 146px;
     min-height: 88px;
-    margin: 0 4px;
+    margin: 0 3px;
     padding: 9px 10px;
     background-color: var(--bg-surface);
     border-width: 1px;
@@ -1070,6 +1070,63 @@
 .ops-action-btn--danger:hover {
     background-color: var(--alert-red);
 }
+
+/* ==================== PHASE 4: LEADERBOARD & COMPANY TAB ==================== */
+
+.leaderboard-list {
+    flex-direction: column;
+    margin-top: 4px;
+}
+
+.lb-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    background-color: rgba(12, 16, 20, 0.5);
+    border-width: 1px;
+    border-left-width: 3px;
+    border-color: var(--border-subtle);
+    border-left-color: var(--steel-blue);
+    border-radius: 4px;
+    padding: 4px 8px;
+    margin-bottom: 3px;
+}
+
+.lb-row--player {
+    background-color: rgba(232, 117, 34, 0.22);
+    border-color: var(--safety-yellow);
+    border-left-color: var(--industrial-orange);
+}
+
+.lb-rank {
+    width: 24px;
+    font-size: 11px;
+    -unity-font-style: bold;
+    color: var(--safety-yellow);
+    margin: 0;
+    padding: 0;
+}
+
+.lb-name {
+    flex-grow: 1;
+    font-size: 12px;
+    -unity-font-style: bold;
+    color: var(--text-primary);
+    margin: 0 6px 0 0;
+    padding: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.lb-val {
+    font-size: 11px;
+    -unity-font-style: bold;
+    color: #9EE888;
+    margin: 0;
+    padding: 0;
+    flex-shrink: 0;
+}
+
 
 
 

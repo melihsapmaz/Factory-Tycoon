@@ -59,6 +59,7 @@
                     <ui:Button name="BtnNavContracts" text="Sözleşme" class="nav-btn" />
                     <ui:Button name="BtnNavHr" text="İK" class="nav-btn" />
                     <ui:Button name="BtnNavResearch" text="AR-GE" class="nav-btn" />
+                    <ui:Button name="BtnNavCompany" text="Şirket" class="nav-btn" />
                     <ui:Button name="BtnNavFinance" text="Finans" class="nav-btn" />
                 </ui:VisualElement>
 
@@ -285,7 +286,31 @@
                         </ui:VisualElement>
                     </ui:VisualElement>
 
-                    <!-- TAB 6: PERIOD FINANCE -->
+                    <!-- TAB 6: COMPANY PRESTIGE, COMPETITORS, UNLOCKS & MULTI-FACTORY -->
+                    <ui:VisualElement name="TabCompany" class="ops-section ops-section--hidden">
+                        <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
+                            <ui:Label text="PRESTİJ &amp; ŞİRKET DEĞERİ" class="ops-info-title" picking-mode="Ignore" />
+                            <ui:Label name="CompanyValuationLabel" text="Şirket Değeri: 150.000 $ · Sıralama: #5 / 5" class="ops-info-text" picking-mode="Ignore" />
+                            <ui:Label name="PrestigeBreakdownLabel" text="Teslimat 50 · Kalite 55 · Müşteri 65 · Finans 95 · İK 80 · Altyapı 25" class="ops-info-muted" picking-mode="Ignore" />
+                        </ui:VisualElement>
+
+                        <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
+                            <ui:Label text="RAKİP SIRALAMASI (LİDERLİK TABLOSU)" class="ops-info-title" picking-mode="Ignore" />
+                            <ui:VisualElement name="LeaderboardList" class="leaderboard-list" picking-mode="Ignore" />
+                        </ui:VisualElement>
+
+                        <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
+                            <ui:Label text="KİLİT AÇMA YOLU &amp; ÇOKLU FABRİKA" class="ops-info-title" picking-mode="Ignore" />
+                            <ui:Label name="UnlockRoadmapLabel" text="Başarım: 0/7 · Tesis: 1 · Mağaza Satışı: 0 adet" class="ops-info-text" picking-mode="Ignore" />
+                            <ui:Label name="UnlockStatusLabel" text="Ek Parsel: 3 teslimat · 2. Fabrika: Prestij 35 + 10 teslimat" class="ops-info-muted" picking-mode="Ignore" />
+                            <ui:VisualElement class="ops-btn-row">
+                                <ui:Button name="BtnBuyFactory2" text="2. Fabrika Al" class="ops-action-btn ops-action-btn--primary" />
+                                <ui:Button name="BtnToggleAutomation" text="Otomasyon (201+)" class="ops-action-btn" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <!-- TAB 7: PERIOD FINANCE, BANK LOANS & SAVE/LOAD -->
                     <ui:VisualElement name="TabFinance" class="ops-section ops-section--hidden">
                         <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
                             <ui:Label text="AKTİF 28 GÜNLÜK DÖNEM" class="ops-info-title" picking-mode="Ignore" />
@@ -295,6 +320,22 @@
                         <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
                             <ui:Label text="SON KAPANAN DÖNEM" class="ops-info-title" picking-mode="Ignore" />
                             <ui:Label name="FinanceLastPeriodLabel" text="Henüz dönem kapanışı gerçekleşmedi." class="ops-info-muted" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="ops-info-box">
+                            <ui:Label text="BANKA KREDİSİ (TEK AKTİF KREDİ)" class="ops-info-title" picking-mode="Ignore" />
+                            <ui:Label name="LoanStatusLabel" text="Aktif kredi yok · Şirket Değeri: 150.000 $" class="ops-info-text" picking-mode="Ignore" />
+                            <ui:VisualElement class="ops-btn-row">
+                                <ui:Button name="BtnLoanSmall" text="Küçük 10k" class="ops-action-btn" />
+                                <ui:Button name="BtnLoanMedium" text="Orta 30k" class="ops-action-btn ops-action-btn--primary" />
+                                <ui:Button name="BtnLoanLarge" text="Büyük 100k" class="ops-action-btn ops-action-btn--success" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="ops-info-box">
+                            <ui:Label text="KAYIT SİSTEMİ (SAVE / LOAD)" class="ops-info-title" picking-mode="Ignore" />
+                            <ui:VisualElement class="ops-btn-row">
+                                <ui:Button name="BtnQuickSave" text="Hızlı Kaydet" class="ops-action-btn ops-action-btn--success" />
+                                <ui:Button name="BtnQuickLoad" text="Son Kaydı Yükle" class="ops-action-btn" />
+                            </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>
@@ -312,6 +353,7 @@
                     <ui:VisualElement name="InspectorProgressFill" class="progress-fill" picking-mode="Ignore" />
                 </ui:VisualElement>
                 <ui:Label name="InspectorStage" text="%0 · Şantiye Bariyerleri · 3,0 gün" class="inspector-stage" picking-mode="Ignore" />
+                <ui:Button name="BtnInspectorUpgrade" text="Seviye Yükselt (Sv.2 · 30.000 $)" class="ops-action-btn ops-action-btn--primary ops-action-btn--full inspector-move-btn--hidden" />
                 <ui:Button name="BtnInspectorMove" text="Ücretsiz Taşı [M]" class="inspector-move-btn" />
             </ui:VisualElement>
         </ui:VisualElement>
@@ -372,6 +414,15 @@
                         </ui:VisualElement>
                         <ui:Label name="BuildTitle5" text="ÜR-GE Binası" class="build-card-title" picking-mode="Ignore" />
                         <ui:Label name="BuildCost5" text="16.000 $" class="build-card-meta" picking-mode="Ignore" />
+                    </ui:Button>
+
+                    <ui:Button name="BtnBuild6" class="build-card">
+                        <ui:VisualElement class="build-card-header" picking-mode="Ignore">
+                            <ui:Label text="7" class="build-card-hotkey" picking-mode="Ignore" />
+                            <ui:Label name="BuildSize6" text="2x2 · 2 gün" class="build-card-size" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:Label name="BuildTitle6" text="Fabrika Mağazası" class="build-card-title" picking-mode="Ignore" />
+                        <ui:Label name="BuildCost6" text="17.000 $" class="build-card-meta" picking-mode="Ignore" />
                     </ui:Button>
                 </ui:VisualElement>
 

@@ -237,5 +237,45 @@ namespace FactoryTycoon.Simulation
             OnInventoryChanged?.Invoke();
             return true;
         }
+
+        public List<SavedInventoryItem> ExportUnreservedSnapshot()
+        {
+            var list = new List<SavedInventoryItem>();
+            foreach (var kvp in _items)
+            {
+                int avail = GetUnreservedQuantity(kvp.Key);
+                if (avail <= 0) continue;
+                list.Add(new SavedInventoryItem
+                {
+                    ItemId = kvp.Key,
+                    Quantity = avail,
+                    UnitVolume = kvp.Value.VolumePerUnit,
+                    UnitCost = (int)Math.Round(kvp.Value.AverageUnitCost)
+                });
+            }
+            return list;
+        }
+
+        public void ClearAndRestoreSnapshot(List<SavedInventoryItem> items)
+        {
+            _items.Clear();
+            _reservedTotalsByItem.Clear();
+            _reservationsByOrder.Clear();
+            _usedVolume = 0;
+
+            if (items != null)
+            {
+                for (int i = 0; i < items.Count; i++)
+                {
+                    var it = items[i];
+                    if (it != null && it.Quantity > 0)
+                    {
+                        TryAdd(it.ItemId, it.Quantity, Math.Max(1, it.UnitVolume), 75, it.UnitCost);
+                    }
+                }
+            }
+
+            OnInventoryChanged?.Invoke();
+        }
     }
 }
