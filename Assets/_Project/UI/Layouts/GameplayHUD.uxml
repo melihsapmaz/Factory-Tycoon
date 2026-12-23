@@ -367,6 +367,7 @@
                         <ui:VisualElement name="InspectorProgressFill" class="progress-fill" picking-mode="Ignore" />
                     </ui:VisualElement>
                     <ui:Label name="InspectorStage" text="%0 · Şantiye Bariyerleri · 3,0 gün" class="inspector-stage" picking-mode="Ignore" />
+                    <ui:Button name="BtnInspectorRoof" text="Çatıyı Aç (İç Mekan)" class="ops-action-btn ops-action-btn--full inspector-move-btn--hidden" />
                     <ui:Button name="BtnInspectorUpgrade" text="Seviye Yükselt (Sv.2 · 30.000 $)" class="ops-action-btn ops-action-btn--primary ops-action-btn--full inspector-move-btn--hidden" />
                     <ui:Button name="BtnInspectorMove" text="Ücretsiz Taşı [M]" class="inspector-move-btn" />
                 </ui:VisualElement>

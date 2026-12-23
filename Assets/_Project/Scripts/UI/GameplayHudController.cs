@@ -61,6 +61,7 @@ namespace FactoryTycoon.UI
         private VisualElement _inspectorProgressFill;
         private Label _inspectorStage;
         private Button _inspectorCloseBtn;
+        private Button _inspectorRoofBtn;
         private Button _inspectorUpgradeBtn;
         private Button _inspectorMoveBtn;
 
@@ -338,12 +339,27 @@ namespace FactoryTycoon.UI
             _inspectorProgressFill = Root.Q<VisualElement>("InspectorProgressFill");
             _inspectorStage = Root.Q<Label>("InspectorStage");
             _inspectorCloseBtn = Root.Q<Button>("BtnInspectorClose");
+            _inspectorRoofBtn = Root.Q<Button>("BtnInspectorRoof");
             _inspectorUpgradeBtn = Root.Q<Button>("BtnInspectorUpgrade");
             _inspectorMoveBtn = Root.Q<Button>("BtnInspectorMove");
 
             if (_inspectorCloseBtn != null)
             {
                 _inspectorCloseBtn.clicked += () => { OnUiClickSfx?.Invoke(); _gridSystemView?.ClearInspection(); };
+            }
+
+            if (_inspectorRoofBtn != null)
+            {
+                _inspectorRoofBtn.clicked += () =>
+                {
+                    OnUiClickSfx?.Invoke();
+                    if (_gridSystemView != null && !string.IsNullOrEmpty(_inspectedInstanceId))
+                    {
+                        bool opened = _gridSystemView.ToggleRoofCutaway(_inspectedInstanceId);
+                        ShowToast(opened ? "Çatı açıldı: Üretim binası içi ve makineler görünür." : "Çatı kapatıldı.");
+                        RefreshInspectedBuildingCard();
+                    }
+                };
             }
 
             if (_inspectorUpgradeBtn != null)
@@ -1702,6 +1718,17 @@ namespace FactoryTycoon.UI
                 {
                     _inspectorStage.text = completed ? "%100 · Faaliyette" : $"%{pct} · {stageText} · {record.RemainingDays:0.0} gün";
                     _inspectorStage.EnableInClassList("inspector-stage--done", completed);
+                }
+            }
+
+            if (_inspectorRoofBtn != null)
+            {
+                bool showRoofBtn = isProd && completed && _gridSystemView != null;
+                _inspectorRoofBtn.EnableInClassList("inspector-move-btn--hidden", !showRoofBtn);
+                if (showRoofBtn)
+                {
+                    bool isOpen = _gridSystemView.IsBuildingRoofOpen(placed.InstanceId);
+                    _inspectorRoofBtn.text = isOpen ? "Çatıyı Kapat" : "Çatıyı Aç (İç Mekan · Çift Tık)";
                 }
             }
 

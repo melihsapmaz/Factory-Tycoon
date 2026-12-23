@@ -826,6 +826,16 @@ namespace FactoryTycoon.Grid
 
                 m.SetStaffing(assign, qSum / assign, effSum / assign);
             }
+
+            if (_gridSystemView != null)
+            {
+                int staffedMachines = 0;
+                for (int i = 0; i < Production.Machines.Count; i++)
+                {
+                    if (Production.Machines[i].AssignedOperators > 0) staffedMachines++;
+                }
+                _gridSystemView.SyncProductionInteriorMachines(Production.Machines.Count, staffedMachines);
+            }
         }
 
         private int GetEffectiveHrScoutingSkill()
@@ -1584,6 +1594,13 @@ namespace FactoryTycoon.Grid
                 }
             }
             BuildingUpgrades.RestoreState(bLevels, null);
+            if (_gridSystemView != null)
+            {
+                foreach (var kvp in bLevels)
+                {
+                    _gridSystemView.SetBuildingVisualLevel(kvp.Key, kvp.Value);
+                }
+            }
 
             // Restore machines, active contracts & production orders
             Production.ClearMachinesAndOrders();
@@ -1658,6 +1675,7 @@ namespace FactoryTycoon.Grid
 
         private void HandleBuildingUpgradeCompleted(string buildingInstanceId, int newLevel)
         {
+            _gridSystemView?.SetBuildingVisualLevel(buildingInstanceId, newLevel);
             LogTelemetry("Yükseltme", $"Üretim binası yükseltildi: {buildingInstanceId} => Seviye {newLevel} ({ScalingBalance.GetSlotsForLevel(newLevel)} makine yeri)");
             OnNotification?.Invoke($"Üretim binası Seviye {newLevel} oldu ({ScalingBalance.GetSlotsForLevel(newLevel)} makine yeri)!");
             NotifyChanged();

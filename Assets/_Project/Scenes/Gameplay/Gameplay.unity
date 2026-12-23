@@ -326,6 +326,62 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
+--- !u!1 &650103393
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 650103395}
+  - component: {fileID: 650103394}
+  m_Layer: 0
+  m_Name: IndustrialEnvironment
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &650103394
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 650103393}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 96a3f73775c84a54e81ca520d460ec35, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FactoryTycoon.Grid::FactoryTycoon.Grid.IndustrialEnvironmentBuilder
+  _cellSize: 4
+  _buildOnAwake: 1
+  _asphaltMaterial: {fileID: 2100000, guid: 86c5db066c5429f4bb43ccf468773aea, type: 2}
+  _roadWhiteMaterial: {fileID: 2100000, guid: 9cea189c723fce4419b7d9da307d4bf7, type: 2}
+  _grassMaterial: {fileID: 2100000, guid: 09ff83bfed29a4a448ef4b56dfe5bc4a, type: 2}
+  _concreteMaterial: {fileID: 2100000, guid: ae2043a72400d3149b8fdcab443a0932, type: 2}
+  _safetyYellowMaterial: {fileID: 2100000, guid: 7ef0e710425186f42b6a336d0888a76a, type: 2}
+  _anthraciteMaterial: {fileID: 2100000, guid: 078308fc0ae8bbc4ba99d8ba11e99d28, type: 2}
+  _steelBlueMaterial: {fileID: 2100000, guid: 5a3e0e651128e884289a320845b5fbe2, type: 2}
+  _accentOrangeMaterial: {fileID: 2100000, guid: daae655394d41244d99edce61ded2da2, type: 2}
+  _woodTrunkMaterial: {fileID: 2100000, guid: d3f949bcb264f8949b7d81d5c5ffe9b7, type: 2}
+  _glassMaterial: {fileID: 2100000, guid: b5bbe610a283dc24085454e71add9eba, type: 2}
+--- !u!4 &650103395
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 650103393}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &693464366
 GameObject:
   m_ObjectHideFlags: 0
@@ -407,6 +463,7 @@ MonoBehaviour:
   _eventsBalanceProfile: {fileID: 11400000, guid: e5b3ad87a615d6f44adeeae4ce6f9740, type: 2}
   _timeController: {fileID: 1367538013}
   _gridSystemView: {fileID: 734217123}
+  _logEventsToConsole: 1
 --- !u!1 &734217122
 GameObject:
   m_ObjectHideFlags: 0
@@ -444,8 +501,9 @@ MonoBehaviour:
   _concreteMaterial: {fileID: 2100000, guid: ae2043a72400d3149b8fdcab443a0932, type: 2}
   _safetyYellowMaterial: {fileID: 2100000, guid: 7ef0e710425186f42b6a336d0888a76a, type: 2}
   _anthraciteMaterial: {fileID: 2100000, guid: 078308fc0ae8bbc4ba99d8ba11e99d28, type: 2}
-  _skylightMaterial: {fileID: 2100000, guid: f987bdeb4e4204a42aa5d50ae8de461c, type: 2}
+  _skylightMaterial: {fileID: 2100000, guid: b5bbe610a283dc24085454e71add9eba, type: 2}
   _accentOrangeMaterial: {fileID: 2100000, guid: daae655394d41244d99edce61ded2da2, type: 2}
+  _foliageGreenMaterial: {fileID: 2100000, guid: 09ff83bfed29a4a448ef4b56dfe5bc4a, type: 2}
   _validGhostMaterial: {fileID: 2100000, guid: 467d5f11a878b7c4095364784a0c19bf, type: 2}
   _invalidGhostMaterial: {fileID: 2100000, guid: e97e719597ea2514280ff03addc59389, type: 2}
   _availableBuildings:
@@ -842,6 +900,7 @@ MonoBehaviour:
   _timeController: {fileID: 1367538013}
   _gridSystemView: {fileID: 734217123}
   _session: {fileID: 727247606}
+  _cameraController: {fileID: 0}
   _toastDurationSeconds: 3.5
 --- !u!1931382934 &1686310925
 PanelRenderer:
@@ -913,3 +972,4 @@ SceneRoots:
   - {fileID: 878097095}
   - {fileID: 1635540486}
   - {fileID: 734217124}
+  - {fileID: 650103395}

@@ -31,6 +31,7 @@ namespace FactoryTycoon.Grid
         [SerializeField] private Material _anthraciteMaterial;
         [SerializeField] private Material _skylightMaterial;
         [SerializeField] private Material _accentOrangeMaterial;
+        [SerializeField] private Material _foliageGreenMaterial;
         [SerializeField] private Material _validGhostMaterial;
         [SerializeField] private Material _invalidGhostMaterial;
 
@@ -58,6 +59,8 @@ namespace FactoryTycoon.Grid
         // Free relocation state (allowed while SimulationClock.TotalTicks == 0)
         private PlacedBuilding _movingBuilding;
         private string _inspectedInstanceId;
+        private string _lastClickedInstanceId;
+        private float _lastClickTime;
 
         public event Action<bool> OnBuildModeChanged;
         public event Action<int> OnSelectedBuildingChanged;
@@ -140,6 +143,43 @@ namespace FactoryTycoon.Grid
                 }
             }
             return (int)Math.Round(sum);
+        }
+
+        public bool ToggleRoofCutaway(string instanceId)
+        {
+            if (string.IsNullOrEmpty(instanceId) || !_buildingVisuals.TryGetValue(instanceId, out var vis)) return false;
+            if (!vis.SupportsRoofCutaway) return false;
+            vis.SetRoofOpen(!vis.IsRoofOpen);
+            return vis.IsRoofOpen;
+        }
+
+        public bool IsBuildingRoofOpen(string instanceId)
+        {
+            return !string.IsNullOrEmpty(instanceId) && _buildingVisuals.TryGetValue(instanceId, out var vis) && vis.IsRoofOpen;
+        }
+
+        public void SetBuildingVisualLevel(string instanceId, int level)
+        {
+            if (!string.IsNullOrEmpty(instanceId) && _buildingVisuals.TryGetValue(instanceId, out var vis))
+            {
+                vis.SetBuildingLevel(level);
+            }
+        }
+
+        public void SyncProductionInteriorMachines(int totalMachines, int activeStaffedMachines)
+        {
+            int remMachines = Mathf.Max(0, totalMachines);
+            int remStaffed = Mathf.Max(0, activeStaffedMachines);
+            foreach (var kvp in _buildingVisuals)
+            {
+                var vis = kvp.Value;
+                if (vis == null || vis.DefinitionId != "production") continue;
+                int assignM = Mathf.Min(10, remMachines);
+                int assignS = Mathf.Min(assignM, remStaffed);
+                vis.SyncInteriorMachines(assignM, assignS);
+                remMachines -= assignM;
+                remStaffed -= assignS;
+            }
         }
 
         public Vector3 UnlockIndependentFactoryPlot(GridCoord origin, int width = 4, int depth = 4)
@@ -743,6 +783,21 @@ namespace FactoryTycoon.Grid
                 var vis = hit.collider.GetComponentInParent<BuildingConstructionVisual>();
                 if (vis != null && _grid.Buildings.TryGetValue(vis.InstanceId, out var placed))
                 {
+                    float now = Time.unscaledTime;
+                    if (vis.SupportsRoofCutaway && _lastClickedInstanceId == placed.InstanceId && (now - _lastClickTime) <= 0.35f)
+                    {
+                        vis.SetRoofOpen(!vis.IsRoofOpen);
+                        OnPlacementFeedback?.Invoke(vis.IsRoofOpen
+                            ? "Çatı açıldı: Üretim binası içi ve makineler görünür."
+                            : "Çatı kapatıldı.");
+                        _lastClickedInstanceId = null;
+                    }
+                    else
+                    {
+                        _lastClickedInstanceId = placed.InstanceId;
+                        _lastClickTime = now;
+                    }
+
                     _inspectedInstanceId = placed.InstanceId;
                     _construction.TryGetRecord(placed.InstanceId, out var rec);
                     OnBuildingInspected?.Invoke(placed, FindDefinition(placed.DefinitionId), rec);
@@ -813,6 +868,7 @@ namespace FactoryTycoon.Grid
             var visual = go.AddComponent<BuildingConstructionVisual>();
             visual.Initialize(
                 placed.InstanceId,
+                placed.DefinitionId,
                 visW,
                 visD,
                 height,
@@ -821,7 +877,8 @@ namespace FactoryTycoon.Grid
                 _anthraciteMaterial != null ? _anthraciteMaterial : wallMat,
                 _safetyYellowMaterial != null ? _safetyYellowMaterial : wallMat,
                 _skylightMaterial != null ? _skylightMaterial : wallMat,
-                _accentOrangeMaterial != null ? _accentOrangeMaterial : wallMat);
+                _accentOrangeMaterial != null ? _accentOrangeMaterial : wallMat,
+                _foliageGreenMaterial != null ? _foliageGreenMaterial : _skylightMaterial);
 
             _buildingVisuals[placed.InstanceId] = visual;
 
