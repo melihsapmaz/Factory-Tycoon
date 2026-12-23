@@ -173,10 +173,12 @@ namespace FactoryTycoon.Grid
             CreatePart(_roofWindowsGroup.transform, "SkylightFrame", new Vector3(0f, roofY + 0.18f, 0f), new Vector3(_width * 0.58f, 0.16f, _depth * 0.56f), anthraciteMat);
             CreatePart(_roofWindowsGroup.transform, "SkylightGlass", new Vector3(0f, roofY + 0.26f, 0f), new Vector3(_width * 0.52f, 0.08f, _depth * 0.50f), skylightMat);
 
-            // Base Lv1 Details: Rooftop HVAC + Exhaust vent + side generator box
+            // Base Lv1 Details: Rooftop HVAC + Exhaust Chimney Stack (smoke emits from here!)
             float detailY = roofY + 0.42f;
             CreatePart(_detailsGroup.transform, "HVAC_Main", new Vector3(-_width * 0.32f, detailY, -_depth * 0.32f), new Vector3(0.95f, 0.55f, 0.95f), anthraciteMat);
             CreatePart(_detailsGroup.transform, "HVAC_FanAccent", new Vector3(_width * 0.32f, detailY, _depth * 0.32f), new Vector3(0.75f, 0.48f, 0.75f), accentOrangeMat);
+            CreatePart(_detailsGroup.transform, "BaseExhaustChimney", new Vector3(_width * 0.36f, roofY + 0.85f, -_depth * 0.34f), new Vector3(0.50f, 1.55f, 0.50f), anthraciteMat);
+            CreatePart(_detailsGroup.transform, "BaseExhaustCollar", new Vector3(_width * 0.36f, roofY + 1.48f, -_depth * 0.34f), new Vector3(0.58f, 0.18f, 0.58f), safetyYellowMat);
 
             // Build Interior Floor + 10 Machine Slots (visible when Roof is Opened!)
             BuildProductionInterior(concreteMat, safetyYellowMat, anthraciteMat, accentOrangeMat);
@@ -405,6 +407,13 @@ namespace FactoryTycoon.Grid
 
             if (!completed) IsRoofOpen = false;
             RefreshRoofAndUpgradeVisibility();
+        }
+
+        public Vector3 GetSmokeEmitWorldPosition()
+        {
+            float roofY = _height + 0.32f;
+            float topY = _currentLevel >= 2 ? roofY + 2.75f : roofY + 1.72f;
+            return transform.TransformPoint(new Vector3(_width * 0.36f, topY, -_depth * 0.34f));
         }
 
         public void SetBuildingLevel(int level)

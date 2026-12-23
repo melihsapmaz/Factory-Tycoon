@@ -35,6 +35,8 @@ namespace FactoryTycoon.Grid
         public event Action<PeriodSettlementResult> OnPeriodSettled;
         public event Action<Vector3> OnCameraFocusRequested;
         public event Action OnRawMaterialsDepleted;
+        public event Action<string> OnSupplyTruckDispatched;
+        public event Action<string> OnShippingTruckDispatched;
 
         public SimulationCatalog Catalog { get; private set; }
         public EconomyBalanceConfig Balance { get; private set; }
@@ -112,6 +114,18 @@ namespace FactoryTycoon.Grid
         public bool HasShippingWarehouseReady => HasCompleted("shipping_warehouse");
         public bool HasAdminOfficeReady => HasCompleted("admin_office");
         public bool AllFourStartersReady => HasProductionReady && HasRawWarehouseReady && HasShippingWarehouseReady && HasAdminOfficeReady;
+        public bool IsAnyMachineActivelyRunning
+        {
+            get
+            {
+                if (Production == null || (Strike != null && Strike.IsProductionHalted)) return false;
+                for (int i = 0; i < Production.Machines.Count; i++)
+                {
+                    if (Production.Machines[i].IsRunningLastTick) return true;
+                }
+                return false;
+            }
+        }
 
         private void Awake()
         {
@@ -606,6 +620,7 @@ namespace FactoryTycoon.Grid
 
             Ledger.RecordPartsPurchase(totalCost);
             _timeController?.Clock.ClearCriticalAlert("raw_parts_depleted");
+            OnSupplyTruckDispatched?.Invoke(product.Id);
             NotifyChanged();
             OnNotification?.Invoke($"{unitCount} adet {product.DisplayName} için parça alındı (-{totalCost:N0} $).");
             return true;
@@ -743,6 +758,7 @@ namespace FactoryTycoon.Grid
                 int avgQ = Math.Max(60, ShippingWarehouse.GetAverageQuality(target.ProductId));
                 Progression.RecordDelivery(onTime, target.TotalRevenue, avgQ);
                 RecalculatePrestigeAndMilestones();
+                OnShippingTruckDispatched?.Invoke(target.ProductId);
                 NotifyChanged();
                 OnNotification?.Invoke($"Teslimat tamamlandı! Net tahsilat: +{net:N0} $ · Prestij: {Prestige}");
             }

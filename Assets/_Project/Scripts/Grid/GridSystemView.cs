@@ -158,6 +158,17 @@ namespace FactoryTycoon.Grid
             return !string.IsNullOrEmpty(instanceId) && _buildingVisuals.TryGetValue(instanceId, out var vis) && vis.IsRoofOpen;
         }
 
+        public bool TryGetProductionSmokePosition(string instanceId, out Vector3 worldPos)
+        {
+            if (!string.IsNullOrEmpty(instanceId) && _buildingVisuals.TryGetValue(instanceId, out var vis) && vis != null)
+            {
+                worldPos = vis.GetSmokeEmitWorldPosition();
+                return true;
+            }
+            worldPos = Vector3.zero;
+            return false;
+        }
+
         public void SetBuildingVisualLevel(string instanceId, int level)
         {
             if (!string.IsNullOrEmpty(instanceId) && _buildingVisuals.TryGetValue(instanceId, out var vis))

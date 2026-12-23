@@ -150,6 +150,63 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &244585882
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 244585884}
+  - component: {fileID: 244585883}
+  m_Layer: 0
+  m_Name: IndustrialLifeSystem
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &244585883
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 244585882}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c7f09538c758a74eaba15e08880e3d9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FactoryTycoon.Grid::FactoryTycoon.Grid.IndustrialLifeController
+  _session: {fileID: 727247606}
+  _gridSystemView: {fileID: 734217123}
+  _timeController: {fileID: 1367538013}
+  _anthraciteMaterial: {fileID: 2100000, guid: 078308fc0ae8bbc4ba99d8ba11e99d28, type: 2}
+  _steelBlueMaterial: {fileID: 2100000, guid: 5a3e0e651128e884289a320845b5fbe2, type: 2}
+  _accentOrangeMaterial: {fileID: 2100000, guid: daae655394d41244d99edce61ded2da2, type: 2}
+  _safetyYellowMaterial: {fileID: 2100000, guid: 7ef0e710425186f42b6a336d0888a76a, type: 2}
+  _roadWhiteMaterial: {fileID: 2100000, guid: 9cea189c723fce4419b7d9da307d4bf7, type: 2}
+  _glassMaterial: {fileID: 2100000, guid: b5bbe610a283dc24085454e71add9eba, type: 2}
+  _alertRedMaterial: {fileID: 2100000, guid: 506f4bb5e2848b04e9fc2fd5bf411389, type: 2}
+  _concreteMaterial: {fileID: 2100000, guid: ae2043a72400d3149b8fdcab443a0932, type: 2}
+  _maxVisibleWorkers: 10
+  _ambientTrafficCount: 4
+--- !u!4 &244585884
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 244585882}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &550601907
 GameObject:
   m_ObjectHideFlags: 0
@@ -973,3 +1030,4 @@ SceneRoots:
   - {fileID: 1635540486}
   - {fileID: 734217124}
   - {fileID: 650103395}
+  - {fileID: 244585884}
