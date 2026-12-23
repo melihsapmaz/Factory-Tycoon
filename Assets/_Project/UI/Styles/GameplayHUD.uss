@@ -271,6 +271,7 @@
 
 .build-cards-row {
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: stretch;
     justify-content: center;
 }
@@ -279,10 +280,10 @@
     flex-direction: column;
     align-items: flex-start;
     justify-content: space-between;
-    width: 146px;
-    min-height: 88px;
-    margin: 0 3px;
-    padding: 9px 10px;
+    width: 138px;
+    min-height: 78px;
+    margin: 2px 3px;
+    padding: 7px 9px;
     background-color: var(--bg-surface);
     border-width: 1px;
     border-bottom-width: 3px;
@@ -344,10 +345,10 @@
 }
 
 .build-card-title {
-    font-size: 15px;
+    font-size: 13px;
     -unity-font-style: bold;
     color: var(--text-primary);
-    margin: 6px 0 2px 0;
+    margin: 5px 0 2px 0;
     padding: 0;
     flex-shrink: 0;
 }
@@ -1435,6 +1436,53 @@
 .menu-slot-btn:hover {
     background-color: var(--bg-hover);
     border-color: var(--safety-yellow);
+}
+
+/* ==================== MULTI-PRODUCT SELECTOR BAR ==================== */
+
+.product-selector-bar {
+    flex-direction: column;
+    background-color: rgba(16, 22, 28, 0.78);
+    border-width: 1px;
+    border-color: var(--border-subtle);
+    border-radius: var(--radius-sm);
+    padding: 6px 8px;
+    margin-bottom: 6px;
+}
+
+.product-selector-bar--hidden {
+    display: none;
+}
+
+.product-pills-wrap {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: 4px;
+}
+
+.product-pill {
+    height: 24px;
+    margin: 2px 4px 2px 0;
+    padding: 0 8px;
+    background-color: var(--bg-surface);
+    border-width: 1px;
+    border-color: var(--border-subtle);
+    border-radius: 4px;
+    color: var(--text-secondary);
+    font-size: 11px;
+    -unity-font-style: bold;
+}
+
+.product-pill:hover {
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
+    border-color: var(--steel-blue);
+}
+
+.product-pill--active {
+    background-color: var(--industrial-orange);
+    border-color: var(--safety-yellow);
+    color: #FFFFFF;
 }
 
 

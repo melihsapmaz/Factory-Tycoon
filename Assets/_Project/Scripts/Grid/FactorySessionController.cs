@@ -14,8 +14,29 @@ namespace FactoryTycoon.Grid
     /// </summary>
     public sealed class FactorySessionController : MonoBehaviour
     {
-        private static readonly string[] AppliancesRndQueue = { "prod_oven", "prod_microwave", "prod_fridge", "prod_dishwasher", "prod_washer", "prod_ac" };
-        private static readonly string[] FurnitureRndQueue = { "prod_wardrobe", "prod_bed", "prod_sofa", "prod_bookshelf" };
+        private static readonly string[] AppliancesRndQueue =
+        {
+            SimulationCatalog.ProductFan,
+            SimulationCatalog.ProductHairDryer,
+            SimulationCatalog.ProductVacuum,
+            SimulationCatalog.ProductMicrowave,
+            SimulationCatalog.ProductCooktop,
+            SimulationCatalog.ProductOven,
+            SimulationCatalog.ProductDishwasher,
+            SimulationCatalog.ProductWasher,
+            SimulationCatalog.ProductDryer,
+            SimulationCatalog.ProductFreezer,
+            SimulationCatalog.ProductFridge,
+            SimulationCatalog.ProductAc
+        };
+
+        private static readonly string[] FurnitureRndQueue =
+        {
+            SimulationCatalog.ProductBookshelf,
+            SimulationCatalog.ProductWardrobe,
+            SimulationCatalog.ProductBed,
+            SimulationCatalog.ProductSofa
+        };
 
         [Header("Data Assets (Read-Only)")]
         [SerializeField] private SimulationCatalogAsset _catalogAsset;
@@ -98,9 +119,58 @@ namespace FactoryTycoon.Grid
         private bool _starterInquirySpawned;
         private int _hourlyGoodProduced;
         private int _hourlyDefectProduced;
+        private string _selectedProductId;
 
         public string ActiveStarterProductId =>
             ActiveSector == SectorType.Furniture ? SimulationCatalog.ProductTable : SimulationCatalog.ProductKettle;
+
+        public string SelectedProductId
+        {
+            get
+            {
+                if (!string.IsNullOrEmpty(_selectedProductId) &&
+                    Catalog != null &&
+                    Catalog.Products.TryGetValue(_selectedProductId, out var prod) &&
+                    prod.Sector == ActiveSector &&
+                    (Research == null || Research.IsProductUnlocked(_selectedProductId)))
+                {
+                    return _selectedProductId;
+                }
+                return ActiveStarterProductId;
+            }
+        }
+
+        public bool SetSelectedProduct(string productId)
+        {
+            if (string.IsNullOrEmpty(productId) || Catalog == null || !Catalog.Products.TryGetValue(productId, out var prod))
+            {
+                return false;
+            }
+            if (prod.Sector != ActiveSector || (Research != null && !Research.IsProductUnlocked(productId)))
+            {
+                return false;
+            }
+
+            _selectedProductId = productId;
+            NotifyChanged();
+            return true;
+        }
+
+        public List<ProductSpec> GetUnlockedSectorProducts()
+        {
+            var result = new List<ProductSpec>();
+            if (Catalog == null) return result;
+            var sectorProds = Catalog.GetProductsBySector(ActiveSector);
+            for (int i = 0; i < sectorProds.Count; i++)
+            {
+                var p = sectorProds[i];
+                if (!p.RequiresRnd || (Research != null && Research.IsProductUnlocked(p.Id)))
+                {
+                    result.Add(p);
+                }
+            }
+            return result;
+        }
 
         public int MachineSlotCapacity =>
             _gridSystemView != null && BuildingUpgrades != null
@@ -109,11 +179,19 @@ namespace FactoryTycoon.Grid
         public int ActiveRndLabCount => CountCompleted("rnd_lab");
         public int ActiveProductLabCount => CountCompleted("product_lab");
         public bool HasRetailStoreReady => HasCompleted("retail_store");
+        public bool HasSecurityPostReady => HasCompleted("security_post");
+        public bool HasCafeteriaBuildingReady => HasCompleted("cafeteria");
+        public bool HasHousingBuildingReady => HasCompleted("housing");
+        public bool HasVehicleGarageReady => HasCompleted("vehicle_garage");
         public bool HasProductionReady => HasCompleted("production");
         public bool HasRawWarehouseReady => HasCompleted("raw_warehouse");
         public bool HasShippingWarehouseReady => HasCompleted("shipping_warehouse");
         public bool HasAdminOfficeReady => HasCompleted("admin_office");
         public bool AllFourStartersReady => HasProductionReady && HasRawWarehouseReady && HasShippingWarehouseReady && HasAdminOfficeReady;
+        public int ActiveFacilityMoraleBonus =>
+            (HasCafeteriaBuildingReady ? ScalingBalance.CafeteriaBuildingMoraleBonus : 0) +
+            (HasHousingBuildingReady ? ScalingBalance.HousingBuildingMoraleBonus : 0);
+        public double ActiveShippingDiscountRatio => HasVehicleGarageReady ? ScalingBalance.VehicleGarageShippingDiscount : 0.0;
         public bool IsAnyMachineActivelyRunning
         {
             get
@@ -275,6 +353,7 @@ namespace FactoryTycoon.Grid
         {
             CompanyName = string.IsNullOrWhiteSpace(companyName) ? "Karo Sanayi A.Ş." : companyName.Trim();
             ActiveSector = sector;
+            _selectedProductId = ActiveStarterProductId;
             IsSessionStarted = true;
             LogTelemetry("Oturum", $"Yeni oyun başladı: '{CompanyName}' | Sektör: {sector} | Başlangıç Nakit: {Finances.Cash:N0} $");
             NotifyChanged();
@@ -520,7 +599,7 @@ namespace FactoryTycoon.Grid
                 return false;
             }
 
-            string prodId = ActiveStarterProductId;
+            string prodId = SelectedProductId;
             int curLvl = Research.GetProductLevel(prodId);
             if (curLvl >= HrBalance.MaxProductLevel)
             {
@@ -555,8 +634,14 @@ namespace FactoryTycoon.Grid
                 return false;
             }
 
-            string specId = GetStarterMachineSpecId(tier);
-            if (!Catalog.Machines.TryGetValue(specId, out var spec)) return false;
+            string targetProductId = SelectedProductId;
+            var spec = Catalog.FindMachineSpec(targetProductId, tier);
+            if (spec == null)
+            {
+                string fallbackId = GetStarterMachineSpecId(tier);
+                Catalog.Machines.TryGetValue(fallbackId, out spec);
+            }
+            if (spec == null) return false;
 
             if (!Finances.TrySpend(spec.PurchaseCost, $"BuyMachine:{spec.Id}"))
             {
@@ -587,7 +672,7 @@ namespace FactoryTycoon.Grid
                 return false;
             }
 
-            if (unitCount <= 0 || !Catalog.Products.TryGetValue(ActiveStarterProductId, out var product)) return false;
+            if (unitCount <= 0 || !Catalog.Products.TryGetValue(SelectedProductId, out var product)) return false;
 
             int totalVolume = 0;
             int totalCost = 0;
@@ -628,25 +713,32 @@ namespace FactoryTycoon.Grid
 
         public bool TryCreateStockOrder(int quantity)
         {
-            if (Production.Machines.Count == 0)
+            string prodId = SelectedProductId;
+            bool hasMachineForProduct = false;
+            for (int i = 0; i < Production.Machines.Count; i++)
             {
-                OnNotification?.Invoke("Stoğa üretim için önce bir makine satın alınmalı.");
+                if (Production.Machines[i].Spec.ProductId == prodId) { hasMachineForProduct = true; break; }
+            }
+
+            if (!hasMachineForProduct)
+            {
+                OnNotification?.Invoke($"{GetProductDisplayNameTr(prodId)} üretmek için önce bu ürüne ait bir makine satın alınmalı.");
                 return false;
             }
 
             string orderId = $"stk_{_nextOrderNumber++:D4}";
-            int prodLevel = Math.Max(1, Research.GetProductLevel(ActiveStarterProductId));
-            Production.EnqueueStockOrder(orderId, ActiveStarterProductId, quantity, prodLevel);
+            int prodLevel = Math.Max(1, Research.GetProductLevel(prodId));
+            Production.EnqueueStockOrder(orderId, prodId, quantity, prodLevel);
             NotifyChanged();
 
             int fixedWarning = EstimatedPeriodPayroll + Balance.BaseOtherFixedExpenses + EstimatedPeriodServicesCost;
             if (Finances.Cash < fixedWarning)
             {
-                OnNotification?.Invoke($"Stok emri eklendi ({quantity} adet). Uyarı: Nakit 1 dönemlik sabit giderin ({fixedWarning:N0} $) altında!");
+                OnNotification?.Invoke($"Stok emri eklendi ({quantity}× {GetProductDisplayNameTr(prodId)}). Uyarı: Nakit 1 dönemlik sabit giderin ({fixedWarning:N0} $) altında!");
             }
             else
             {
-                OnNotification?.Invoke($"{quantity} adet stok üretim emri kuyruğa eklendi.");
+                OnNotification?.Invoke($"{quantity} adet {GetProductDisplayNameTr(prodId)} stok üretim emri kuyruğa eklendi.");
             }
             return true;
         }
@@ -669,9 +761,11 @@ namespace FactoryTycoon.Grid
                 return CurrentInquiry;
             }
 
-            var product = Catalog.Products[ActiveStarterProductId];
+            string chosenProdId = SelectedProductId;
+            var product = Catalog.Products[chosenProdId];
             bool isFurniture = ActiveSector == SectorType.Furniture;
-            int qty = isFurniture ? 50 + _sessionRng.Next(0, 4) * 20 : 100 + _sessionRng.Next(0, 5) * 30;
+            int baseQty = product.VolumePerUnit >= 3 ? 30 : product.VolumePerUnit == 2 ? 60 : 100;
+            int qty = baseQty + _sessionRng.Next(0, 4) * (product.VolumePerUnit >= 3 ? 10 : 20);
             int deadline = 7 + _sessionRng.Next(0, 5);
             int prodLevel = Math.Max(1, Research.GetProductLevel(product.Id));
 
@@ -695,7 +789,7 @@ namespace FactoryTycoon.Grid
 
             LastNegotiationFeedback = $"Pazarlık başladı ({patience} tur sabır). Müşteri fiyatını gizli tutuyor.";
             NotifyChanged();
-            OnNotification?.Invoke($"Yeni müşteri talebi: {CurrentInquiry.CustomerName} ({qty} adet, Sv.{prodLevel}).");
+            OnNotification?.Invoke($"Yeni müşteri talebi: {CurrentInquiry.CustomerName} ({qty}× {product.DisplayName}, Sv.{prodLevel}).");
             return CurrentInquiry;
         }
 
@@ -751,7 +845,8 @@ namespace FactoryTycoon.Grid
             if (target == null || !_contractToOrderId.TryGetValue(contractId, out string orderId)) return false;
 
             int currentDay = _timeController != null ? _timeController.Clock.CurrentDate.TotalDaysElapsed : 0;
-            bool delivered = Contracts.TryDeliverContract(target, orderId, ShippingWarehouse, Finances, Ledger, currentDay, out int net);
+            double shippingDiscount = ActiveShippingDiscountRatio;
+            bool delivered = Contracts.TryDeliverContract(target, orderId, ShippingWarehouse, Finances, Ledger, currentDay, out int net, shippingDiscount);
             if (delivered)
             {
                 bool onTime = currentDay <= target.DeadlineDay;
@@ -760,7 +855,8 @@ namespace FactoryTycoon.Grid
                 RecalculatePrestigeAndMilestones();
                 OnShippingTruckDispatched?.Invoke(target.ProductId);
                 NotifyChanged();
-                OnNotification?.Invoke($"Teslimat tamamlandı! Net tahsilat: +{net:N0} $ · Prestij: {Prestige}");
+                string fleetTag = shippingDiscount > 0.01 ? $" · Filo -%{shippingDiscount * 100:0}" : "";
+                OnNotification?.Invoke($"Teslimat tamamlandı! Net tahsilat: +{net:N0} ${fleetTag} · Prestij: {Prestige}");
             }
             else
             {
@@ -996,24 +1092,38 @@ namespace FactoryTycoon.Grid
             // Phase 5: Evaluate Factory-Wide Strike & Rare Unusual Events (protected during first 28 days)
             bool hasRunningMachines = Production != null && Production.Machines.Count > 0;
             Strike?.EvaluateDaily(date.TotalDaysElapsed, Hr, Finances.IsNegative, date.Year);
-            UnusualEvents?.EvaluateDaily(date.TotalDaysElapsed, Hr, Finances, hasRunningMachines, Hr.AnnualPriceIndex);
+            UnusualEvents?.EvaluateDaily(
+                date.TotalDaysElapsed,
+                Hr,
+                Finances,
+                hasRunningMachines,
+                Hr.AnnualPriceIndex,
+                hasSecurityPostBuilding: HasSecurityPostReady,
+                securityPostMitigation: ScalingBalance.SecurityPostTheftMitigation);
 
-            if (HasRetailStoreReady && Catalog.Products.TryGetValue(ActiveStarterProductId, out var starterProd))
+            if (HasRetailStoreReady)
             {
                 int retailStaff = Hr.CountByRole(StaffRole.RetailSales);
-                var sale = MultiFactory.ProcessDailyRetailSales(
-                    hasCompletedRetailStore: true,
-                    productId: ActiveStarterProductId,
-                    productReferencePrice: starterProd.ReferenceSellPrice,
-                    shippingWarehouse: ShippingWarehouse,
-                    finances: Finances,
-                    retailStaffCount: retailStaff,
-                    priceIndex: Hr.AnnualPriceIndex);
-
-                if (sale.UnitsSold > 0)
+                var unlocked = GetUnlockedSectorProducts();
+                for (int u = 0; u < unlocked.Count; u++)
                 {
-                    Ledger.RecordSale(sale.RevenueEarned, 0);
-                    Progression.RecordRetailSaleRevenue(sale.RevenueEarned);
+                    var prod = unlocked[u];
+                    if (ShippingWarehouse.GetUnreservedQuantity(prod.Id) <= 0) continue;
+                    var sale = MultiFactory.ProcessDailyRetailSales(
+                        hasCompletedRetailStore: true,
+                        productId: prod.Id,
+                        productReferencePrice: prod.ReferenceSellPrice,
+                        shippingWarehouse: ShippingWarehouse,
+                        finances: Finances,
+                        retailStaffCount: retailStaff,
+                        priceIndex: Hr.AnnualPriceIndex);
+
+                    if (sale.UnitsSold > 0)
+                    {
+                        Ledger.RecordSale(sale.RevenueEarned, 0);
+                        Progression.RecordRetailSaleRevenue(sale.RevenueEarned);
+                        break; // Daily customer footfall cap across showroom
+                    }
                 }
             }
 
@@ -1030,7 +1140,7 @@ namespace FactoryTycoon.Grid
 
         private void HandlePeriodPassed(CalendarDate date)
         {
-            Hr.ProcessPeriodGrowthAndMorale(_workedHoursThisPeriod);
+            Hr.ProcessPeriodGrowthAndMorale(_workedHoursThisPeriod, ActiveFacilityMoraleBonus);
             _workedHoursThisPeriod.Clear();
             SyncHrEffectsToSystems();
 
@@ -1212,9 +1322,9 @@ namespace FactoryTycoon.Grid
                 cash: Finances.Cash,
                 remainingDebt: Loans != null ? Loans.RemainingLoanPrincipal : 0,
                 averageEmployeeHappiness: Hr.GetAverageHappiness(),
-                hasSecurity: Hr.CountByRole(StaffRole.Security) > 0,
+                hasSecurity: HasSecurityPostReady || Hr.CountByRole(StaffRole.Security) > 0,
                 hasRetailStore: HasRetailStoreReady,
-                completedLabCount: ActiveRndLabCount + ActiveProductLabCount);
+                completedLabCount: ActiveRndLabCount + ActiveProductLabCount + (HasHousingBuildingReady ? 1 : 0));
 
             Progression.EvaluateMilestones(TotalStaffCount, Finances);
         }
@@ -1825,19 +1935,25 @@ namespace FactoryTycoon.Grid
             return productId switch
             {
                 SimulationCatalog.ProductKettle => "Su Isıtıcısı",
+                SimulationCatalog.ProductIron => "Ütü",
+                SimulationCatalog.ProductFan => "Vantilatör",
+                SimulationCatalog.ProductHairDryer => "Saç Kurutma Makinesi",
+                SimulationCatalog.ProductVacuum => "Elektrikli Süpürge",
+                SimulationCatalog.ProductMicrowave => "Mikrodalga Fırın",
+                SimulationCatalog.ProductCooktop => "Ocak",
+                SimulationCatalog.ProductOven => "Fırın",
+                SimulationCatalog.ProductDishwasher => "Bulaşık Makinesi",
+                SimulationCatalog.ProductWasher => "Çamaşır Makinesi",
+                SimulationCatalog.ProductDryer => "Kurutma Makinesi",
+                SimulationCatalog.ProductFreezer => "Derin Dondurucu",
+                SimulationCatalog.ProductFridge => "Buzdolabı",
+                SimulationCatalog.ProductAc => "Klima",
                 SimulationCatalog.ProductTable => "Masa",
-                "prod_iron" => "Ütü",
-                "prod_chair" => "Sandalye",
-                "prod_oven" => "Fırın",
-                "prod_microwave" => "Mikrodalga Fırın",
-                "prod_fridge" => "Buzdolabı",
-                "prod_dishwasher" => "Bulaşık Makinesi",
-                "prod_washer" => "Çamaşır Makinesi",
-                "prod_ac" => "Klima",
-                "prod_wardrobe" => "Dolap",
-                "prod_bed" => "Yatak",
-                "prod_sofa" => "Koltuk",
-                "prod_bookshelf" => "Kitaplık",
+                SimulationCatalog.ProductChair => "Sandalye",
+                SimulationCatalog.ProductBookshelf => "Kitaplık",
+                SimulationCatalog.ProductWardrobe => "Dolap",
+                SimulationCatalog.ProductBed => "Yatak",
+                SimulationCatalog.ProductSofa => "Koltuk",
                 _ => productId
             };
         }

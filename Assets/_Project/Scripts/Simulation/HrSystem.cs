@@ -561,12 +561,12 @@ namespace FactoryTycoon.Simulation
         }
 
         /// <summary>
-        /// Called at the end of each 28-day period: applies service morale effects and active-hours skill growth.
+        /// Called at the end of each 28-day period: applies service &amp; facility building morale effects and active-hours skill growth.
         /// Idle employees gain ZERO skill growth (GDD v0.4).
         /// </summary>
-        public void ProcessPeriodGrowthAndMorale(IReadOnlyDictionary<string, double> workedHoursThisPeriod)
+        public void ProcessPeriodGrowthAndMorale(IReadOnlyDictionary<string, double> workedHoursThisPeriod, int facilityMoraleBonus = 0)
         {
-            int moraleDelta = 0;
+            int moraleDelta = facilityMoraleBonus;
             moraleDelta += IsServiceActive(BusinessServiceType.Cafeteria) ? 3 : -1;
             moraleDelta += IsServiceActive(BusinessServiceType.Cleaning) ? 2 : -2;
             bool hasTraining = IsServiceActive(BusinessServiceType.StaffTraining);

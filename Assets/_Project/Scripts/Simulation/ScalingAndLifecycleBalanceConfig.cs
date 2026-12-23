@@ -81,6 +81,12 @@ namespace FactoryTycoon.Simulation
         public double BuildingResaleFactor = 0.65;
         public double MachineResaleFactor = 0.60;
 
+        [Header("Optional Facility Building Bonuses")]
+        public int CafeteriaBuildingMoraleBonus = 4;
+        public int HousingBuildingMoraleBonus = 6;
+        public double VehicleGarageShippingDiscount = 0.35;
+        public double SecurityPostTheftMitigation = 0.65;
+
         public static ScalingAndLifecycleBalanceConfig CreateDefault() => new ScalingAndLifecycleBalanceConfig();
 
         public LoanPackageSpec GetLoanPackage(LoanPackageTier tier)

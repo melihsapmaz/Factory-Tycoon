@@ -162,7 +162,26 @@ namespace FactoryTycoon.Simulation
         public const string PartFastenerSet = "part_fastener_set";
 
         public const string ProductKettle = "prod_kettle";
+        public const string ProductIron = "prod_iron";
+        public const string ProductFan = "prod_fan";
+        public const string ProductHairDryer = "prod_hairdryer";
+        public const string ProductVacuum = "prod_vacuum";
+        public const string ProductMicrowave = "prod_microwave";
+        public const string ProductCooktop = "prod_cooktop";
+        public const string ProductOven = "prod_oven";
+        public const string ProductDishwasher = "prod_dishwasher";
+        public const string ProductWasher = "prod_washer";
+        public const string ProductDryer = "prod_dryer";
+        public const string ProductFreezer = "prod_freezer";
+        public const string ProductFridge = "prod_fridge";
+        public const string ProductAc = "prod_ac";
+
         public const string ProductTable = "prod_table";
+        public const string ProductChair = "prod_chair";
+        public const string ProductBookshelf = "prod_bookshelf";
+        public const string ProductWardrobe = "prod_wardrobe";
+        public const string ProductBed = "prod_bed";
+        public const string ProductSofa = "prod_sofa";
 
         private readonly Dictionary<string, PartSpec> _parts = new Dictionary<string, PartSpec>();
         private readonly Dictionary<string, ProductSpec> _products = new Dictionary<string, ProductSpec>();
@@ -176,6 +195,26 @@ namespace FactoryTycoon.Simulation
         public void RegisterProduct(ProductSpec product) => _products[product.Id] = product;
         public void RegisterMachine(MachineSpec machine) => _machines[machine.Id] = machine;
 
+        public List<ProductSpec> GetProductsBySector(SectorType sector)
+        {
+            var list = new List<ProductSpec>();
+            foreach (var prod in _products.Values)
+            {
+                if (prod.Sector == sector) list.Add(prod);
+            }
+            return list;
+        }
+
+        public MachineSpec FindMachineSpec(string productId, MachineTier tier)
+        {
+            if (string.IsNullOrEmpty(productId)) return null;
+            foreach (var m in _machines.Values)
+            {
+                if (m.ProductId == productId && m.Tier == tier) return m;
+            }
+            return null;
+        }
+
         public static SimulationCatalog CreateDefaultStarterCatalog()
         {
             var cat = new SimulationCatalog();
@@ -186,46 +225,157 @@ namespace FactoryTycoon.Simulation
             cat.RegisterPart(new PartSpec(PartWoodPanel, "Ahşap Panel", 32, 1, 75));
             cat.RegisterPart(new PartSpec(PartFastenerSet, "Bağlantı Seti", 8, 1, 75));
 
-            // Starter Products (Balance.md Section 4.2)
-            cat.RegisterProduct(new ProductSpec(
-                ProductKettle,
-                "Su Isıtıcısı",
-                SectorType.HomeAppliances,
-                requiresRnd: false,
-                new[]
-                {
-                    new RecipeIngredient(PartElectronic, 1),
-                    new RecipeIngredient(PartMechanical, 2)
-                },
-                referenceSellPrice: 100,
-                shippingCostPerUnit: 6,
-                volumePerUnit: 1));
+            // ==================== HOME APPLIANCES (14 PRODUCTS per GDD v0.4) ====================
+            // Pre-R&D (2): Kettle (exact Balance.md) & Iron
+            RegisterProductWithTiers(cat, ProductKettle, "Su Isıtıcısı", SectorType.HomeAppliances, false,
+                new[] { new RecipeIngredient(PartElectronic, 1), new RecipeIngredient(PartMechanical, 2) },
+                refPrice: 100, shipping: 6, vol: 1,
+                machPrefix: "mach_kettle", ecoCost: 18_000, stdCost: 30_000, advCost: 48_000,
+                ecoOut: 32, stdOut: 40, advOut: 52);
 
-            cat.RegisterProduct(new ProductSpec(
-                ProductTable,
-                "Masa",
-                SectorType.Furniture,
-                requiresRnd: false,
-                new[]
-                {
-                    new RecipeIngredient(PartWoodPanel, 2),
-                    new RecipeIngredient(PartFastenerSet, 4)
-                },
-                referenceSellPrice: 200,
-                shippingCostPerUnit: 12,
-                volumePerUnit: 2));
+            RegisterProductWithTiers(cat, ProductIron, "Ütü", SectorType.HomeAppliances, false,
+                new[] { new RecipeIngredient(PartElectronic, 1), new RecipeIngredient(PartMechanical, 3) },
+                refPrice: 118, shipping: 6, vol: 1,
+                machPrefix: "mach_iron", ecoCost: 20_000, stdCost: 33_000, advCost: 52_000,
+                ecoOut: 28, stdOut: 36, advOut: 46);
 
-            // Kettle Machines (Economic / Standard / Advanced)
-            cat.RegisterMachine(new MachineSpec("mach_kettle_eco", "Ekonomik Su Isıtıcısı Makinesi", ProductKettle, MachineTier.Economic, 18_000, 3, 32, 60, 0.04f));
-            cat.RegisterMachine(new MachineSpec("mach_kettle_std", "Standart Su Isıtıcısı Makinesi", ProductKettle, MachineTier.Standard, 30_000, 2, 40, 75, 0.02f));
-            cat.RegisterMachine(new MachineSpec("mach_kettle_adv", "Gelişmiş Su Isıtıcısı Makinesi", ProductKettle, MachineTier.Advanced, 48_000, 1, 52, 90, 0.01f));
+            // R&D Unlockables (12)
+            RegisterProductWithTiers(cat, ProductFan, "Vantilatör", SectorType.HomeAppliances, true,
+                new[] { new RecipeIngredient(PartElectronic, 2), new RecipeIngredient(PartMechanical, 2) },
+                refPrice: 145, shipping: 8, vol: 1,
+                machPrefix: "mach_fan", ecoCost: 22_000, stdCost: 36_000, advCost: 56_000,
+                ecoOut: 26, stdOut: 34, advOut: 44);
 
-            // Table Machines (Economic / Standard / Advanced)
-            cat.RegisterMachine(new MachineSpec("mach_table_eco", "Ekonomik Masa Makinesi", ProductTable, MachineTier.Economic, 18_000, 3, 16, 60, 0.04f));
-            cat.RegisterMachine(new MachineSpec("mach_table_std", "Standart Masa Makinesi", ProductTable, MachineTier.Standard, 30_000, 2, 20, 75, 0.02f));
-            cat.RegisterMachine(new MachineSpec("mach_table_adv", "Gelişmiş Masa Makinesi", ProductTable, MachineTier.Advanced, 48_000, 1, 26, 90, 0.01f));
+            RegisterProductWithTiers(cat, ProductHairDryer, "Saç Kurutma Makinesi", SectorType.HomeAppliances, true,
+                new[] { new RecipeIngredient(PartElectronic, 2), new RecipeIngredient(PartMechanical, 2) },
+                refPrice: 152, shipping: 7, vol: 1,
+                machPrefix: "mach_hairdryer", ecoCost: 22_000, stdCost: 36_000, advCost: 56_000,
+                ecoOut: 26, stdOut: 34, advOut: 44);
+
+            RegisterProductWithTiers(cat, ProductVacuum, "Elektrikli Süpürge", SectorType.HomeAppliances, true,
+                new[] { new RecipeIngredient(PartElectronic, 2), new RecipeIngredient(PartMechanical, 4) },
+                refPrice: 205, shipping: 11, vol: 2,
+                machPrefix: "mach_vacuum", ecoCost: 26_000, stdCost: 42_000, advCost: 64_000,
+                ecoOut: 20, stdOut: 26, advOut: 34);
+
+            RegisterProductWithTiers(cat, ProductMicrowave, "Mikrodalga Fırın", SectorType.HomeAppliances, true,
+                new[] { new RecipeIngredient(PartElectronic, 3), new RecipeIngredient(PartMechanical, 3) },
+                refPrice: 235, shipping: 12, vol: 2,
+                machPrefix: "mach_microwave", ecoCost: 28_000, stdCost: 45_000, advCost: 68_000,
+                ecoOut: 18, stdOut: 24, advOut: 32);
+
+            RegisterProductWithTiers(cat, ProductCooktop, "Ocak", SectorType.HomeAppliances, true,
+                new[] { new RecipeIngredient(PartElectronic, 2), new RecipeIngredient(PartMechanical, 5) },
+                refPrice: 245, shipping: 13, vol: 2,
+                machPrefix: "mach_cooktop", ecoCost: 28_000, stdCost: 45_000, advCost: 70_000,
+                ecoOut: 18, stdOut: 23, advOut: 30);
+
+            RegisterProductWithTiers(cat, ProductOven, "Fırın", SectorType.HomeAppliances, true,
+                new[] { new RecipeIngredient(PartElectronic, 3), new RecipeIngredient(PartMechanical, 5) },
+                refPrice: 295, shipping: 15, vol: 2,
+                machPrefix: "mach_oven", ecoCost: 32_000, stdCost: 50_000, advCost: 76_000,
+                ecoOut: 15, stdOut: 20, advOut: 26);
+
+            RegisterProductWithTiers(cat, ProductDishwasher, "Bulaşık Makinesi", SectorType.HomeAppliances, true,
+                new[] { new RecipeIngredient(PartElectronic, 4), new RecipeIngredient(PartMechanical, 5) },
+                refPrice: 355, shipping: 18, vol: 3,
+                machPrefix: "mach_dishwasher", ecoCost: 36_000, stdCost: 56_000, advCost: 84_000,
+                ecoOut: 13, stdOut: 17, advOut: 22);
+
+            RegisterProductWithTiers(cat, ProductWasher, "Çamaşır Makinesi", SectorType.HomeAppliances, true,
+                new[] { new RecipeIngredient(PartElectronic, 4), new RecipeIngredient(PartMechanical, 6) },
+                refPrice: 380, shipping: 19, vol: 3,
+                machPrefix: "mach_washer", ecoCost: 38_000, stdCost: 60_000, advCost: 90_000,
+                ecoOut: 12, stdOut: 16, advOut: 21);
+
+            RegisterProductWithTiers(cat, ProductDryer, "Kurutma Makinesi", SectorType.HomeAppliances, true,
+                new[] { new RecipeIngredient(PartElectronic, 4), new RecipeIngredient(PartMechanical, 6) },
+                refPrice: 395, shipping: 19, vol: 3,
+                machPrefix: "mach_dryer", ecoCost: 38_000, stdCost: 60_000, advCost: 92_000,
+                ecoOut: 12, stdOut: 16, advOut: 21);
+
+            RegisterProductWithTiers(cat, ProductFreezer, "Derin Dondurucu", SectorType.HomeAppliances, true,
+                new[] { new RecipeIngredient(PartElectronic, 5), new RecipeIngredient(PartMechanical, 6) },
+                refPrice: 430, shipping: 21, vol: 3,
+                machPrefix: "mach_freezer", ecoCost: 42_000, stdCost: 66_000, advCost: 98_000,
+                ecoOut: 11, stdOut: 14, advOut: 19);
+
+            RegisterProductWithTiers(cat, ProductFridge, "Buzdolabı", SectorType.HomeAppliances, true,
+                new[] { new RecipeIngredient(PartElectronic, 5), new RecipeIngredient(PartMechanical, 7) },
+                refPrice: 475, shipping: 24, vol: 4,
+                machPrefix: "mach_fridge", ecoCost: 46_000, stdCost: 72_000, advCost: 108_000,
+                ecoOut: 10, stdOut: 13, advOut: 18);
+
+            RegisterProductWithTiers(cat, ProductAc, "Klima", SectorType.HomeAppliances, true,
+                new[] { new RecipeIngredient(PartElectronic, 6), new RecipeIngredient(PartMechanical, 6) },
+                refPrice: 520, shipping: 22, vol: 3,
+                machPrefix: "mach_ac", ecoCost: 50_000, stdCost: 78_000, advCost: 116_000,
+                ecoOut: 10, stdOut: 13, advOut: 17);
+
+            // ==================== FURNITURE & DECOR (6 FAMILIES per GDD v0.4) ====================
+            // Pre-R&D (2): Table (exact Balance.md) & Chair
+            RegisterProductWithTiers(cat, ProductTable, "Masa", SectorType.Furniture, false,
+                new[] { new RecipeIngredient(PartWoodPanel, 2), new RecipeIngredient(PartFastenerSet, 4) },
+                refPrice: 200, shipping: 12, vol: 2,
+                machPrefix: "mach_table", ecoCost: 18_000, stdCost: 30_000, advCost: 48_000,
+                ecoOut: 16, stdOut: 20, advOut: 26);
+
+            RegisterProductWithTiers(cat, ProductChair, "Sandalye", SectorType.Furniture, false,
+                new[] { new RecipeIngredient(PartWoodPanel, 1), new RecipeIngredient(PartFastenerSet, 3) },
+                refPrice: 120, shipping: 7, vol: 1,
+                machPrefix: "mach_chair", ecoCost: 18_000, stdCost: 29_000, advCost: 46_000,
+                ecoOut: 26, stdOut: 34, advOut: 44);
+
+            // R&D Unlockables (4)
+            RegisterProductWithTiers(cat, ProductBookshelf, "Kitaplık", SectorType.Furniture, true,
+                new[] { new RecipeIngredient(PartWoodPanel, 3), new RecipeIngredient(PartFastenerSet, 5) },
+                refPrice: 270, shipping: 14, vol: 2,
+                machPrefix: "mach_bookshelf", ecoCost: 26_000, stdCost: 42_000, advCost: 64_000,
+                ecoOut: 14, stdOut: 18, advOut: 24);
+
+            RegisterProductWithTiers(cat, ProductWardrobe, "Dolap", SectorType.Furniture, true,
+                new[] { new RecipeIngredient(PartWoodPanel, 4), new RecipeIngredient(PartFastenerSet, 6) },
+                refPrice: 365, shipping: 19, vol: 3,
+                machPrefix: "mach_wardrobe", ecoCost: 34_000, stdCost: 54_000, advCost: 82_000,
+                ecoOut: 11, stdOut: 15, advOut: 20);
+
+            RegisterProductWithTiers(cat, ProductBed, "Yatak", SectorType.Furniture, true,
+                new[] { new RecipeIngredient(PartWoodPanel, 5), new RecipeIngredient(PartFastenerSet, 7) },
+                refPrice: 435, shipping: 22, vol: 4,
+                machPrefix: "mach_bed", ecoCost: 40_000, stdCost: 64_000, advCost: 96_000,
+                ecoOut: 10, stdOut: 13, advOut: 17);
+
+            RegisterProductWithTiers(cat, ProductSofa, "Koltuk", SectorType.Furniture, true,
+                new[] { new RecipeIngredient(PartWoodPanel, 5), new RecipeIngredient(PartFastenerSet, 9) },
+                refPrice: 495, shipping: 24, vol: 4,
+                machPrefix: "mach_sofa", ecoCost: 46_000, stdCost: 72_000, advCost: 108_000,
+                ecoOut: 9, stdOut: 12, advOut: 16);
 
             return cat;
+        }
+
+        private static void RegisterProductWithTiers(
+            SimulationCatalog cat,
+            string productId,
+            string displayName,
+            SectorType sector,
+            bool requiresRnd,
+            RecipeIngredient[] ingredients,
+            int refPrice,
+            int shipping,
+            int vol,
+            string machPrefix,
+            int ecoCost,
+            int stdCost,
+            int advCost,
+            int ecoOut,
+            int stdOut,
+            int advOut)
+        {
+            cat.RegisterProduct(new ProductSpec(productId, displayName, sector, requiresRnd, ingredients, refPrice, shipping, vol));
+            cat.RegisterMachine(new MachineSpec($"{machPrefix}_eco", $"Ekonomik {displayName} Makinesi", productId, MachineTier.Economic, ecoCost, 3, ecoOut, 60, 0.04f));
+            cat.RegisterMachine(new MachineSpec($"{machPrefix}_std", $"Standart {displayName} Makinesi", productId, MachineTier.Standard, stdCost, 2, stdOut, 75, 0.02f));
+            cat.RegisterMachine(new MachineSpec($"{machPrefix}_adv", $"Gelişmiş {displayName} Makinesi", productId, MachineTier.Advanced, advCost, 1, advOut, 90, 0.01f));
         }
     }
 }

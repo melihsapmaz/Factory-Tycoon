@@ -64,6 +64,12 @@ namespace FactoryTycoon.Simulation
         [SerializeField, Range(0.1f, 1f)] private float _buildingResaleFactor = 0.65f;
         [SerializeField, Range(0.1f, 1f)] private float _machineResaleFactor = 0.60f;
 
+        [Header("Optional Facility Building Bonuses")]
+        [SerializeField, Range(0, 15)] private int _cafeteriaBuildingMoraleBonus = 4;
+        [SerializeField, Range(0, 20)] private int _housingBuildingMoraleBonus = 6;
+        [SerializeField, Range(0f, 0.8f)] private float _vehicleGarageShippingDiscount = 0.35f;
+        [SerializeField, Range(0f, 1f)] private float _securityPostTheftMitigation = 0.65f;
+
         public string ProfileId => _profileId;
         public string DisplayName => _displayName;
 
@@ -106,7 +112,11 @@ namespace FactoryTycoon.Simulation
                 RetailStorePriceMarkup = _retailStorePriceMarkup,
                 DefaultFactoryAutomationSpendCap = _defaultFactoryAutomationSpendCap,
                 BuildingResaleFactor = _buildingResaleFactor,
-                MachineResaleFactor = _machineResaleFactor
+                MachineResaleFactor = _machineResaleFactor,
+                CafeteriaBuildingMoraleBonus = _cafeteriaBuildingMoraleBonus,
+                HousingBuildingMoraleBonus = _housingBuildingMoraleBonus,
+                VehicleGarageShippingDiscount = _vehicleGarageShippingDiscount,
+                SecurityPostTheftMitigation = _securityPostTheftMitigation
             };
         }
     }

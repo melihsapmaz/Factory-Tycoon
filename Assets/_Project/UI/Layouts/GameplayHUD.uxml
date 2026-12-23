@@ -74,6 +74,12 @@
                         <ui:Button name="BtnOpsClose" text="X" class="inspector-close-btn" />
                     </ui:VisualElement>
 
+                    <!-- SHARED ACTIVE PRODUCT SELECTOR (UNLOCKED SECTOR PRODUCTS) -->
+                    <ui:VisualElement name="ProductSelectorBar" class="product-selector-bar product-selector-bar--hidden">
+                        <ui:Label name="ProductSelectorTitle" text="AKTİF ÜRÜN SEÇİMİ (Su Isıtıcısı · Sv.1)" class="ops-info-title" picking-mode="Ignore" />
+                        <ui:VisualElement name="ProductPillsWrap" class="product-pills-wrap" />
+                    </ui:VisualElement>
+
                     <!-- TAB 1: PRODUCTION & MACHINES -->
                     <ui:VisualElement name="TabProduction" class="ops-section">
                         <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
@@ -439,6 +445,42 @@
                         </ui:VisualElement>
                         <ui:Label name="BuildTitle6" text="Fabrika Mağazası" class="build-card-title" picking-mode="Ignore" />
                         <ui:Label name="BuildCost6" text="17.000 $" class="build-card-meta" picking-mode="Ignore" />
+                    </ui:Button>
+
+                    <ui:Button name="BtnBuild7" class="build-card">
+                        <ui:VisualElement class="build-card-header" picking-mode="Ignore">
+                            <ui:Label text="8" class="build-card-hotkey" picking-mode="Ignore" />
+                            <ui:Label name="BuildSize7" text="1x1 · 2 gün" class="build-card-size" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:Label name="BuildTitle7" text="Güvenlik Noktası" class="build-card-title" picking-mode="Ignore" />
+                        <ui:Label name="BuildCost7" text="6.000 $" class="build-card-meta" picking-mode="Ignore" />
+                    </ui:Button>
+
+                    <ui:Button name="BtnBuild8" class="build-card">
+                        <ui:VisualElement class="build-card-header" picking-mode="Ignore">
+                            <ui:Label text="9" class="build-card-hotkey" picking-mode="Ignore" />
+                            <ui:Label name="BuildSize8" text="2x2 · 2 gün" class="build-card-size" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:Label name="BuildTitle8" text="Yemekhane" class="build-card-title" picking-mode="Ignore" />
+                        <ui:Label name="BuildCost8" text="14.000 $" class="build-card-meta" picking-mode="Ignore" />
+                    </ui:Button>
+
+                    <ui:Button name="BtnBuild9" class="build-card">
+                        <ui:VisualElement class="build-card-header" picking-mode="Ignore">
+                            <ui:Label text="0" class="build-card-hotkey" picking-mode="Ignore" />
+                            <ui:Label name="BuildSize9" text="2x3 · 3 gün" class="build-card-size" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:Label name="BuildTitle9" text="Lojman" class="build-card-title" picking-mode="Ignore" />
+                        <ui:Label name="BuildCost9" text="28.000 $" class="build-card-meta" picking-mode="Ignore" />
+                    </ui:Button>
+
+                    <ui:Button name="BtnBuild10" class="build-card">
+                        <ui:VisualElement class="build-card-header" picking-mode="Ignore">
+                            <ui:Label text="-" class="build-card-hotkey" picking-mode="Ignore" />
+                            <ui:Label name="BuildSize10" text="2x2 · 2 gün" class="build-card-size" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:Label name="BuildTitle10" text="Araç Garajı" class="build-card-title" picking-mode="Ignore" />
+                        <ui:Label name="BuildCost10" text="20.000 $" class="build-card-meta" picking-mode="Ignore" />
                     </ui:Button>
                 </ui:VisualElement>
 

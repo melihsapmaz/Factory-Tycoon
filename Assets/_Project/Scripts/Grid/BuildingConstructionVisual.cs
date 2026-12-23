@@ -130,6 +130,18 @@ namespace FactoryTycoon.Grid
                 case "retail_store":
                     BuildRetailStoreArchitecture(wallH, wallCenterY, roofY, mainWallMat, concreteMat, anthraciteMat, safetyYellowMat, skylightMat, accentOrangeMat);
                     break;
+                case "security_post":
+                    BuildSecurityPostArchitecture(wallH, wallCenterY, roofY, mainWallMat, concreteMat, anthraciteMat, safetyYellowMat, skylightMat, accentOrangeMat);
+                    break;
+                case "cafeteria":
+                    BuildCafeteriaArchitecture(wallH, wallCenterY, roofY, mainWallMat, concreteMat, anthraciteMat, safetyYellowMat, skylightMat, accentOrangeMat);
+                    break;
+                case "housing":
+                    BuildHousingArchitecture(wallH, wallCenterY, roofY, mainWallMat, concreteMat, anthraciteMat, safetyYellowMat, skylightMat, accentOrangeMat);
+                    break;
+                case "vehicle_garage":
+                    BuildVehicleGarageArchitecture(wallH, wallCenterY, roofY, mainWallMat, concreteMat, anthraciteMat, safetyYellowMat, skylightMat, accentOrangeMat);
+                    break;
                 default:
                     BuildDefaultArchitecture(wallH, wallCenterY, roofY, mainWallMat, anthraciteMat, skylightMat, accentOrangeMat);
                     break;
@@ -365,6 +377,94 @@ namespace FactoryTycoon.Grid
 
             CreatePart(_roofWindowsGroup.transform, "RoofCap", new Vector3(0f, roofY, 0f), new Vector3(_width + 0.1f, 0.24f, _depth + 0.1f), anthraciteMat);
             CreatePart(_detailsGroup.transform, "StoreHVAC", new Vector3(_width * 0.22f, roofY + 0.36f, _depth * 0.22f), new Vector3(0.75f, 0.45f, 0.75f), anthraciteMat);
+        }
+
+        private void BuildSecurityPostArchitecture(
+            float wallH, float wallCenterY, float roofY,
+            Material mainWallMat, Material concreteMat, Material anthraciteMat,
+            Material safetyYellowMat, Material skylightMat, Material accentOrangeMat)
+        {
+            // Compact guardhouse booth with 360° observation glass & gate barrier
+            CreatePart(_wallsGroup.transform, "BoothBase", new Vector3(0f, 0.32f + wallH * 0.26f, 0f), new Vector3(_width * 0.72f, wallH * 0.52f, _depth * 0.72f), mainWallMat);
+            CreatePart(_wallsGroup.transform, "ObservationGlass", new Vector3(0f, 0.32f + wallH * 0.72f, 0f), new Vector3(_width * 0.76f, wallH * 0.38f, _depth * 0.76f), skylightMat);
+            CreatePart(_wallsGroup.transform, "SecurityBand", new Vector3(0f, 0.32f + wallH * 0.50f, 0f), new Vector3(_width * 0.78f, 0.16f, _depth * 0.78f), safetyYellowMat);
+
+            // Overhanging visor roof
+            CreatePart(_roofWindowsGroup.transform, "GuardRoof", new Vector3(0f, roofY, 0f), new Vector3(_width * 0.96f, 0.24f, _depth * 0.96f), anthraciteMat);
+            CreatePart(_roofWindowsGroup.transform, "RoofTrim", new Vector3(0f, roofY + 0.14f, 0f), new Vector3(_width * 0.88f, 0.10f, _depth * 0.88f), safetyYellowMat);
+
+            // Rooftop amber beacon + security camera post + front boom barrier gate
+            CreatePart(_detailsGroup.transform, "BeaconBase", new Vector3(0f, roofY + 0.32f, 0f), new Vector3(0.42f, 0.26f, 0.42f), anthraciteMat);
+            CreatePart(_detailsGroup.transform, "SecurityBeacon", new Vector3(0f, roofY + 0.56f, 0f), new Vector3(0.28f, 0.28f, 0.28f), accentOrangeMat);
+            CreatePart(_detailsGroup.transform, "BarrierPost", new Vector3(-_width * 0.42f, 0.76f, -_depth * 0.42f), new Vector3(0.24f, 0.92f, 0.24f), safetyYellowMat);
+            CreatePart(_detailsGroup.transform, "BarrierArm", new Vector3(0.15f, 1.02f, -_depth * 0.42f), new Vector3(_width * 0.88f, 0.12f, 0.12f), accentOrangeMat);
+        }
+
+        private void BuildCafeteriaArchitecture(
+            float wallH, float wallCenterY, float roofY,
+            Material mainWallMat, Material concreteMat, Material anthraciteMat,
+            Material safetyYellowMat, Material skylightMat, Material accentOrangeMat)
+        {
+            // Bright welcoming dining hall with panoramic glass & orange terrace canopy
+            CreatePart(_wallsGroup.transform, "DiningBody", new Vector3(0f, wallCenterY, 0.35f), new Vector3(_width - 0.16f, wallH, _depth - 0.95f), mainWallMat);
+            CreatePart(_wallsGroup.transform, "PanoramicGlassS", new Vector3(0f, 0.32f + wallH * 0.46f, -_depth * 0.5f + 0.85f), new Vector3(_width * 0.78f, wallH * 0.56f, 0.14f), skylightMat);
+            CreatePart(_wallsGroup.transform, "SideGlassE", new Vector3(_width * 0.5f - 0.06f, 0.32f + wallH * 0.48f, 0.35f), new Vector3(0.12f, wallH * 0.48f, _depth * 0.52f), skylightMat);
+
+            // Warm orange dining terrace awning & outdoor picnic tables
+            CreatePart(_wallsGroup.transform, "TerraceAwning", new Vector3(0f, 0.32f + wallH * 0.76f, -_depth * 0.5f + 0.32f), new Vector3(_width * 0.86f, 0.18f, 1.15f), accentOrangeMat);
+            CreatePart(_detailsGroup.transform, "PatioTable1", new Vector3(-_width * 0.22f, 0.58f, -_depth * 0.5f + 0.32f), new Vector3(1.15f, 0.46f, 0.68f), safetyYellowMat);
+            CreatePart(_detailsGroup.transform, "PatioTable2", new Vector3(_width * 0.22f, 0.58f, -_depth * 0.5f + 0.32f), new Vector3(1.15f, 0.46f, 0.68f), safetyYellowMat);
+
+            CreatePart(_roofWindowsGroup.transform, "RoofCap", new Vector3(0f, roofY, 0.35f), new Vector3(_width + 0.08f, 0.26f, _depth - 0.75f), anthraciteMat);
+            CreatePart(_roofWindowsGroup.transform, "AtriumSkylight", new Vector3(0f, roofY + 0.22f, 0.35f), new Vector3(_width * 0.52f, 0.24f, _depth * 0.38f), skylightMat);
+            CreatePart(_detailsGroup.transform, "KitchenHoodVent", new Vector3(_width * 0.28f, roofY + 0.46f, _depth * 0.28f), new Vector3(0.85f, 0.62f, 0.85f), concreteMat);
+        }
+
+        private void BuildHousingArchitecture(
+            float wallH, float wallCenterY, float roofY,
+            Material mainWallMat, Material concreteMat, Material anthraciteMat,
+            Material safetyYellowMat, Material skylightMat, Material accentOrangeMat)
+        {
+            // Multi-story staff dormitory block with 3 residential window bands & concrete balconies
+            CreatePart(_wallsGroup.transform, "DormBody", new Vector3(0f, wallCenterY, 0f), new Vector3(_width - 0.18f, wallH, _depth - 0.18f), mainWallMat);
+            for (int floor = 0; floor < 3; floor++)
+            {
+                float fy = 0.32f + wallH * (0.20f + floor * 0.28f);
+                CreatePart(_wallsGroup.transform, $"WindowBand_F{floor + 1}", new Vector3(0f, fy, 0f), new Vector3(_width - 0.04f, wallH * 0.14f, _depth - 0.04f), skylightMat);
+                if (floor > 0)
+                {
+                    CreatePart(_wallsGroup.transform, $"Balcony_F{floor + 1}", new Vector3(0f, fy - wallH * 0.10f, -_depth * 0.5f - 0.22f), new Vector3(_width * 0.66f, 0.16f, 0.48f), concreteMat);
+                    CreatePart(_wallsGroup.transform, $"BalconyRail_F{floor + 1}", new Vector3(0f, fy - wallH * 0.02f, -_depth * 0.5f - 0.42f), new Vector3(_width * 0.66f, 0.22f, 0.08f), accentOrangeMat);
+                }
+            }
+
+            CreatePart(_wallsGroup.transform, "DormEntranceCanopy", new Vector3(0f, 1.42f, -_depth * 0.5f - 0.34f), new Vector3(_width * 0.38f, 0.18f, 0.72f), anthraciteMat);
+
+            // Stepped residential roof parapet & rooftop solar water heaters
+            CreatePart(_roofWindowsGroup.transform, "RoofSlab", new Vector3(0f, roofY, 0f), new Vector3(_width + 0.06f, 0.26f, _depth + 0.06f), anthraciteMat);
+            CreatePart(_roofWindowsGroup.transform, "PenthouseCore", new Vector3(0f, roofY + 0.42f, _depth * 0.12f), new Vector3(_width * 0.44f, 0.58f, _depth * 0.36f), concreteMat);
+            CreatePart(_detailsGroup.transform, "SolarHeater_1", new Vector3(-_width * 0.22f, roofY + 0.34f, -_depth * 0.26f), new Vector3(1.15f, 0.28f, 0.85f), skylightMat);
+            CreatePart(_detailsGroup.transform, "SolarHeater_2", new Vector3(_width * 0.22f, roofY + 0.34f, -_depth * 0.26f), new Vector3(1.15f, 0.28f, 0.85f), skylightMat);
+            CreatePart(_detailsGroup.transform, "WaterTank", new Vector3(0f, roofY + 0.88f, _depth * 0.12f), new Vector3(0.95f, 0.42f, 0.95f), safetyYellowMat);
+        }
+
+        private void BuildVehicleGarageArchitecture(
+            float wallH, float wallCenterY, float roofY,
+            Material mainWallMat, Material concreteMat, Material anthraciteMat,
+            Material safetyYellowMat, Material skylightMat, Material accentOrangeMat)
+        {
+            // Heavy logistics fleet garage with twin oversized truck bays & concrete drive apron
+            CreatePart(_wallsGroup.transform, "GarageBody", new Vector3(0f, wallCenterY, 0.22f), new Vector3(_width - 0.12f, wallH, _depth - 0.56f), mainWallMat);
+            CreatePart(_wallsGroup.transform, "FleetStripe", new Vector3(0f, 0.32f + wallH * 0.84f, 0.22f), new Vector3(_width - 0.02f, 0.26f, _depth - 0.46f), accentOrangeMat);
+
+            float bayOffset = _width * 0.24f;
+            CreateLoadingDock(_wallsGroup.transform, new Vector3(-bayOffset, 0.32f, -_depth * 0.5f + 0.50f), false, anthraciteMat, concreteMat, safetyYellowMat);
+            CreateLoadingDock(_wallsGroup.transform, new Vector3(bayOffset, 0.32f, -_depth * 0.5f + 0.50f), false, anthraciteMat, concreteMat, safetyYellowMat);
+
+            CreatePart(_roofWindowsGroup.transform, "RoofCap", new Vector3(0f, roofY, 0.22f), new Vector3(_width + 0.10f, 0.28f, _depth - 0.38f), anthraciteMat);
+            CreatePart(_roofWindowsGroup.transform, "GarageSkylight", new Vector3(0f, roofY + 0.18f, 0.22f), new Vector3(_width * 0.56f, 0.14f, _depth * 0.36f), skylightMat);
+            CreatePart(_detailsGroup.transform, "CompressorUnit", new Vector3(-_width * 0.32f, roofY + 0.42f, _depth * 0.28f), new Vector3(0.88f, 0.54f, 0.88f), safetyYellowMat);
+            CreatePart(_detailsGroup.transform, "FleetSign", new Vector3(0f, roofY + 0.50f, -_depth * 0.5f + 0.55f), new Vector3(_width * 0.56f, 0.52f, 0.16f), safetyYellowMat);
         }
 
         private void BuildDefaultArchitecture(

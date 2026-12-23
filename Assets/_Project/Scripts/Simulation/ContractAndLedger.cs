@@ -214,7 +214,8 @@ namespace FactoryTycoon.Simulation
             CompanyFinances finances,
             PeriodFinanceLedger ledger,
             int currentGameDay,
-            out int netRevenueAfterShipping)
+            out int netRevenueAfterShipping,
+            double shippingDiscountRatio = 0.0)
         {
             netRevenueAfterShipping = 0;
             if (contract == null || contract.IsDelivered || !_catalog.Products.TryGetValue(contract.ProductId, out var product))
@@ -228,7 +229,8 @@ namespace FactoryTycoon.Simulation
             }
 
             int revenue = contract.TotalRevenue;
-            int shippingCost = contract.Quantity * product.ShippingCostPerUnit;
+            double discount = Math.Clamp(shippingDiscountRatio, 0.0, 0.85);
+            int shippingCost = (int)Math.Round(contract.Quantity * product.ShippingCostPerUnit * (1.0 - discount));
 
             finances.Credit(revenue, $"Contract:{contract.ContractId}");
             finances.DeductMandatory(shippingCost, $"Shipping:{contract.ContractId}");

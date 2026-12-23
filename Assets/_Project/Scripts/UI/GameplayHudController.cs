@@ -72,6 +72,18 @@ namespace FactoryTycoon.UI
         private readonly VisualElement[] _opsTabPanels = new VisualElement[7];
 
         // Production / Supply / Contracts / Finance
+        private VisualElement _productSelectorBar;
+        private Label _productSelectorTitle;
+        private VisualElement _productPillsWrap;
+        private readonly Dictionary<string, Button> _productPillButtons = new Dictionary<string, Button>();
+        private readonly HashSet<string> _seenProductIdsScratch = new HashSet<string>();
+        private readonly List<string> _staleProductIdsScratch = new List<string>();
+        private Button _buyEcoMachineBtn;
+        private Button _buyStdMachineBtn;
+        private Button _buyAdvMachineBtn;
+        private Button _stockOrderBtn;
+        private Button _searchCustomerBtn;
+        private Button _startUrgeBtn;
         private Label _prodSummaryLabel;
         private Label _prodQueueLabel;
         private Label _supplyRawLabel;
@@ -181,7 +193,7 @@ namespace FactoryTycoon.UI
         private SectorType _pendingSector = SectorType.HomeAppliances;
 
         private readonly (GameSpeed Speed, Button Btn)[] _speedButtons = new (GameSpeed, Button)[7];
-        private readonly Button[] _buildCards = new Button[7];
+        private readonly Button[] _buildCards = new Button[11];
 
         private OpsTab _activeTab = OpsTab.None;
         private int _pointerHoverDepth;
@@ -408,6 +420,18 @@ namespace FactoryTycoon.UI
             }
 
             BindButton("BtnOpsClose", () => SetOpsTab(OpsTab.None));
+
+            _productSelectorBar = Root.Q<VisualElement>("ProductSelectorBar");
+            _productSelectorTitle = Root.Q<Label>("ProductSelectorTitle");
+            _productPillsWrap = Root.Q<VisualElement>("ProductPillsWrap");
+            _productPillButtons.Clear();
+
+            _buyEcoMachineBtn = Root.Q<Button>("BtnBuyEcoMachine");
+            _buyStdMachineBtn = Root.Q<Button>("BtnBuyStdMachine");
+            _buyAdvMachineBtn = Root.Q<Button>("BtnBuyAdvMachine");
+            _stockOrderBtn = Root.Q<Button>("BtnStockOrder50");
+            _searchCustomerBtn = Root.Q<Button>("BtnSearchCustomer");
+            _startUrgeBtn = Root.Q<Button>("BtnStartUrge");
 
             _prodSummaryLabel = Root.Q<Label>("ProdSummaryLabel");
             _prodQueueLabel = Root.Q<Label>("ProdQueueLabel");
@@ -915,6 +939,7 @@ namespace FactoryTycoon.UI
             if (Root == null) return;
 
             RefreshProductionAndSupply();
+            RefreshProductSelectorBar();
             RefreshContracts();
             RefreshHrTab();
             RefreshResearchTab();
@@ -924,9 +949,60 @@ namespace FactoryTycoon.UI
             RefreshStrikeAndEvents();
         }
 
+        private void RefreshProductSelectorBar()
+        {
+            if (_productSelectorBar == null || _productPillsWrap == null || _session == null) return;
+            bool showBar = _activeTab == OpsTab.Production || _activeTab == OpsTab.Supply || _activeTab == OpsTab.Contracts || _activeTab == OpsTab.Research;
+            _productSelectorBar.EnableInClassList("product-selector-bar--hidden", !showBar);
+            if (!showBar) return;
+
+            string selId = _session.SelectedProductId;
+            int selLvl = Math.Max(1, _session.Research.GetProductLevel(selId));
+            if (_productSelectorTitle != null)
+            {
+                _productSelectorTitle.text = $"AKTİF ÜRÜN: {FactorySessionController.GetProductDisplayNameTr(selId)} (Sv.{selLvl})";
+            }
+
+            var unlocked = _session.GetUnlockedSectorProducts();
+            _seenProductIdsScratch.Clear();
+            for (int i = 0; i < unlocked.Count; i++)
+            {
+                var p = unlocked[i];
+                _seenProductIdsScratch.Add(p.Id);
+                if (!_productPillButtons.TryGetValue(p.Id, out var btn))
+                {
+                    string capturedId = p.Id;
+                    btn = new Button(() =>
+                    {
+                        OnUiClickSfx?.Invoke();
+                        _session?.SetSelectedProduct(capturedId);
+                    })
+                    { text = p.DisplayName };
+                    btn.AddToClassList("product-pill");
+                    _productPillButtons[p.Id] = btn;
+                    _productPillsWrap.Add(btn);
+                }
+
+                btn.text = p.DisplayName;
+                btn.EnableInClassList("product-pill--active", p.Id == selId);
+            }
+
+            _staleProductIdsScratch.Clear();
+            foreach (var key in _productPillButtons.Keys)
+            {
+                if (!_seenProductIdsScratch.Contains(key)) _staleProductIdsScratch.Add(key);
+            }
+            for (int i = 0; i < _staleProductIdsScratch.Count; i++)
+            {
+                string key = _staleProductIdsScratch[i];
+                _productPillButtons[key].RemoveFromHierarchy();
+                _productPillButtons.Remove(key);
+            }
+        }
+
         private void RefreshProductionAndSupply()
         {
-            var prod = _session.Catalog.Products[_session.ActiveStarterProductId];
+            var prod = _session.Catalog.Products[_session.SelectedProductId];
 
             if (_prodSummaryLabel != null)
             {
@@ -937,13 +1013,25 @@ namespace FactoryTycoon.UI
                 else
                 {
                     int running = 0;
+                    int forSelected = 0;
                     for (int i = 0; i < _session.Production.Machines.Count; i++)
                     {
-                        if (_session.Production.Machines[i].AssignedOperators > 0) running++;
+                        var m = _session.Production.Machines[i];
+                        if (m.AssignedOperators > 0) running++;
+                        if (m.Spec.ProductId == prod.Id) forSelected++;
                     }
-                    _prodSummaryLabel.text = $"Makine: {_session.Production.Machines.Count}/{_session.MachineSlotCapacity} (Aktif: {running}) · Operatör: {_session.OperatorStaffCount}";
+                    _prodSummaryLabel.text = $"Makine: {_session.Production.Machines.Count}/{_session.MachineSlotCapacity} ({prod.DisplayName}: {forSelected} · Aktif: {running}) · Operatör: {_session.OperatorStaffCount}";
                 }
             }
+
+            var ecoSpec = _session.Catalog.FindMachineSpec(prod.Id, MachineTier.Economic);
+            var stdSpec = _session.Catalog.FindMachineSpec(prod.Id, MachineTier.Standard);
+            var advSpec = _session.Catalog.FindMachineSpec(prod.Id, MachineTier.Advanced);
+            if (_buyEcoMachineBtn != null && ecoSpec != null) _buyEcoMachineBtn.text = $"Eko {ecoSpec.PurchaseCost / 1000}k ({ecoSpec.DailyOutputAtFullStaff}/g)";
+            if (_buyStdMachineBtn != null && stdSpec != null) _buyStdMachineBtn.text = $"Std {stdSpec.PurchaseCost / 1000}k ({stdSpec.DailyOutputAtFullStaff}/g)";
+            if (_buyAdvMachineBtn != null && advSpec != null) _buyAdvMachineBtn.text = $"Gel {advSpec.PurchaseCost / 1000}k ({advSpec.DailyOutputAtFullStaff}/g)";
+            if (_stockOrderBtn != null) _stockOrderBtn.text = $"+50 Adet {prod.DisplayName} Stoğa Üret";
+            if (_searchCustomerBtn != null) _searchCustomerBtn.text = $"Yeni Müşteri Ara ({prod.DisplayName})";
 
             if (_prodQueueLabel != null)
             {
@@ -966,13 +1054,15 @@ namespace FactoryTycoon.UI
             if (_supplyShipLabel != null)
             {
                 int finishedQty = _session.ShippingWarehouse.GetTotalQuantity(prod.Id);
-                _supplyShipLabel.text = $"Sevkiyat Deposu: {_session.ShippingWarehouse.UsedVolume:N0} / {_session.ShippingWarehouse.TotalCapacity:N0} · {finishedQty} {prod.DisplayName}";
+                string fleetNote = _session.HasVehicleGarageReady ? " · Filo -%35" : "";
+                _supplyShipLabel.text = $"Sevkiyat Deposu: {_session.ShippingWarehouse.UsedVolume:N0} / {_session.ShippingWarehouse.TotalCapacity:N0} · {finishedQty} {prod.DisplayName}{fleetNote}";
             }
 
             if (_supplyRecipeLabel != null)
             {
                 int baseCost = (int)Math.Round(prod.CalculateBasePartsCost(_session.Catalog.Parts) * _session.Hr.AnnualPriceIndex);
-                _supplyRecipeLabel.text = $"{prod.DisplayName} parça: {baseCost} $/adet · Nakliye: {prod.ShippingCostPerUnit} $";
+                int shipCost = (int)Math.Round(prod.ShippingCostPerUnit * (1.0 - _session.ActiveShippingDiscountRatio));
+                _supplyRecipeLabel.text = $"{prod.DisplayName} parça: {baseCost} $/adet · Nakliye: {shipCost} $ · Hacim: {prod.VolumePerUnit}";
             }
         }
 
@@ -1362,8 +1452,8 @@ namespace FactoryTycoon.UI
 
             if (_urgeStatusLabel != null && _urgeProgressFill != null)
             {
-                string starterId = _session.ActiveStarterProductId;
-                int lvl = _session.Research.GetProductLevel(starterId);
+                string selectedId = _session.SelectedProductId;
+                int lvl = _session.Research.GetProductLevel(selectedId);
                 if (activeUrge != null)
                 {
                     _urgeStatusLabel.text = $"Geliştiriliyor: {FactorySessionController.GetProductDisplayNameTr(activeUrge.TargetProductId)} Sv.{activeUrge.TargetLevel} (%{activeUrge.ProgressPercent})";
@@ -1371,8 +1461,15 @@ namespace FactoryTycoon.UI
                 }
                 else
                 {
-                    _urgeStatusLabel.text = $"{FactorySessionController.GetProductDisplayNameTr(starterId)}: Seviye {lvl} / {_session.HrBalance.MaxProductLevel}";
+                    _urgeStatusLabel.text = $"{FactorySessionController.GetProductDisplayNameTr(selectedId)}: Seviye {lvl} / {_session.HrBalance.MaxProductLevel}";
                     _urgeProgressFill.style.width = Length.Percent(lvl * 20);
+                }
+
+                if (_startUrgeBtn != null)
+                {
+                    _startUrgeBtn.text = lvl < _session.HrBalance.MaxProductLevel
+                        ? $"{FactorySessionController.GetProductDisplayNameTr(selectedId)} Sv.{lvl + 1} Yükselt ({_session.HrBalance.DefaultProductUpgradeCost:N0} $)"
+                        : $"{FactorySessionController.GetProductDisplayNameTr(selectedId)} Maks. Seviye (Sv.{lvl})";
                 }
             }
         }
@@ -1689,7 +1786,15 @@ namespace FactoryTycoon.UI
                 }
                 else
                 {
-                    _inspectorSub.text = $"{placed.RotatedFootprint} · {(completed ? "Faaliyette" : "İnşaat Halinde")}";
+                    string bonusTag = placed.DefinitionId switch
+                    {
+                        "security_post" when completed => " · Hırsızlık -%65 & Prestij",
+                        "cafeteria" when completed => $" · +{_session?.ScalingBalance.CafeteriaBuildingMoraleBonus ?? 4} Moral/dönem",
+                        "housing" when completed => $" · +{_session?.ScalingBalance.HousingBuildingMoraleBonus ?? 6} Moral/dönem",
+                        "vehicle_garage" when completed => $" · Filo Nakliye -%{(_session?.ScalingBalance.VehicleGarageShippingDiscount ?? 0.35) * 100:0}",
+                        _ => string.Empty
+                    };
+                    _inspectorSub.text = $"{placed.RotatedFootprint} · {(completed ? "Faaliyette" : "İnşaat Halinde")}{bonusTag}";
                 }
             }
 

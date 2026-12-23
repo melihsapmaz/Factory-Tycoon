@@ -68,13 +68,15 @@ namespace FactoryTycoon.Simulation
             HrSystem hr,
             CompanyFinances finances,
             bool hasRunningMachines,
-            double priceIndex = 1.0)
+            double priceIndex = 1.0,
+            bool hasSecurityPostBuilding = false,
+            double securityPostMitigation = 0.65)
         {
             if (!CanTriggerRandomEvent(currentGameDay)) return null;
             if (_rng.NextDouble() >= _balance.DailyRandomEventBaseChance) return null;
 
             UnusualEventType picked = PickEventType(hasRunningMachines);
-            return TriggerSpecificEvent(currentGameDay, picked, hr, finances, priceIndex);
+            return TriggerSpecificEvent(currentGameDay, picked, hr, finances, priceIndex, hasSecurityPostBuilding, securityPostMitigation);
         }
 
         public UnusualEventRecord TriggerSpecificEvent(
@@ -82,7 +84,9 @@ namespace FactoryTycoon.Simulation
             UnusualEventType eventType,
             HrSystem hr,
             CompanyFinances finances,
-            double priceIndex = 1.0)
+            double priceIndex = 1.0,
+            bool hasSecurityPostBuilding = false,
+            double securityPostMitigation = 0.65)
         {
             double scale = Math.Max(0.5, priceIndex);
             UnusualEventRecord rec;
@@ -151,6 +155,19 @@ namespace FactoryTycoon.Simulation
                             "Hırsızlık Engellendi",
                             $"Güvenlik personeli (İçgüdü {bestSecurity}) gece hırsızlık girişimini durdurdu! Kayıp: 0 $.",
                             0,
+                            wasMitigated: true);
+                    }
+                    else if (hasSecurityPostBuilding)
+                    {
+                        double mit = Math.Clamp(securityPostMitigation, 0.0, 0.95);
+                        int loss = (int)Math.Round(_balance.TheftBaseLoss * scale * (1.0 - mit));
+                        finances?.DeductMandatory(loss, "Event:TheftLossMitigated");
+                        rec = new UnusualEventRecord(
+                            currentGameDay,
+                            eventType,
+                            "Hırsızlık (Güvenlik Noktası Müdahalesi)",
+                            $"Güvenlik Noktası kameraları/bariyeri sayesinde kayıp %{mit * 100:0} azaltıldı! Net kayıp: -{loss:N0} $.",
+                            loss,
                             wasMitigated: true);
                     }
                     else

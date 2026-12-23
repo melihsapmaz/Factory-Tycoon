@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b87b31270abcfc48ae067471d0079ff, type: 3}
+  m_Name: Machine_Microwave_Economic
+  m_EditorClassIdentifier: FactoryTycoon.Simulation::FactoryTycoon.Simulation.MachineDefinitionAsset
+  _id: mach_microwave_eco
+  _displayName: "Ekonomik Mikrodalga F\u0131r\u0131n Makinesi"
+  _product: {fileID: 11400000, guid: 447b21bad67784547a41d0b026e1ecf4, type: 2}
+  _tier: 0
+  _purchaseCost: 28000
+  _requiredOperators: 3
+  _dailyOutputAtFullStaff: 18
+  _qualityScore: 60
+  _defectRate: 0.04

@@ -533,6 +533,10 @@ namespace FactoryTycoon.Grid
             if (keyboard.digit5Key.wasPressedThisFrame) { SelectBuilding(4); return true; }
             if (keyboard.digit6Key.wasPressedThisFrame) { SelectBuilding(5); return true; }
             if (keyboard.digit7Key.wasPressedThisFrame) { SelectBuilding(6); return true; }
+            if (keyboard.digit8Key.wasPressedThisFrame) { SelectBuilding(7); return true; }
+            if (keyboard.digit9Key.wasPressedThisFrame) { SelectBuilding(8); return true; }
+            if (keyboard.digit0Key.wasPressedThisFrame) { SelectBuilding(9); return true; }
+            if (keyboard.minusKey.wasPressedThisFrame) { SelectBuilding(10); return true; }
             return false;
         }
 
