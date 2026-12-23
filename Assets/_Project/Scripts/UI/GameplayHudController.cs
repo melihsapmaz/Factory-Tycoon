@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using FactoryTycoon.Audio;
 using FactoryTycoon.Camera;
 using FactoryTycoon.Core;
 using FactoryTycoon.Grid;
@@ -28,6 +29,7 @@ namespace FactoryTycoon.UI
         [SerializeField] private GridSystemView _gridSystemView;
         [SerializeField] private FactorySessionController _session;
         [SerializeField] private IsometricCameraController _cameraController;
+        [SerializeField] private FactoryAudioManager _audioManager;
         [SerializeField, Min(1f)] private float _toastDurationSeconds = 5f;
 
         public event Action OnUiClickSfx;
@@ -45,6 +47,18 @@ namespace FactoryTycoon.UI
         private Label _warehouseLabel;
         private Button _buildToggleBtn;
         private VisualElement _buildDrawer;
+        private Button _audioToggleBtn;
+        private VisualElement _audioSettingsCard;
+        private Label _lblAudioMaster;
+        private Label _lblAudioMusic;
+        private Label _lblAudioSfx;
+        private Label _lblAudioAmbient;
+        private Slider _sldAudioMaster;
+        private Slider _sldAudioMusic;
+        private Slider _sldAudioSfx;
+        private Slider _sldAudioAmbient;
+        private Button _btnAudioMute;
+        private bool _isAudioPanelOpen;
 
         // Toast Stack & Inspector
         private sealed class ActiveToastEntry
@@ -207,6 +221,7 @@ namespace FactoryTycoon.UI
             if (!_gridSystemView) _gridSystemView = FindAnyObjectByType<GridSystemView>();
             if (!_session) _session = FindAnyObjectByType<FactorySessionController>();
             if (!_cameraController) _cameraController = FindAnyObjectByType<IsometricCameraController>();
+            if (!_audioManager) _audioManager = FindAnyObjectByType<FactoryAudioManager>();
         }
 
         private void OnEnable()
@@ -264,6 +279,8 @@ namespace FactoryTycoon.UI
 
             RegisterHoverBlocking(Root.Q<VisualElement>("CalendarPanel"));
             RegisterHoverBlocking(Root.Q<VisualElement>("KpiPanel"));
+            RegisterHoverBlocking(_audioToggleBtn);
+            RegisterHoverBlocking(_audioSettingsCard);
             RegisterHoverBlocking(_buildToggleBtn);
             RegisterHoverBlocking(_buildDrawer);
             RegisterHoverBlocking(_inspectorCard);
@@ -285,6 +302,7 @@ namespace FactoryTycoon.UI
             _warehouseLabel = Root.Q<Label>("WarehouseValueLabel");
             _buildToggleBtn = Root.Q<Button>("BtnBuildToggle");
             _buildDrawer = Root.Q<VisualElement>("BuildDrawer");
+            QueryAudioControls();
 
             var speedMap = new (GameSpeed speed, string name)[]
             {
@@ -338,6 +356,101 @@ namespace FactoryTycoon.UI
                         }
                     };
                 }
+            }
+        }
+
+        private void QueryAudioControls()
+        {
+            _audioToggleBtn = Root.Q<Button>("BtnAudioToggle");
+            _audioSettingsCard = Root.Q<VisualElement>("AudioSettingsCard");
+            _lblAudioMaster = Root.Q<Label>("LblAudioMaster");
+            _lblAudioMusic = Root.Q<Label>("LblAudioMusic");
+            _lblAudioSfx = Root.Q<Label>("LblAudioSfx");
+            _lblAudioAmbient = Root.Q<Label>("LblAudioAmbient");
+            _sldAudioMaster = Root.Q<Slider>("SldAudioMaster");
+            _sldAudioMusic = Root.Q<Slider>("SldAudioMusic");
+            _sldAudioSfx = Root.Q<Slider>("SldAudioSfx");
+            _sldAudioAmbient = Root.Q<Slider>("SldAudioAmbient");
+            _btnAudioMute = Root.Q<Button>("BtnAudioMute");
+
+            if (_audioToggleBtn != null)
+            {
+                _audioToggleBtn.clicked += () =>
+                {
+                    OnUiClickSfx?.Invoke();
+                    SetAudioPanelOpen(!_isAudioPanelOpen);
+                };
+            }
+
+            BindButton("BtnAudioClose", () => SetAudioPanelOpen(false));
+            BindButton("BtnAudioMute", () =>
+            {
+                _audioManager?.ToggleMute();
+                RefreshAudioControls();
+            });
+            BindButton("BtnAudioTest", () => _audioManager?.PlaySfx(SoundEffectId.CashRegister, 1.0f, 0f));
+
+            _sldAudioMaster?.RegisterValueChangedCallback(evt =>
+            {
+                _audioManager?.SetMasterVolume(evt.newValue / 100f);
+                RefreshAudioLabelsOnly();
+            });
+            _sldAudioMusic?.RegisterValueChangedCallback(evt =>
+            {
+                _audioManager?.SetMusicVolume(evt.newValue / 100f);
+                RefreshAudioLabelsOnly();
+            });
+            _sldAudioSfx?.RegisterValueChangedCallback(evt =>
+            {
+                _audioManager?.SetSfxVolume(evt.newValue / 100f);
+                RefreshAudioLabelsOnly();
+            });
+            _sldAudioAmbient?.RegisterValueChangedCallback(evt =>
+            {
+                _audioManager?.SetAmbientVolume(evt.newValue / 100f);
+                RefreshAudioLabelsOnly();
+            });
+
+            RefreshAudioControls();
+        }
+
+        public void SetAudioPanelOpen(bool open)
+        {
+            _isAudioPanelOpen = open;
+            _audioSettingsCard?.EnableInClassList("audio-settings-card--hidden", !open);
+            if (!open) _pointerHoverDepth = 0;
+            RefreshAudioControls();
+        }
+
+        private void RefreshAudioControls()
+        {
+            if (_audioManager == null) return;
+            var s = _audioManager.Settings;
+            _sldAudioMaster?.SetValueWithoutNotify(Mathf.Round(s.MasterVolume * 100f));
+            _sldAudioMusic?.SetValueWithoutNotify(Mathf.Round(s.MusicVolume * 100f));
+            _sldAudioSfx?.SetValueWithoutNotify(Mathf.Round(s.SfxVolume * 100f));
+            _sldAudioAmbient?.SetValueWithoutNotify(Mathf.Round(s.AmbientVolume * 100f));
+            RefreshAudioLabelsOnly();
+        }
+
+        private void RefreshAudioLabelsOnly()
+        {
+            if (_audioManager == null) return;
+            var s = _audioManager.Settings;
+            if (_lblAudioMaster != null) _lblAudioMaster.text = $"Genel Ses: %{Mathf.RoundToInt(s.MasterVolume * 100f)}";
+            if (_lblAudioMusic != null) _lblAudioMusic.text = $"Müzik: %{Mathf.RoundToInt(s.MusicVolume * 100f)}";
+            if (_lblAudioSfx != null) _lblAudioSfx.text = $"Efektler (SFX): %{Mathf.RoundToInt(s.SfxVolume * 100f)}";
+            if (_lblAudioAmbient != null) _lblAudioAmbient.text = $"Fabrika Ortamı: %{Mathf.RoundToInt(s.AmbientVolume * 100f)}";
+            if (_btnAudioMute != null)
+            {
+                _btnAudioMute.text = s.IsMuted ? "Sesi Aç" : "Tümünü Sustur";
+                _btnAudioMute.EnableInClassList("ops-action-btn--danger", s.IsMuted);
+            }
+            if (_audioToggleBtn != null)
+            {
+                _audioToggleBtn.text = s.IsMuted ? "SESSİZ" : "SES";
+                _audioToggleBtn.EnableInClassList("audio-toggle-btn--muted", s.IsMuted);
+                _audioToggleBtn.EnableInClassList("audio-toggle-btn--active", _isAudioPanelOpen && !s.IsMuted);
             }
         }
 
