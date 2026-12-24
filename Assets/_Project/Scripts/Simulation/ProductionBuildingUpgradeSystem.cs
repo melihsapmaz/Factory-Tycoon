@@ -98,20 +98,22 @@ namespace FactoryTycoon.Simulation
             reason = null;
             if (string.IsNullOrEmpty(buildingInstanceId))
             {
-                reason = "Geçersiz bina kimliği.";
+                reason = Loc.Bi("Geçersiz bina kimliği.", "Invalid building ID.");
                 return false;
             }
 
             int current = GetLevel(buildingInstanceId);
             if (current >= _balance.MaxProductionBuildingLevel)
             {
-                reason = $"Üretim binası zaten maksimum seviyede (Seviye {_balance.MaxProductionBuildingLevel}).";
+                reason = Loc.Bi(
+                    $"Üretim binası zaten maksimum seviyede (Seviye {_balance.MaxProductionBuildingLevel}).",
+                    $"Production Hall is already at max level (Lv.{_balance.MaxProductionBuildingLevel}).");
                 return false;
             }
 
             if (_activeUpgrades.ContainsKey(buildingInstanceId))
             {
-                reason = "Bu binada zaten devam eden bir seviye yükseltmesi var.";
+                reason = Loc.Bi("Bu binada zaten devam eden bir seviye yükseltmesi var.", "An upgrade is already in progress on this building.");
                 return false;
             }
 
@@ -119,7 +121,9 @@ namespace FactoryTycoon.Simulation
             int cost = GetNextUpgradeCost(buildingInstanceId, priceIndex);
             if (finances != null && !finances.TrySpend(cost, $"UpgradeBuilding:{buildingInstanceId}:Lv{target}"))
             {
-                reason = $"Yükseltme için yetersiz nakit ({cost:N0} $ gerekli).";
+                reason = Loc.Bi(
+                    $"Yükseltme için yetersiz nakit ({Loc.FormatCash(cost)} gerekli).",
+                    $"Insufficient funds for upgrade ({Loc.FormatCash(cost)} required).");
                 return false;
             }
 

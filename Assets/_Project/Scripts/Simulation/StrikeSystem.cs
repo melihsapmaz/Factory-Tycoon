@@ -120,7 +120,9 @@ namespace FactoryTycoon.Simulation
                     ApplyHappinessDeltaToAll(hr, _balance.StrikeBreachHappinessPenalty);
                     var breached = CurrentDemand;
                     State = StrikeState.ActiveStrike;
-                    CurrentDemand = BuildDemand(currentGameDay, hr, "Taahhüt edilen termin tarihinde talepler yerine getirilmedi!");
+                    CurrentDemand = BuildDemand(currentGameDay, hr, Loc.Bi(
+                        "Taahhüt edilen termin tarihinde talepler yerine getirilmedi!",
+                        "Promised strike demands were not fulfilled by the deadline!"));
                     TotalStrikesTriggered++;
                     OnStrikePromiseBreached?.Invoke(breached);
                     OnStrikeStarted?.Invoke(CurrentDemand);
@@ -144,8 +146,12 @@ namespace FactoryTycoon.Simulation
                 if (ConsecutiveLowMoraleDays >= _balance.StrikeTriggerConsecutiveLowDays)
                 {
                     TriggerStrikeNow(currentGameDay, hr, isCashNegative
-                        ? "Nakit sıkıntısı ve düşük çalışan morali nedeniyle fabrika genelinde grev başladı!"
-                        : "Kritik derecede düşen çalışan memnuniyeti nedeniyle fabrika genelinde grev başladı!");
+                        ? Loc.Bi(
+                            "Nakit sıkıntısı ve düşük çalışan morali nedeniyle fabrika genelinde grev başladı!",
+                            "Factory-wide strike began due to cash shortage and low staff morale!")
+                        : Loc.Bi(
+                            "Kritik derecede düşen çalışan memnuniyeti nedeniyle fabrika genelinde grev başladı!",
+                            "Factory-wide strike began due to critically low employee morale!"));
                 }
             }
             else

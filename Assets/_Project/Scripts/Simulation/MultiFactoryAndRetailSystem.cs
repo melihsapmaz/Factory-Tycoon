@@ -119,19 +119,25 @@ namespace FactoryTycoon.Simulation
 
             if (!isUnlockedByProgression)
             {
-                reason = $"İkinci bağımsız tesis için Prestij {_balance.UnlockSecondFactoryMinPrestige}+ ve {_balance.UnlockSecondFactoryMinDeliveries}+ teslimat gerekir.";
+                reason = Loc.Bi(
+                    $"İkinci bağımsız tesis için Prestij {_balance.UnlockSecondFactoryMinPrestige}+ ve {_balance.UnlockSecondFactoryMinDeliveries}+ teslimat gerekir.",
+                    $"2nd independent factory requires Prestige {_balance.UnlockSecondFactoryMinPrestige}+ and {_balance.UnlockSecondFactoryMinDeliveries}+ deliveries.");
                 return false;
             }
 
             int cost = CalculateIndependentFactoryLandCost(distanceFromCenterKm, priceIndex);
             if (finances != null && !finances.TrySpend(cost, $"BuyFactorySite:{distanceFromCenterKm}km"))
             {
-                reason = $"Yeni tesis arsası için yetersiz nakit ({cost:N0} $ gerekli).";
+                reason = Loc.Bi(
+                    $"Yeni tesis arsası için yetersiz nakit ({Loc.FormatCash(cost)} gerekli).",
+                    $"Insufficient funds for new factory plot ({Loc.FormatCash(cost)} required).");
                 return false;
             }
 
             string id = $"factory_{_factories.Count + 1}";
-            string label = string.IsNullOrWhiteSpace(name) ? $"Fabrika #{_factories.Count + 1} ({distanceFromCenterKm} km)" : name.Trim();
+            string label = string.IsNullOrWhiteSpace(name)
+                ? Loc.Bi($"Fabrika #{_factories.Count + 1} ({distanceFromCenterKm} km)", $"Factory #{_factories.Count + 1} ({distanceFromCenterKm} km)")
+                : name.Trim();
             int siteIndex = _factories.Count; // 1 = 2nd factory, 2 = 3rd factory...
             int originX = siteIndex % 2 == 1 ? 10 : 0;
             int originZ = (siteIndex / 2) * 8;
@@ -165,14 +171,16 @@ namespace FactoryTycoon.Simulation
             reason = null;
             if (!IsAutomationPermanentlyUnlocked && enabled)
             {
-                reason = $"Tesis otomasyonu toplam {_balance.AutomationPermanentStaffThreshold} personele ulaşınca kalıcı açılır.";
+                reason = Loc.Bi(
+                    $"Tesis otomasyonu toplam {_balance.AutomationPermanentStaffThreshold} personele ulaşınca kalıcı açılır.",
+                    $"Site automation permanently unlocks at {_balance.AutomationPermanentStaffThreshold} total staff.");
                 return false;
             }
 
             var site = FindFactory(factoryId);
             if (site == null)
             {
-                reason = "Fabrika bulunamadı.";
+                reason = Loc.Bi("Fabrika bulunamadı.", "Factory site not found.");
                 return false;
             }
 

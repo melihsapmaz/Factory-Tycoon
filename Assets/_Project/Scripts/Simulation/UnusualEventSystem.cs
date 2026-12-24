@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using FactoryTycoon.Core;
 
 namespace FactoryTycoon.Simulation
 {
@@ -100,8 +101,10 @@ namespace FactoryTycoon.Simulation
                     rec = new UnusualEventRecord(
                         currentGameDay,
                         eventType,
-                        "Makine Arızası",
-                        $"Üretim hattında ani mekanik arıza çıktı. Acil bakım ve yedek parça gideri: -{cost:N0} $.",
+                        Loc.Bi("Makine Arızası", "Machine Breakdown"),
+                        Loc.Bi(
+                            $"Üretim hattında ani mekanik arıza çıktı. Acil bakım ve yedek parça gideri: -{Loc.FormatCash(cost)}.",
+                            $"Sudden mechanical failure on the production line. Emergency repair & parts cost: -{Loc.FormatCash(cost)}."),
                         cost,
                         wasMitigated: false);
                     break;
@@ -122,10 +125,14 @@ namespace FactoryTycoon.Simulation
                     ApplyHappinessDelta(hr, moodHit);
 
                     string desc = hasOsha
-                        ? $"Küçük iş kazası İSG önlemleriyle hafif atlatıldı! Gider: -{netCost:N0} $ (Mutluluk {moodHit})."
-                        : $"Atölyede iş kazası yaşandı! Tedavi & tazminat: -{netCost:N0} $ (Mutluluk {moodHit}). İSG açılması önerilir.";
+                        ? Loc.Bi(
+                            $"Küçük iş kazası İSG önlemleriyle hafif atlatıldı! Gider: -{Loc.FormatCash(netCost)} (Mutluluk {moodHit}).",
+                            $"Minor workplace incident contained by OSHA measures! Cost: -{Loc.FormatCash(netCost)} (Morale {moodHit}).")
+                        : Loc.Bi(
+                            $"Atölyede iş kazası yaşandı! Tedavi & tazminat: -{Loc.FormatCash(netCost)} (Mutluluk {moodHit}). İSG açılması önerilir.",
+                            $"Workplace accident occurred! Medical & compensation: -{Loc.FormatCash(netCost)} (Morale {moodHit}). Enable OSHA.");
 
-                    rec = new UnusualEventRecord(currentGameDay, eventType, "İş Kazası", desc, netCost, wasMitigated: hasOsha);
+                    rec = new UnusualEventRecord(currentGameDay, eventType, Loc.Bi("İş Kazası", "Workplace Accident"), desc, netCost, wasMitigated: hasOsha);
                     break;
                 }
 
@@ -136,8 +143,10 @@ namespace FactoryTycoon.Simulation
                     rec = new UnusualEventRecord(
                         currentGameDay,
                         eventType,
-                        "Elektrik Kesintisi",
-                        $"Sanayi bölgesinde şebeke kesintisi oldu. Jeneratör devreye alındı; yakıt gideri: -{fuelCost:N0} $.",
+                        Loc.Bi("Elektrik Kesintisi", "Power Outage"),
+                        Loc.Bi(
+                            $"Sanayi bölgesinde şebeke kesintisi oldu. Jeneratör devreye alındı; yakıt gideri: -{Loc.FormatCash(fuelCost)}.",
+                            $"Industrial grid blackout! Backup generator kicked in; fuel cost: -{Loc.FormatCash(fuelCost)}."),
                         fuelCost,
                         wasMitigated: true);
                     break;
@@ -152,8 +161,10 @@ namespace FactoryTycoon.Simulation
                         rec = new UnusualEventRecord(
                             currentGameDay,
                             eventType,
-                            "Hırsızlık Engellendi",
-                            $"Güvenlik personeli (İçgüdü {bestSecurity}) gece hırsızlık girişimini durdurdu! Kayıp: 0 $.",
+                            Loc.Bi("Hırsızlık Engellendi", "Theft Prevented"),
+                            Loc.Bi(
+                                $"Güvenlik personeli (İçgüdü {bestSecurity}) gece hırsızlık girişimini durdurdu! Kayıp: 0 $.",
+                                $"Security guard (Instinct {bestSecurity}) stopped a night break-in! Loss: $0."),
                             0,
                             wasMitigated: true);
                     }
@@ -165,8 +176,10 @@ namespace FactoryTycoon.Simulation
                         rec = new UnusualEventRecord(
                             currentGameDay,
                             eventType,
-                            "Hırsızlık (Güvenlik Noktası Müdahalesi)",
-                            $"Güvenlik Noktası kameraları/bariyeri sayesinde kayıp %{mit * 100:0} azaltıldı! Net kayıp: -{loss:N0} $.",
+                            Loc.Bi("Hırsızlık (Güvenlik Noktası Müdahalesi)", "Theft (Security Post Response)"),
+                            Loc.Bi(
+                                $"Güvenlik Noktası kameraları/bariyeri sayesinde kayıp %{mit * 100:0} azaltıldı! Net kayıp: -{Loc.FormatCash(loss)}.",
+                                $"Security Post cameras & gate reduced losses by {mit * 100:0}%! Net loss: -{Loc.FormatCash(loss)}."),
                             loss,
                             wasMitigated: true);
                     }
@@ -177,8 +190,10 @@ namespace FactoryTycoon.Simulation
                         rec = new UnusualEventRecord(
                             currentGameDay,
                             eventType,
-                            "Depoda Hırsızlık",
-                            $"Güvenlik yetersizliği nedeniyle tesis hırsızlığa uğradı! Zarar: -{loss:N0} $.",
+                            Loc.Bi("Depoda Hırsızlık", "Warehouse Theft"),
+                            Loc.Bi(
+                                $"Güvenlik yetersizliği nedeniyle tesis hırsızlığa uğradı! Zarar: -{Loc.FormatCash(loss)}.",
+                                $"The facility was burglarized due to low security! Loss: -{Loc.FormatCash(loss)}."),
                             loss,
                             wasMitigated: false);
                     }
@@ -195,10 +210,14 @@ namespace FactoryTycoon.Simulation
                     finances?.DeductMandatory(netDamage, "Event:NaturalDisaster");
 
                     string desc = insured
-                        ? $"Fırtına hasarı oluştu; Afet Sigortası %{Math.Round(_balance.InsuranceCoverageRate * 100)}'ini karşıladı! Net gider: -{netDamage:N0} $."
-                        : $"Şiddetli fırtına tesiste hasar verdi! Sigortasız onarım gideri: -{netDamage:N0} $.";
+                        ? Loc.Bi(
+                            $"Fırtına hasarı oluştu; Afet Sigortası %{Math.Round(_balance.InsuranceCoverageRate * 100)}'ini karşıladı! Net gider: -{Loc.FormatCash(netDamage)}.",
+                            $"Storm damage occurred; Disaster Insurance covered {Math.Round(_balance.InsuranceCoverageRate * 100)}%! Net cost: -{Loc.FormatCash(netDamage)}.")
+                        : Loc.Bi(
+                            $"Şiddetli fırtına tesiste hasar verdi! Sigortasız onarım gideri: -{Loc.FormatCash(netDamage)}.",
+                            $"Severe storm damaged the facility! Uninsured repair cost: -{Loc.FormatCash(netDamage)}.");
 
-                    rec = new UnusualEventRecord(currentGameDay, UnusualEventType.NaturalDisaster, "Doğal Afet", desc, netDamage, wasMitigated: insured);
+                    rec = new UnusualEventRecord(currentGameDay, UnusualEventType.NaturalDisaster, Loc.Bi("Doğal Afet", "Natural Disaster"), desc, netDamage, wasMitigated: insured);
                     break;
                 }
             }

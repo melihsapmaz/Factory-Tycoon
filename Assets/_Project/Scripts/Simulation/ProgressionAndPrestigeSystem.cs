@@ -15,17 +15,21 @@ namespace FactoryTycoon.Simulation
 
     public sealed class MilestoneDefinition
     {
+        private readonly string _titleTr;
+        private readonly string _titleEn;
+
         public string Id { get; }
-        public string Title { get; }
+        public string Title => Loc.Bi(_titleTr, _titleEn);
         public MilestoneTriggerType TriggerType { get; }
         public int TargetValue { get; }
         public int CashReward { get; }
         public string UnlockTag { get; }
 
-        public MilestoneDefinition(string id, string title, MilestoneTriggerType triggerType, int targetValue, int cashReward, string unlockTag = null)
+        public MilestoneDefinition(string id, string titleTr, string titleEn, MilestoneTriggerType triggerType, int targetValue, int cashReward, string unlockTag = null)
         {
             Id = id;
-            Title = title;
+            _titleTr = titleTr;
+            _titleEn = string.IsNullOrEmpty(titleEn) ? titleTr : titleEn;
             TriggerType = triggerType;
             TargetValue = targetValue;
             CashReward = cashReward;
@@ -117,13 +121,13 @@ namespace FactoryTycoon.Simulation
         private void SeedDefaultMilestones()
         {
             _milestones.Clear();
-            _milestones.Add(new MilestoneDefinition("ms_first_ship", "İlk Teslimat", MilestoneTriggerType.ShipmentsCompleted, 1, 2_500, "fast_stock"));
-            _milestones.Add(new MilestoneDefinition("ms_prod_500", "500 Ürün Üretimi", MilestoneTriggerType.TotalUnitsProduced, 500, 4_000));
-            _milestones.Add(new MilestoneDefinition("ms_staff_15", "Büyüyen Ekip (15 Personel)", MilestoneTriggerType.StaffCount, 15, 5_000, "staff_training"));
-            _milestones.Add(new MilestoneDefinition("ms_rev_250k", "250.000 $ Toplam Gelir", MilestoneTriggerType.TotalRevenueEarned, 250_000, 10_000));
-            _milestones.Add(new MilestoneDefinition("ms_prestige_35", "Saygın Marka (Prestij 35)", MilestoneTriggerType.Prestige, _balance.UnlockSecondFactoryMinPrestige, 12_000, "second_factory"));
-            _milestones.Add(new MilestoneDefinition("ms_ship_10", "10 Başarılı Sevkiyat", MilestoneTriggerType.ShipmentsCompleted, _balance.UnlockSecondFactoryMinDeliveries, 8_000));
-            _milestones.Add(new MilestoneDefinition("ms_prestige_70", "Sektör Liderliği (Prestij 70)", MilestoneTriggerType.Prestige, 70, 25_000));
+            _milestones.Add(new MilestoneDefinition("ms_first_ship", "İlk Teslimat", "First Delivery", MilestoneTriggerType.ShipmentsCompleted, 1, 2_500, "fast_stock"));
+            _milestones.Add(new MilestoneDefinition("ms_prod_500", "500 Ürün Üretimi", "500 Units Produced", MilestoneTriggerType.TotalUnitsProduced, 500, 4_000));
+            _milestones.Add(new MilestoneDefinition("ms_staff_15", "Büyüyen Ekip (15 Personel)", "Growing Team (15 Staff)", MilestoneTriggerType.StaffCount, 15, 5_000, "staff_training"));
+            _milestones.Add(new MilestoneDefinition("ms_rev_250k", "250.000 $ Toplam Gelir", "$250,000 Total Revenue", MilestoneTriggerType.TotalRevenueEarned, 250_000, 10_000));
+            _milestones.Add(new MilestoneDefinition("ms_prestige_35", "Saygın Marka (Prestij 35)", "Trusted Brand (Prestige 35)", MilestoneTriggerType.Prestige, _balance.UnlockSecondFactoryMinPrestige, 12_000, "second_factory"));
+            _milestones.Add(new MilestoneDefinition("ms_ship_10", "10 Başarılı Sevkiyat", "10 Successful Shipments", MilestoneTriggerType.ShipmentsCompleted, _balance.UnlockSecondFactoryMinDeliveries, 8_000));
+            _milestones.Add(new MilestoneDefinition("ms_prestige_70", "Sektör Liderliği (Prestij 70)", "Industry Leader (Prestige 70)", MilestoneTriggerType.Prestige, 70, 25_000));
         }
 
         private void SeedDefaultRivals()
@@ -272,7 +276,7 @@ namespace FactoryTycoon.Simulation
         public List<CompetitorEntry> BuildLeaderboard(string playerCompanyName, int playerCompanyValue)
         {
             var list = new List<CompetitorEntry>(_rivals.Count + 1);
-            list.Add(new CompetitorEntry("player", string.IsNullOrWhiteSpace(playerCompanyName) ? "Şirketim" : playerCompanyName, playerCompanyValue, Prestige, isPlayer: true));
+            list.Add(new CompetitorEntry("player", string.IsNullOrWhiteSpace(playerCompanyName) ? Loc.Bi("Şirketim", "My Company") : playerCompanyName, playerCompanyValue, Prestige, isPlayer: true));
             for (int i = 0; i < _rivals.Count; i++)
             {
                 list.Add(_rivals[i]);

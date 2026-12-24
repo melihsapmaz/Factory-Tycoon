@@ -98,20 +98,26 @@ namespace FactoryTycoon.Simulation
             reason = null;
             if (HasActiveLoan)
             {
-                reason = "Aynı anda en fazla 1 aktif banka kredisi kullanılabilir.";
+                reason = Loc.Bi(
+                    "Aynı anda en fazla 1 aktif banka kredisi kullanılabilir.",
+                    "At most 1 active bank loan is allowed at a time.");
                 return false;
             }
 
             var spec = _balance.GetLoanPackage(tier);
             if (currentCompanyValue < spec.MinCompanyValue)
             {
-                reason = $"{spec.DisplayName} için en az {spec.MinCompanyValue:N0} $ şirket değeri gerekir.";
+                reason = Loc.Bi(
+                    $"{spec.DisplayName} için en az {Loc.FormatCash(spec.MinCompanyValue)} şirket değeri gerekir.",
+                    $"{spec.DisplayName} requires at least {Loc.FormatCash(spec.MinCompanyValue)} company valuation.");
                 return false;
             }
 
             if (ClosedLoanCount < spec.MinClosedLoans)
             {
-                reason = $"{spec.DisplayName} için en az {spec.MinClosedLoans} adet kapatılmış kredi geçmişi gerekir.";
+                reason = Loc.Bi(
+                    $"{spec.DisplayName} için en az {spec.MinClosedLoans} adet kapatılmış kredi geçmişi gerekir.",
+                    $"{spec.DisplayName} requires at least {spec.MinClosedLoans} closed loan(s) in history.");
                 return false;
             }
 

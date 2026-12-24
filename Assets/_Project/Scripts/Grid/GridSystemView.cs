@@ -429,7 +429,7 @@ namespace FactoryTycoon.Grid
         {
             if (!IsFreeSetupPhase)
             {
-                OnPlacementFeedback?.Invoke("Zaman başladıktan sonra ücretsiz taşıma kapalıdır.");
+                OnPlacementFeedback?.Invoke(Loc.Bi("Zaman başladıktan sonra ücretsiz taşıma kapalıdır.", "Free relocation is disabled once time has started."));
                 return false;
             }
 
@@ -451,7 +451,9 @@ namespace FactoryTycoon.Grid
                 _gridOverlayRoot.gameObject.SetActive(true);
             }
 
-            OnPlacementFeedback?.Invoke("Taşıma modu: Yeni konuma sol tıkla (R: Döndür, Esc: İptal)");
+            OnPlacementFeedback?.Invoke(Loc.Bi(
+                "Taşıma modu: Yeni konuma sol tıkla (R: Döndür, Esc: İptal)",
+                "Move mode: Left-click new spot (R: Rotate, Esc: Cancel)"));
             return true;
         }
 
@@ -611,20 +613,22 @@ namespace FactoryTycoon.Grid
 
             if (!_grid.CanPlace(origin, def.Footprint, rotation))
             {
-                errorReason = "Alan dolu veya arsa sınırları dışında.";
+                errorReason = Loc.Bi("Alan dolu veya arsa sınırları dışında.", "Space is occupied or outside plot bounds.");
                 return false;
             }
 
             if (!_finances.CanAfford(def.Cost))
             {
-                errorReason = $"Yetersiz nakit ({def.Cost:N0} $ gerekli).";
+                errorReason = Loc.Bi(
+                    $"Yetersiz nakit ({Loc.FormatCash(def.Cost)} gerekli).",
+                    $"Insufficient funds ({Loc.FormatCash(def.Cost)} required).");
                 return false;
             }
 
             var remainingRequired = GetRemainingRequiredFootprints(excludingDefId: def.Id);
             if (remainingRequired.Count > 0 && !_grid.CanFitAfterPlacement(origin, def.Footprint, rotation, remainingRequired))
             {
-                errorReason = "Bu yerleşim kalan zorunlu binalara yer bırakmıyor!";
+                errorReason = Loc.Bi("Bu yerleşim kalan zorunlu binalara yer bırakmıyor!", "This layout leaves no room for the remaining starter buildings!");
                 return false;
             }
 
@@ -644,13 +648,13 @@ namespace FactoryTycoon.Grid
                     var cell = new GridCoord(targetOrigin.X + x, targetOrigin.Z + z);
                     if (!_grid.IsCellOwned(cell))
                     {
-                        errorReason = "Arsa sınırları dışında.";
+                        errorReason = Loc.Bi("Arsa sınırları dışında.", "Outside plot boundaries.");
                         return false;
                     }
 
                     if (_grid.IsCellOccupied(cell) && !ownCells.Contains(cell))
                     {
-                        errorReason = "Hedef alan başka bir bina ile çakışıyor.";
+                        errorReason = Loc.Bi("Hedef alan başka bir bina ile çakışıyor.", "Target area overlaps another building.");
                         return false;
                     }
                 }
@@ -709,7 +713,7 @@ namespace FactoryTycoon.Grid
 
             if (!_finances.TrySpend(def.Cost, $"Build:{def.Id}"))
             {
-                OnPlacementFeedback?.Invoke("Yetersiz nakit.");
+                OnPlacementFeedback?.Invoke(Loc.Bi("Yetersiz nakit.", "Insufficient funds."));
                 return;
             }
 
@@ -755,7 +759,8 @@ namespace FactoryTycoon.Grid
                 {
                     OnBuildingInspected?.Invoke(updated, def, savedRecord);
                 }
-                OnPlacementFeedback?.Invoke($"{(def != null ? def.DisplayName : "Bina")} ücretsiz taşındı.");
+                string locName = def != null ? FactorySessionController.GetBuildingDisplayName(def.Id, def.DisplayName) : Loc.Bi("Bina", "Building");
+                OnPlacementFeedback?.Invoke(Loc.Bi($"{locName} ücretsiz taşındı.", $"{locName} moved for free."));
             }
         }
 
@@ -774,7 +779,10 @@ namespace FactoryTycoon.Grid
                 if (IsFreeSetupPhase && def != null)
                 {
                     _finances.Credit(def.Cost, $"CancelSetup:{def.Id}");
-                    OnPlacementFeedback?.Invoke($"{def.DisplayName} kaldırıldı ({def.Cost:N0} $ iade).");
+                    string locName = FactorySessionController.GetBuildingDisplayName(def.Id, def.DisplayName);
+                    OnPlacementFeedback?.Invoke(Loc.Bi(
+                        $"{locName} kaldırıldı ({Loc.FormatCash(def.Cost)} iade).",
+                        $"{locName} removed ({Loc.FormatCash(def.Cost)} refunded)."));
                 }
 
                 if (_inspectedInstanceId == target.InstanceId)
@@ -803,8 +811,8 @@ namespace FactoryTycoon.Grid
                     {
                         vis.SetRoofOpen(!vis.IsRoofOpen);
                         OnPlacementFeedback?.Invoke(vis.IsRoofOpen
-                            ? "Çatı açıldı: Üretim binası içi ve makineler görünür."
-                            : "Çatı kapatıldı.");
+                            ? Loc.Bi("Çatı açıldı: Üretim binası içi ve makineler görünür.", "Roof opened: Production Hall interior & machines visible.")
+                            : Loc.Bi("Çatı kapatıldı.", "Roof closed."));
                         _lastClickedInstanceId = null;
                     }
                     else

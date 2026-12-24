@@ -470,13 +470,13 @@ namespace FactoryTycoon.Grid
         {
             if (!HasAdminOfficeReady)
             {
-                OnNotification?.Invoke("Ekip işe almak için önce İdari Ofis inşaatı tamamlanmalı.");
+                OnNotification?.Invoke(Loc.Bi("Ekip işe almak için önce İdari Ofis inşaatı tamamlanmalı.", "Finish building the Admin Office before hiring staff."));
                 return false;
             }
 
             if (Hr.Employees.Count >= 8)
             {
-                OnNotification?.Invoke("8 kişilik başlangıç kadrosu zaten kurulu.");
+                OnNotification?.Invoke(Loc.Bi("8 kişilik başlangıç kadrosu zaten kurulu.", "Starter crew of 8 is already hired."));
                 return false;
             }
 
@@ -502,7 +502,9 @@ namespace FactoryTycoon.Grid
             SyncHrEffectsToSystems();
             RecalculatePrestigeAndMilestones();
             NotifyChanged();
-            OnNotification?.Invoke($"8 kişilik başlangıç kadrosu kuruldu ({Hr.GetTotalPeriodPayroll():N0} $/dönem).");
+            OnNotification?.Invoke(Loc.Bi(
+                $"8 kişilik başlangıç kadrosu kuruldu ({Loc.FormatCash(Hr.GetTotalPeriodPayroll())}/dönem).",
+                $"Starter crew of 8 hired ({Loc.FormatCash(Hr.GetTotalPeriodPayroll())}/per)."));
             return true;
         }
 
@@ -533,7 +535,7 @@ namespace FactoryTycoon.Grid
         {
             if (!HasAdminOfficeReady)
             {
-                OnNotification?.Invoke("Operatör işe almak için önce İdari Ofis tamamlanmalı.");
+                OnNotification?.Invoke(Loc.Bi("Operatör işe almak için önce İdari Ofis tamamlanmalı.", "Finish the Admin Office before hiring operators."));
                 return false;
             }
 
@@ -556,7 +558,7 @@ namespace FactoryTycoon.Grid
         {
             if (!HasAdminOfficeReady && !Hr.IsEmergencyHrOfferActive)
             {
-                OnNotification?.Invoke("Yeni personel işe almak için önce İdari Ofis tamamlanmalı.");
+                OnNotification?.Invoke(Loc.Bi("Yeni personel işe almak için önce İdari Ofis tamamlanmalı.", "Finish the Admin Office before hiring new staff."));
                 return false;
             }
 
@@ -565,7 +567,9 @@ namespace FactoryTycoon.Grid
             Hr.HireEmployee(cand);
             SyncHrEffectsToSystems();
             NotifyChanged();
-            OnNotification?.Invoke($"{cand.FullName} işe alındı ({cand.PeriodSalary:N0} $/dönem).");
+            OnNotification?.Invoke(Loc.Bi(
+                $"{cand.FullName} işe alındı ({Loc.FormatCash(cand.PeriodSalary)}/dönem).",
+                $"Hired {cand.FullName} ({Loc.FormatCash(cand.PeriodSalary)}/per)."));
             return true;
         }
 
@@ -574,7 +578,9 @@ namespace FactoryTycoon.Grid
             bool next = !Hr.IsServiceActive(service);
             Hr.SetServiceActive(service, next);
             NotifyChanged();
-            OnNotification?.Invoke($"{GetServiceDisplayNameTr(service)} {(next ? "açıldı" : "kapatıldı")}.");
+            OnNotification?.Invoke(Loc.Bi(
+                $"{GetServiceDisplayNameTr(service)} {(next ? "açıldı" : "kapatıldı")}.",
+                $"{GetServiceDisplayNameTr(service)} {(next ? "enabled" : "disabled")}."));
         }
 
         public int ApplyAnnualRaiseToAll(double raisePercent)
@@ -593,11 +599,15 @@ namespace FactoryTycoon.Grid
             if (updated > 0)
             {
                 double capped = Math.Min(raisePercent, HrBalance.MaxAnnualRaisePercent);
-                OnNotification?.Invoke($"Yıl {year} için {updated} çalışana %{capped:0.#} yıllık zam uygulandı.");
+                OnNotification?.Invoke(Loc.Bi(
+                    $"Yıl {year} için {updated} çalışana %{capped:0.#} yıllık zam uygulandı.",
+                    $"Applied {capped:0.#}% annual raise to {updated} staff for Year {year}."));
             }
             else
             {
-                OnNotification?.Invoke($"Yıl {year} zamları zaten uygulanmış (yılda 1 kez, maks. %{HrBalance.MaxAnnualRaisePercent:0.#}).");
+                OnNotification?.Invoke(Loc.Bi(
+                    $"Yıl {year} zamları zaten uygulanmış (yılda 1 kez, maks. %{HrBalance.MaxAnnualRaisePercent:0.#}).",
+                    $"Year {year} raises already applied (once per year, max {HrBalance.MaxAnnualRaisePercent:0.#}%)."));
             }
             return updated;
         }
@@ -624,8 +634,10 @@ namespace FactoryTycoon.Grid
 
             SyncHrEffectsToSystems();
             NotifyChanged();
-            string sevText = severancePaid > 0 ? $" (Kıdem tazminatı: -{severancePaid:N0} $)" : " (Kıdem tazminatı yok)";
-            OnNotification?.Invoke($"{name} işten çıkarıldı.{sevText}");
+            string sevText = severancePaid > 0
+                ? Loc.Bi($" (Kıdem tazminatı: -{Loc.FormatCash(severancePaid)})", $" (Severance: -{Loc.FormatCash(severancePaid)})")
+                : Loc.Bi(" (Kıdem tazminatı yok)", " (No severance)");
+            OnNotification?.Invoke(Loc.Bi($"{name} işten çıkarıldı.{sevText}", $"{name} dismissed.{sevText}"));
             return true;
         }
 
@@ -636,7 +648,9 @@ namespace FactoryTycoon.Grid
             const int parcelPrice = 24_000;
             if (!Finances.TrySpend(parcelPrice, "BuyParcel:2x4"))
             {
-                OnNotification?.Invoke($"Ek parsel için yetersiz nakit ({parcelPrice:N0} $ gerekli).");
+                OnNotification?.Invoke(Loc.Bi(
+                    $"Ek parsel için yetersiz nakit ({Loc.FormatCash(parcelPrice)} gerekli).",
+                    $"Insufficient funds for extra parcel ({Loc.FormatCash(parcelPrice)} required)."));
                 return false;
             }
 
@@ -648,7 +662,9 @@ namespace FactoryTycoon.Grid
                 Progression.MarkExtraParcelPurchased();
                 RecalculatePrestigeAndMilestones();
                 NotifyChanged();
-                OnNotification?.Invoke($"Bitişik 2×4 ek parsel satın alındı (-{parcelPrice:N0} $)! Artık AR-GE/ÜR-GE binası kurabilirsin.");
+                OnNotification?.Invoke(Loc.Bi(
+                    $"Bitişik 2×4 ek parsel satın alındı (-{Loc.FormatCash(parcelPrice)})! Artık AR-GE/ÜR-GE binası kurabilirsin.",
+                    $"Adjacent 2×4 parcel purchased (-{Loc.FormatCash(parcelPrice)})! You can now build R&D / Product Labs."));
                 return true;
             }
 
@@ -673,25 +689,27 @@ namespace FactoryTycoon.Grid
         {
             if (ActiveRndLabCount <= 0)
             {
-                OnNotification?.Invoke("AR-GE başlatmak için önce bir AR-GE Binası (2×2) kurmalısın.");
+                OnNotification?.Invoke(Loc.Bi("AR-GE başlatmak için önce bir AR-GE Binası (2×2) kurmalısın.", "Build an R&D Lab (2×2) first to start research."));
                 return false;
             }
 
             string nextId = GetNextAvailableRndProductId();
             if (string.IsNullOrEmpty(nextId))
             {
-                OnNotification?.Invoke("Bu sektördeki tüm AR-GE ürünleri keşfedildi veya araştırılıyor.");
+                OnNotification?.Invoke(Loc.Bi("Bu sektördeki tüm AR-GE ürünleri keşfedildi veya araştırılıyor.", "All R&D products in this sector are unlocked or being researched."));
                 return false;
             }
 
             if (Research.TryStartRndProject(nextId, Finances, ActiveRndLabCount, out var proj))
             {
                 NotifyChanged();
-                OnNotification?.Invoke($"AR-GE başladı: {GetProductDisplayNameTr(nextId)} ({HrBalance.DefaultRndDurationDays} gün, -{HrBalance.DefaultRndProjectCost:N0} $).");
+                OnNotification?.Invoke(Loc.Bi(
+                    $"AR-GE başladı: {GetProductDisplayNameTr(nextId)} ({HrBalance.DefaultRndDurationDays} gün, -{Loc.FormatCash(HrBalance.DefaultRndProjectCost)}).",
+                    $"R&D started: {GetProductDisplayNameTr(nextId)} ({HrBalance.DefaultRndDurationDays}d, -{Loc.FormatCash(HrBalance.DefaultRndProjectCost)})."));
                 return true;
             }
 
-            OnNotification?.Invoke("AR-GE başlatılamadı (yetersiz nakit veya laboratuvar dolu).");
+            OnNotification?.Invoke(Loc.Bi("AR-GE başlatılamadı (yetersiz nakit veya laboratuvar dolu).", "Could not start R&D (insufficient cash or lab busy)."));
             return false;
         }
 
@@ -699,7 +717,7 @@ namespace FactoryTycoon.Grid
         {
             if (ActiveProductLabCount <= 0)
             {
-                OnNotification?.Invoke("ÜR-GE başlatmak için önce bir ÜR-GE Binası (2×2) kurmalısın.");
+                OnNotification?.Invoke(Loc.Bi("ÜR-GE başlatmak için önce bir ÜR-GE Binası (2×2) kurmalısın.", "Build a Product Lab (2×2) first to upgrade products."));
                 return false;
             }
 
@@ -707,18 +725,22 @@ namespace FactoryTycoon.Grid
             int curLvl = Research.GetProductLevel(prodId);
             if (curLvl >= HrBalance.MaxProductLevel)
             {
-                OnNotification?.Invoke($"{GetProductDisplayNameTr(prodId)} zaten maksimum seviyede (Seviye {curLvl}).");
+                OnNotification?.Invoke(Loc.Bi(
+                    $"{GetProductDisplayNameTr(prodId)} zaten maksimum seviyede (Seviye {curLvl}).",
+                    $"{GetProductDisplayNameTr(prodId)} is already at max level (Lv.{curLvl})."));
                 return false;
             }
 
             if (Research.TryStartProductUpgrade(prodId, Finances, ActiveProductLabCount, out _))
             {
                 NotifyChanged();
-                OnNotification?.Invoke($"ÜR-GE başladı: {GetProductDisplayNameTr(prodId)} Seviye {curLvl + 1} ({HrBalance.DefaultProductUpgradeDurationDays} gün).");
+                OnNotification?.Invoke(Loc.Bi(
+                    $"ÜR-GE başladı: {GetProductDisplayNameTr(prodId)} Seviye {curLvl + 1} ({HrBalance.DefaultProductUpgradeDurationDays} gün).",
+                    $"Product upgrade started: {GetProductDisplayNameTr(prodId)} Lv.{curLvl + 1} ({HrBalance.DefaultProductUpgradeDurationDays}d)."));
                 return true;
             }
 
-            OnNotification?.Invoke("ÜR-GE başlatılamadı (yetersiz nakit veya laboratuvar dolu).");
+            OnNotification?.Invoke(Loc.Bi("ÜR-GE başlatılamadı (yetersiz nakit veya laboratuvar dolu).", "Could not start product upgrade (insufficient cash or lab busy)."));
             return false;
         }
 
@@ -728,13 +750,15 @@ namespace FactoryTycoon.Grid
         {
             if (!HasProductionReady)
             {
-                OnNotification?.Invoke("Makine almak için önce Üretim Binası tamamlanmalı.");
+                OnNotification?.Invoke(Loc.Bi("Makine almak için önce Üretim Binası tamamlanmalı.", "Finish the Production Hall before buying machines."));
                 return false;
             }
 
             if (Production.Machines.Count >= MachineSlotCapacity)
             {
-                OnNotification?.Invoke($"Makine kapasitesi dolu ({Production.Machines.Count}/{MachineSlotCapacity}).");
+                OnNotification?.Invoke(Loc.Bi(
+                    $"Makine kapasitesi dolu ({Production.Machines.Count}/{MachineSlotCapacity}).",
+                    $"Machine capacity full ({Production.Machines.Count}/{MachineSlotCapacity})."));
                 return false;
             }
 
@@ -749,7 +773,9 @@ namespace FactoryTycoon.Grid
 
             if (!Finances.TrySpend(spec.PurchaseCost, $"BuyMachine:{spec.Id}"))
             {
-                OnNotification?.Invoke($"Yetersiz nakit ({spec.PurchaseCost:N0} $ gerekli).");
+                OnNotification?.Invoke(Loc.Bi(
+                    $"Yetersiz nakit ({Loc.FormatCash(spec.PurchaseCost)} gerekli).",
+                    $"Insufficient funds ({Loc.FormatCash(spec.PurchaseCost)} required)."));
                 return false;
             }
 
@@ -757,13 +783,18 @@ namespace FactoryTycoon.Grid
             SyncHrEffectsToSystems();
             NotifyChanged();
 
+            string machineName = GetMachineDisplayName(spec);
             if (Finances.Cash < Balance.RecommendedMachineReserve)
             {
-                OnNotification?.Invoke($"{spec.DisplayName} alındı! Uyarı: Nakit önerilen {Balance.RecommendedMachineReserve:N0} $ rezervin altında.");
+                OnNotification?.Invoke(Loc.Bi(
+                    $"{machineName} alındı! Uyarı: Nakit önerilen {Loc.FormatCash(Balance.RecommendedMachineReserve)} rezervin altında.",
+                    $"Purchased {machineName}! Warning: Cash is below recommended {Loc.FormatCash(Balance.RecommendedMachineReserve)} reserve."));
             }
             else
             {
-                OnNotification?.Invoke($"{spec.DisplayName} kuruldu ({spec.DailyOutputAtFullStaff} adet/gün).");
+                OnNotification?.Invoke(Loc.Bi(
+                    $"{machineName} kuruldu ({spec.DailyOutputAtFullStaff} adet/gün).",
+                    $"Installed {machineName} ({spec.DailyOutputAtFullStaff} pcs/day)."));
             }
             return true;
         }
@@ -772,7 +803,7 @@ namespace FactoryTycoon.Grid
         {
             if (!HasRawWarehouseReady)
             {
-                OnNotification?.Invoke("Parça almak için önce Parça Deposu tamamlanmalı.");
+                OnNotification?.Invoke(Loc.Bi("Parça almak için önce Parça Deposu tamamlanmalı.", "Finish the Raw Warehouse before ordering parts."));
                 return false;
             }
 
@@ -790,13 +821,17 @@ namespace FactoryTycoon.Grid
 
             if (!RawWarehouse.CanAdd(totalVolume, 1))
             {
-                OnNotification?.Invoke($"Parça deposunda yeterli alan yok ({totalVolume} birim gerekli, boş: {RawWarehouse.FreeVolume}).");
+                OnNotification?.Invoke(Loc.Bi(
+                    $"Parça deposunda yeterli alan yok ({totalVolume} birim gerekli, boş: {RawWarehouse.FreeVolume}).",
+                    $"Not enough Raw Warehouse space ({totalVolume} needed, free: {RawWarehouse.FreeVolume})."));
                 return false;
             }
 
             if (!Finances.TrySpend(totalCost, $"BuyParts:{unitCount}x{product.Id}"))
             {
-                OnNotification?.Invoke($"Yetersiz nakit ({totalCost:N0} $ gerekli).");
+                OnNotification?.Invoke(Loc.Bi(
+                    $"Yetersiz nakit ({Loc.FormatCash(totalCost)} gerekli).",
+                    $"Insufficient funds ({Loc.FormatCash(totalCost)} required)."));
                 return false;
             }
 
@@ -811,7 +846,10 @@ namespace FactoryTycoon.Grid
             _timeController?.Clock.ClearCriticalAlert("raw_parts_depleted");
             OnSupplyTruckDispatched?.Invoke(product.Id);
             NotifyChanged();
-            OnNotification?.Invoke($"{unitCount} adet {product.DisplayName} için parça alındı (-{totalCost:N0} $).");
+            string prodName = GetProductDisplayNameTr(product.Id);
+            OnNotification?.Invoke(Loc.Bi(
+                $"{unitCount} adet {prodName} için parça alındı (-{Loc.FormatCash(totalCost)}).",
+                $"Ordered parts for {unitCount}× {prodName} (-{Loc.FormatCash(totalCost)})."));
             return true;
         }
 
@@ -826,7 +864,9 @@ namespace FactoryTycoon.Grid
 
             if (!hasMachineForProduct)
             {
-                OnNotification?.Invoke($"{GetProductDisplayNameTr(prodId)} üretmek için önce bu ürüne ait bir makine satın alınmalı.");
+                OnNotification?.Invoke(Loc.Bi(
+                    $"{GetProductDisplayNameTr(prodId)} üretmek için önce bu ürüne ait bir makine satın alınmalı.",
+                    $"Buy a machine for {GetProductDisplayNameTr(prodId)} first before queueing production."));
                 return false;
             }
 
@@ -838,11 +878,15 @@ namespace FactoryTycoon.Grid
             int fixedWarning = EstimatedPeriodPayroll + Balance.BaseOtherFixedExpenses + EstimatedPeriodServicesCost;
             if (Finances.Cash < fixedWarning)
             {
-                OnNotification?.Invoke($"Stok emri eklendi ({quantity}× {GetProductDisplayNameTr(prodId)}). Uyarı: Nakit 1 dönemlik sabit giderin ({fixedWarning:N0} $) altında!");
+                OnNotification?.Invoke(Loc.Bi(
+                    $"Stok emri eklendi ({quantity}× {GetProductDisplayNameTr(prodId)}). Uyarı: Nakit 1 dönemlik sabit giderin ({Loc.FormatCash(fixedWarning)}) altında!",
+                    $"Queued stock order ({quantity}× {GetProductDisplayNameTr(prodId)}). Warning: Cash is below 1 period's fixed costs ({Loc.FormatCash(fixedWarning)})!"));
             }
             else
             {
-                OnNotification?.Invoke($"{quantity} adet {GetProductDisplayNameTr(prodId)} stok üretim emri kuyruğa eklendi.");
+                OnNotification?.Invoke(Loc.Bi(
+                    $"{quantity} adet {GetProductDisplayNameTr(prodId)} stok üretim emri kuyruğa eklendi.",
+                    $"Queued stock order for {quantity}× {GetProductDisplayNameTr(prodId)}."));
             }
             return true;
         }
@@ -851,7 +895,7 @@ namespace FactoryTycoon.Grid
         {
             if (!HasAdminOfficeReady)
             {
-                OnNotification?.Invoke("Müşteri bulmak için önce İdari Ofis tamamlanmalı.");
+                OnNotification?.Invoke(Loc.Bi("Müşteri bulmak için önce İdari Ofis tamamlanmalı.", "Finish the Admin Office before finding customers."));
                 return null;
             }
 
@@ -896,9 +940,14 @@ namespace FactoryTycoon.Grid
                 patience: patience,
                 productLevel: prodLevel);
 
-            LastNegotiationFeedback = $"Pazarlık başladı ({patience} tur sabır). Müşteri fiyatını gizli tutuyor.";
+            LastNegotiationFeedback = Loc.Bi(
+                $"Pazarlık başladı ({patience} tur sabır). Müşteri fiyatını gizli tutuyor.",
+                $"Negotiation started ({patience} rounds patience). Customer budget is hidden.");
             NotifyChanged();
-            OnNotification?.Invoke($"Yeni müşteri talebi: {CurrentInquiry.CustomerName} ({qty}× {product.DisplayName}, Sv.{prodLevel}).");
+            string locProd = GetProductDisplayNameTr(product.Id);
+            OnNotification?.Invoke(Loc.Bi(
+                $"Yeni müşteri talebi: {CurrentInquiry.CustomerName} ({qty}× {locProd}, Sv.{prodLevel}).",
+                $"New customer inquiry: {CurrentInquiry.CustomerName} ({qty}× {locProd}, Lv.{prodLevel})."));
             return CurrentInquiry;
         }
 
@@ -918,19 +967,29 @@ namespace FactoryTycoon.Grid
                 string orderId = $"ord_{_nextOrderNumber++:D4}";
                 Production.EnqueueContractOrder(orderId, signed.ContractId, signed.ProductId, signed.Quantity, signed.ProductLevel, signed.MinQuality);
                 _contractToOrderId[signed.ContractId] = orderId;
-                LastNegotiationFeedback = $"Anlaşma sağlandı! {signed.CustomerName} × {signed.UnitSellPrice} $/adet (+%{marginPercent}).";
+                LastNegotiationFeedback = Loc.Bi(
+                    $"Anlaşma sağlandı! {signed.CustomerName} × {Loc.FormatCash(signed.UnitSellPrice)}/adet (+%{marginPercent}).",
+                    $"Deal signed! {signed.CustomerName} × {Loc.FormatCash(signed.UnitSellPrice)}/pc (+{marginPercent}%).");
                 CurrentInquiry = null;
-                OnNotification?.Invoke($"Sözleşme imzalandı! {signed.Quantity} adet × {signed.UnitSellPrice} $ = {signed.TotalRevenue:N0} $");
+                OnNotification?.Invoke(Loc.Bi(
+                    $"Sözleşme imzalandı! {signed.Quantity} adet × {Loc.FormatCash(signed.UnitSellPrice)} = {Loc.FormatCash(signed.TotalRevenue)}",
+                    $"Contract signed! {signed.Quantity} pcs × {Loc.FormatCash(signed.UnitSellPrice)} = {Loc.FormatCash(signed.TotalRevenue)}"));
             }
             else if (outcome == NegotiationOutcome.RejectedRetry)
             {
-                LastNegotiationFeedback = $"Teklifin ({proposedPrice} $/adet, +%{marginPercent}) reddedildi! Daha düşük marj dene (Kalan sabır: {CurrentInquiry.RemainingPatience}).";
-                OnNotification?.Invoke($"Teklif ({proposedPrice} $) yüksek bulundu! Kalan sabır: {CurrentInquiry.RemainingPatience}");
+                LastNegotiationFeedback = Loc.Bi(
+                    $"Teklifin ({Loc.FormatCash(proposedPrice)}/adet, +%{marginPercent}) reddedildi! Daha düşük marj dene (Kalan sabır: {CurrentInquiry.RemainingPatience}).",
+                    $"Offer ({Loc.FormatCash(proposedPrice)}/pc, +{marginPercent}%) rejected! Try a lower margin (Patience left: {CurrentInquiry.RemainingPatience}).");
+                OnNotification?.Invoke(Loc.Bi(
+                    $"Teklif ({Loc.FormatCash(proposedPrice)}) yüksek bulundu! Kalan sabır: {CurrentInquiry.RemainingPatience}",
+                    $"Offer ({Loc.FormatCash(proposedPrice)}) was too high! Patience left: {CurrentInquiry.RemainingPatience}"));
             }
             else
             {
-                LastNegotiationFeedback = $"Müşteri {proposedPrice} $/adet (+%{marginPercent}) teklifini fazla bularak masadan kalktı!";
-                OnNotification?.Invoke("Müşteri pazarlıktan çekildi. Yeni müşteri arayabilirsin.");
+                LastNegotiationFeedback = Loc.Bi(
+                    $"Müşteri {Loc.FormatCash(proposedPrice)}/adet (+%{marginPercent}) teklifini fazla bularak masadan kalktı!",
+                    $"Customer walked away from your {Loc.FormatCash(proposedPrice)}/pc (+{marginPercent}%) offer!");
+                OnNotification?.Invoke(Loc.Bi("Müşteri pazarlıktan çekildi. Yeni müşteri arayabilirsin.", "Customer walked away. Find a new customer."));
                 CurrentInquiry = null;
             }
 
@@ -964,12 +1023,14 @@ namespace FactoryTycoon.Grid
                 RecalculatePrestigeAndMilestones();
                 OnShippingTruckDispatched?.Invoke(target.ProductId);
                 NotifyChanged();
-                string fleetTag = shippingDiscount > 0.01 ? $" · Filo -%{shippingDiscount * 100:0}" : "";
-                OnNotification?.Invoke($"Teslimat tamamlandı! Net tahsilat: +{net:N0} ${fleetTag} · Prestij: {Prestige}");
+                string fleetTag = shippingDiscount > 0.01 ? Loc.Bi($" · Filo -%{shippingDiscount * 100:0}", $" · Fleet -{shippingDiscount * 100:0}%") : "";
+                OnNotification?.Invoke(Loc.Bi(
+                    $"Teslimat tamamlandı! Net tahsilat: +{Loc.FormatCash(net)}{fleetTag} · Prestij: {Prestige}",
+                    $"Delivery complete! Net collected: +{Loc.FormatCash(net)}{fleetTag} · Prestige: {Prestige}"));
             }
             else
             {
-                OnNotification?.Invoke("Teslimat için üretim henüz tamamlanmadı.");
+                OnNotification?.Invoke(Loc.Bi("Teslimat için üretim henüz tamamlanmadı.", "Production is not yet complete for delivery."));
             }
             return delivered;
         }
@@ -1155,7 +1216,9 @@ namespace FactoryTycoon.Grid
                 if (_timeController.Clock.RequestCriticalPause("raw_parts_depleted"))
                 {
                     OnRawMaterialsDepleted?.Invoke();
-                    OnNotification?.Invoke("UYARI: Depoda hammadde bitti! Oyun duraklatıldı — Tedarik ekranından yeni parça al.");
+                    OnNotification?.Invoke(Loc.Bi(
+                        "UYARI: Depoda hammadde bitti! Oyun duraklatıldı — Tedarik ekranından yeni parça al.",
+                        "WARNING: Raw materials depleted! Game paused — order parts from the Supply tab."));
                 }
             }
             else if (anyOrderHasIngredients)
@@ -1265,16 +1328,20 @@ namespace FactoryTycoon.Grid
 
             LastPeriodResult = result;
             OnPeriodSettled?.Invoke(result);
-            string loanNote = loanInstallment > 0 ? $" · Kredi: -{loanInstallment:N0} $" : string.Empty;
+            string loanNote = loanInstallment > 0 ? Loc.Bi($" · Kredi: -{Loc.FormatCash(loanInstallment)}", $" · Loan: -{Loc.FormatCash(loanInstallment)}") : string.Empty;
             LogTelemetry("Dönem Sonu", $"Gelir: +{result.Revenue:N0} $ | Parça: -{result.PartsCost:N0} $ | Elektrik: -{result.ElectricityCost:N0} $ | Sevkiyat: -{result.ShippingCost:N0} $ | Maaş+Sabit: -{result.PayrollCost + result.OtherFixedCost:N0} $ | Vergi: -{result.TaxPaid:N0} $ (Teşvik -%{taxDiscount * 100:0.#}) | Net Kâr: {result.NetProfit:N0} ${loanNote} | Kasa: {Finances.Cash:N0} $");
-            OnNotification?.Invoke($"Dönem kapandı! Net Kâr: {result.NetProfit:N0} $ (Vergi: {result.TaxPaid:N0} ${loanNote})");
+            OnNotification?.Invoke(Loc.Bi(
+                $"Dönem kapandı! Net Kâr: {Loc.FormatCash(result.NetProfit)} (Vergi: {Loc.FormatCash(result.TaxPaid)}{loanNote})",
+                $"Period settled! Net Profit: {Loc.FormatCash(result.NetProfit)} (Tax: {Loc.FormatCash(result.TaxPaid)}{loanNote})"));
 
             SaveQuickGame("autosave", silent: true);
 
             if (Finances.IsNegative && _timeController != null)
             {
                 _timeController.Clock.RequestCriticalPause("cash_negative");
-                OnNotification?.Invoke("KRİTİK: Nakit eksiye düştü! Kurtarma için Finans sekmesinden Küçük Kredi alabilirsin.");
+                OnNotification?.Invoke(Loc.Bi(
+                    "KRİTİK: Nakit eksiye düştü! Kurtarma için Finans sekmesinden Küçük Kredi alabilirsin.",
+                    "CRITICAL: Cash is negative! Take a Small Loan from the Finance tab to recover."));
             }
 
             NotifyChanged();
@@ -1284,23 +1351,31 @@ namespace FactoryTycoon.Grid
         {
             double rate = Hr.RollAnnualMarketInflation();
             LogTelemetry("Yıl Sonu", $"Yıl {date.Year} başladı | Enflasyon: +%{rate * 100:0} | Fiyat Endeksi: {Hr.AnnualPriceIndex:0.00}x");
-            OnNotification?.Invoke($"Yıl {date.Year} başladı! Piyasa artışı +%{rate * 100:0} (Fiyat Endeksi: {Hr.AnnualPriceIndex:0.00}x). İK'dan yıllık zam verebilirsin.");
+            OnNotification?.Invoke(Loc.Bi(
+                $"Yıl {date.Year} başladı! Piyasa artışı +%{rate * 100:0} (Fiyat Endeksi: {Hr.AnnualPriceIndex:0.00}x). İK'dan yıllık zam verebilirsin.",
+                $"Year {date.Year} started! Market inflation +{rate * 100:0}% (Price Index: {Hr.AnnualPriceIndex:0.00}x). You can grant annual raises in HR."));
             NotifyChanged();
         }
 
         private void HandleEmployeeDeparted(Employee emp, string reason)
         {
             SyncHrEffectsToSystems();
-            string trReason = reason == "Retired" ? "emekli oldu" : reason == "Resigned" ? "istifa etti" : "işten çıkarıldı";
-            LogTelemetry("İK", $"Personel ayrıldı: {emp.FullName} ({GetStaffRoleDisplayNameTr(emp.Role)}) => {trReason}");
-            OnNotification?.Invoke($"{emp.FullName} {trReason}.");
+            string locReason = reason == "Retired"
+                ? Loc.Bi("emekli oldu", "retired")
+                : reason == "Resigned"
+                    ? Loc.Bi("istifa etti", "resigned")
+                    : Loc.Bi("işten çıkarıldı", "was dismissed");
+            LogTelemetry("İK", $"Personel ayrıldı: {emp.FullName} ({GetStaffRoleDisplayNameTr(emp.Role)}) => {locReason}");
+            OnNotification?.Invoke($"{emp.FullName} {locReason}.");
             NotifyChanged();
         }
 
         private void HandleRetirementAlert(Employee emp, int age)
         {
             LogTelemetry("İK", $"Emeklilik uyarısı: {emp.FullName} {age} yaşına girdi", isWarning: true);
-            OnNotification?.Invoke($"{emp.FullName} {age} yaşına girdi (Emeklilik uyarısı).");
+            OnNotification?.Invoke(Loc.Bi(
+                $"{emp.FullName} {age} yaşına girdi (Emeklilik uyarısı).",
+                $"{emp.FullName} turned {age} (Retirement notice)."));
         }
 
         private void HandleAnnualInflation(double rate, double index) => NotifyChanged();
@@ -1310,14 +1385,18 @@ namespace FactoryTycoon.Grid
             Progression.MarkNewProductDiscovered();
             RecalculatePrestigeAndMilestones();
             LogTelemetry("AR-GE", $"Yeni ürün açıldı: {GetProductDisplayNameTr(productId)}");
-            OnNotification?.Invoke($"AR-GE tamamlandı! Yeni ürün açıldı: {GetProductDisplayNameTr(productId)}");
+            OnNotification?.Invoke(Loc.Bi(
+                $"AR-GE tamamlandı! Yeni ürün açıldı: {GetProductDisplayNameTr(productId)}",
+                $"R&D complete! New product unlocked: {GetProductDisplayNameTr(productId)}"));
             NotifyChanged();
         }
 
         private void HandleProductUpgraded(string productId, int level)
         {
             LogTelemetry("ÜR-GE", $"Ürün seviyesi yükseldi: {GetProductDisplayNameTr(productId)} => Sv.{level}");
-            OnNotification?.Invoke($"ÜR-GE tamamlandı! {GetProductDisplayNameTr(productId)} artık Seviye {level}!");
+            OnNotification?.Invoke(Loc.Bi(
+                $"ÜR-GE tamamlandı! {GetProductDisplayNameTr(productId)} artık Seviye {level}!",
+                $"Product upgrade complete! {GetProductDisplayNameTr(productId)} is now Lv.{level}!"));
             NotifyChanged();
         }
 
@@ -1390,7 +1469,7 @@ namespace FactoryTycoon.Grid
         private void HandleEmergencyHrReady(Employee e)
         {
             LogTelemetry("İK", $"Acil ücretsiz İK adayı oluşturuldu: {e.FullName}", isWarning: true);
-            OnNotification?.Invoke("İK ayrıldı! Ücretsiz acil İK adayı hazır.");
+            OnNotification?.Invoke(Loc.Bi("İK ayrıldı! Ücretsiz acil İK adayı hazır.", "HR left! Free emergency HR candidate is ready."));
         }
         private void HandleResearchStartedLog(ResearchProject p) => LogTelemetry("AR-GE", $"Proje başladı: {p.Kind} -> {GetProductDisplayNameTr(p.TargetProductId)} Sv.{p.TargetLevel}");
         private void HandleLoanTakenLog(ActiveBankLoan l) => LogTelemetry("Kredi", $"Kredi alındı: {l.DisplayName} (+{l.Principal:N0} $, {l.TermPeriods} dönem × {l.GetNextInstallmentAmount():N0} $)");
@@ -1455,7 +1534,9 @@ namespace FactoryTycoon.Grid
             RecalculatePrestigeAndMilestones();
             NotifyChanged();
             var loan = Loans.ActiveLoan;
-            OnNotification?.Invoke($"{loan.DisplayName} kullanıldı (+{loan.Principal:N0} $ · {loan.TermPeriods} dönem × {loan.GetNextInstallmentAmount():N0} $).");
+            OnNotification?.Invoke(Loc.Bi(
+                $"{loan.DisplayName} kullanıldı (+{Loc.FormatCash(loan.Principal)} · {loan.TermPeriods} dönem × {Loc.FormatCash(loan.GetNextInstallmentAmount())}).",
+                $"{loan.DisplayName} approved (+{Loc.FormatCash(loan.Principal)} · {loan.TermPeriods} per × {Loc.FormatCash(loan.GetNextInstallmentAmount())})."));
             return true;
         }
 
@@ -1469,14 +1550,16 @@ namespace FactoryTycoon.Grid
 
             int nextLvl = BuildingUpgrades.GetLevel(buildingInstanceId) + 1;
             NotifyChanged();
-            OnNotification?.Invoke($"Üretim binası Seviye {nextLvl} yükseltmesi başladı (3 gün · makineler durmadan çalışır).");
+            OnNotification?.Invoke(Loc.Bi(
+                $"Üretim binası Seviye {nextLvl} yükseltmesi başladı (3 gün · makineler durmadan çalışır).",
+                $"Production Hall upgrade to Lv.{nextLvl} started (3 days · machines keep running)."));
             return true;
         }
 
         public bool TryBuyIndependentFactory(int distanceKm = 40)
         {
             if (!MultiFactory.TryBuyIndependentFactory(
-                name: $"Fabrika #{MultiFactory.Factories.Count + 1} ({distanceKm} km)",
+                name: Loc.Bi($"Fabrika #{MultiFactory.Factories.Count + 1} ({distanceKm} km)", $"Factory #{MultiFactory.Factories.Count + 1} ({distanceKm} km)"),
                 distanceFromCenterKm: distanceKm,
                 isUnlockedByProgression: Progression.IsSecondFactoryUnlocked,
                 finances: Finances,
@@ -1496,7 +1579,9 @@ namespace FactoryTycoon.Grid
 
             RecalculatePrestigeAndMilestones();
             NotifyChanged();
-            OnNotification?.Invoke($"{created.Name} arsası (4×4) açıldı! Kamera yeni sahaya odaklandı (-{created.LandPurchasePrice:N0} $).");
+            OnNotification?.Invoke(Loc.Bi(
+                $"{created.Name} arsası (4×4) açıldı! Kamera yeni sahaya odaklandı (-{Loc.FormatCash(created.LandPurchasePrice)}).",
+                $"{created.Name} plot (4×4) unlocked! Camera focused on new site (-{Loc.FormatCash(created.LandPurchasePrice)})."));
             return true;
         }
 
@@ -1550,7 +1635,10 @@ namespace FactoryTycoon.Grid
             }
 
             NotifyChanged();
-            OnNotification?.Invoke($"{site.Name} otomasyonu {(next ? $"açıldı (Tavan: {site.AutomationSpendCap:N0} $/dönem)" : "kapatıldı")}.");
+            string siteName = site.FactoryId == "factory_1" ? Loc.Bi("Ana Fabrika #1", "Main Factory #1") : site.Name;
+            OnNotification?.Invoke(Loc.Bi(
+                $"{siteName} otomasyonu {(next ? $"açıldı (Tavan: {Loc.FormatCash(site.AutomationSpendCap)}/dönem)" : "kapatıldı")}.",
+                $"{siteName} automation {(next ? $"enabled (Cap: {Loc.FormatCash(site.AutomationSpendCap)}/per)" : "disabled")}."));
             return true;
         }
 
@@ -1562,7 +1650,9 @@ namespace FactoryTycoon.Grid
             LogTelemetry("Kayıt", $"Oyun kaydedildi ({slot}.json): ok={ok} | Nakit={snap.Cash:N0} $ | Bina={snap.Buildings.Count} | Makine={snap.Machines.Count} | Sözleşme={snap.Contracts.Count} | Personel={snap.Employees.Count}");
             if (!silent)
             {
-                OnNotification?.Invoke(ok ? $"Oyun kaydedildi ({slot}.json)." : "Kayıt yazılamadı!");
+                OnNotification?.Invoke(ok
+                    ? Loc.Bi($"Oyun kaydedildi ({slot}.json).", $"Game saved ({slot}.json).")
+                    : Loc.Bi("Kayıt yazılamadı!", "Failed to save game!"));
             }
             return ok;
         }
@@ -1572,14 +1662,16 @@ namespace FactoryTycoon.Grid
             string path = SaveGameSerializer.GetDefaultSavePath(slot);
             if (!SaveGameSerializer.TryLoadFromFile(path, out var snap))
             {
-                OnNotification?.Invoke($"Kayıt dosyası bulunamadı ({slot}.json).");
+                OnNotification?.Invoke(Loc.Bi($"Kayıt dosyası bulunamadı ({slot}.json).", $"Save file not found ({slot}.json)."));
                 return false;
             }
 
             ApplySaveSnapshot(snap);
             LogTelemetry("Kayıt", $"Oyun yüklendi ({slot}.json): '{CompanyName}' | Gün={snap.TotalDaysElapsed + 1} | Nakit={Finances.Cash:N0} $ | Bina={snap.Buildings.Count} | Makine={Production.Machines.Count} | Sözleşme={Contracts.ActiveContracts.Count} | Personel={Hr.Employees.Count}");
             NotifyChanged();
-            OnNotification?.Invoke($"Kayıt yüklendi: {CompanyName} (Gün {snap.TotalDaysElapsed + 1} · {Finances.Cash:N0} $).");
+            OnNotification?.Invoke(Loc.Bi(
+                $"Kayıt yüklendi: {CompanyName} (Gün {snap.TotalDaysElapsed + 1} · {Loc.FormatCash(Finances.Cash)}).",
+                $"Save loaded: {CompanyName} (Day {snap.TotalDaysElapsed + 1} · {Loc.FormatCash(Finances.Cash)})."));
             return true;
         }
 
@@ -1920,21 +2012,27 @@ namespace FactoryTycoon.Grid
         {
             _gridSystemView?.SetBuildingVisualLevel(buildingInstanceId, newLevel);
             LogTelemetry("Yükseltme", $"Üretim binası yükseltildi: {buildingInstanceId} => Seviye {newLevel} ({ScalingBalance.GetSlotsForLevel(newLevel)} makine yeri)");
-            OnNotification?.Invoke($"Üretim binası Seviye {newLevel} oldu ({ScalingBalance.GetSlotsForLevel(newLevel)} makine yeri)!");
+            OnNotification?.Invoke(Loc.Bi(
+                $"Üretim binası Seviye {newLevel} oldu ({ScalingBalance.GetSlotsForLevel(newLevel)} makine yeri)!",
+                $"Production Hall upgraded to Lv.{newLevel} ({ScalingBalance.GetSlotsForLevel(newLevel)} machine slots)!"));
             NotifyChanged();
         }
 
         private void HandleMilestoneCompleted(MilestoneDefinition milestone)
         {
             LogTelemetry("Başarım", $"Kilometre Taşı tamamlandı: {milestone.Title} (+{milestone.CashReward:N0} $)");
-            OnNotification?.Invoke($"Kilometre Taşı: {milestone.Title}! (+{milestone.CashReward:N0} $ ödül)");
+            OnNotification?.Invoke(Loc.Bi(
+                $"Kilometre Taşı: {milestone.Title}! (+{Loc.FormatCash(milestone.CashReward)} ödül)",
+                $"Milestone: {milestone.Title}! (+{Loc.FormatCash(milestone.CashReward)} reward)"));
             NotifyChanged();
         }
 
         private void HandlePermanentAutomationUnlocked()
         {
             LogTelemetry("Şirket", "201+ personele ulaşıldı! Tesis bazlı otomasyon KALICI açıldı!");
-            OnNotification?.Invoke("201+ personele ulaşıldı! Tesis bazlı otomasyon kalıcı olarak açıldı!");
+            OnNotification?.Invoke(Loc.Bi(
+                "201+ personele ulaşıldı! Tesis bazlı otomasyon kalıcı olarak açıldı!",
+                "Reached 201+ staff! Site automation permanently unlocked!"));
             NotifyChanged();
         }
 
@@ -1949,7 +2047,9 @@ namespace FactoryTycoon.Grid
             SyncHrEffectsToSystems();
             RecalculatePrestigeAndMilestones();
             NotifyChanged();
-            OnNotification?.Invoke($"Grev talepleri kabul edildi! Üretim yeniden başladı (Termin: {EventsBalance.StrikeDeadlineDays} gün).");
+            OnNotification?.Invoke(Loc.Bi(
+                $"Grev talepleri kabul edildi! Üretim yeniden başladı (Termin: {EventsBalance.StrikeDeadlineDays} gün).",
+                $"Strike demands accepted! Production resumed (Deadline: {EventsBalance.StrikeDeadlineDays} days)."));
             return true;
         }
 
@@ -1960,7 +2060,9 @@ namespace FactoryTycoon.Grid
             SyncHrEffectsToSystems();
             RecalculatePrestigeAndMilestones();
             NotifyChanged();
-            OnNotification?.Invoke("Grev talepleri reddedildi! Üretim durmaya devam ediyor ve moral düştü.");
+            OnNotification?.Invoke(Loc.Bi(
+                "Grev talepleri reddedildi! Üretim durmaya devam ediyor ve moral düştü.",
+                "Strike demands rejected! Production remains halted and morale dropped."));
             return true;
         }
 
@@ -1968,7 +2070,9 @@ namespace FactoryTycoon.Grid
         {
             LogTelemetry("GREV", $"GREV BAŞLADI! Sebep: {demand.ReasonSummary} | Termin Gün: {demand.DeadlineDay} | Talepler: {demand.BuildDemandSummaryTr().Replace("\n", " ")}", isWarning: true);
             _timeController?.Clock.RequestCriticalPause("factory_strike");
-            OnNotification?.Invoke("GREV BAŞLADI! Üretim durdu — üstteki pankarta tıklayarak talepleri incele.");
+            OnNotification?.Invoke(Loc.Bi(
+                "GREV BAŞLADI! Üretim durdu — üstteki pankarta tıklayarak talepleri incele.",
+                "STRIKE STARTED! Production halted — click the top banner to review demands."));
             NotifyChanged();
         }
 
@@ -1976,14 +2080,18 @@ namespace FactoryTycoon.Grid
         {
             LogTelemetry("GREV", "Grev taahhüdü zamanında yerine getirildi! Çalışan morali yükseldi.");
             _timeController?.Clock.ClearCriticalAlert("factory_strike");
-            OnNotification?.Invoke("Grev taahhüdü zamanında yerine getirildi! Çalışan morali yükseldi.");
+            OnNotification?.Invoke(Loc.Bi(
+                "Grev taahhüdü zamanında yerine getirildi! Çalışan morali yükseldi.",
+                "Strike promise fulfilled on time! Staff morale increased."));
             NotifyChanged();
         }
 
         private void HandleStrikeBreached(StrikeDemand demand)
         {
             LogTelemetry("GREV", "Grev termininde söz tutulmadı! Fabrika yeniden greve çıktı!", isWarning: true);
-            OnNotification?.Invoke("KRİTİK: Grev termininde söz tutulmadı! Fabrika yeniden greve çıktı!");
+            OnNotification?.Invoke(Loc.Bi(
+                "KRİTİK: Grev termininde söz tutulmadı! Fabrika yeniden greve çıktı!",
+                "CRITICAL: Strike deadline missed! Factory went back on strike!"));
             NotifyChanged();
         }
 
@@ -1991,7 +2099,9 @@ namespace FactoryTycoon.Grid
         {
             LogTelemetry("GREV", "Çalışan morali toparlandığı için grev kendiliğinden sona erdi.");
             _timeController?.Clock.ClearCriticalAlert("factory_strike");
-            OnNotification?.Invoke("Çalışan morali toparlandığı için grev kendiliğinden sona erdi!");
+            OnNotification?.Invoke(Loc.Bi(
+                "Çalışan morali toparlandığı için grev kendiliğinden sona erdi!",
+                "Staff morale recovered and the strike ended naturally!"));
             NotifyChanged();
         }
 
@@ -1999,7 +2109,7 @@ namespace FactoryTycoon.Grid
         {
             if (rec == null) return;
             LogTelemetry("OLAY", $"{rec.Title} | Net Kayıp: -{rec.NetFinancialLoss:N0} $ | Önleme: {(rec.WasMitigated ? "Evet" : "Hayır")} | {rec.Description}", isWarning: true);
-            OnNotification?.Invoke($"OLAY — {rec.Title}: {rec.Description}");
+            OnNotification?.Invoke(Loc.Bi($"OLAY — {rec.Title}: {rec.Description}", $"EVENT — {rec.Title}: {rec.Description}"));
             RecalculatePrestigeAndMilestones();
             NotifyChanged();
         }
@@ -2007,8 +2117,11 @@ namespace FactoryTycoon.Grid
         private void HandleOrderCompleted(ProductionOrder order)
         {
             var prod = Catalog.Products[order.ProductId];
+            string prodName = GetProductDisplayNameTr(order.ProductId);
             LogTelemetry("Üretim", $"Sipariş tamamlandı: {order.OrderId} ({prod.DisplayName} × {order.ProducedGoodCount} sağlam, {order.DefectiveCount} hurda, Ort. Kalite: {order.AverageProducedQuality})");
-            OnNotification?.Invoke($"{order.TargetGoodQuantity} adet {prod.DisplayName} üretimi tamamlandı! Teslim edebilirsin.");
+            OnNotification?.Invoke(Loc.Bi(
+                $"{order.TargetGoodQuantity} adet {prodName} üretimi tamamlandı! Teslim edebilirsin.",
+                $"Finished producing {order.TargetGoodQuantity}× {prodName}! Ready to deliver."));
             NotifyChanged();
         }
 
@@ -2086,6 +2199,19 @@ namespace FactoryTycoon.Grid
             string key = $"prod.{productId}";
             string loc = Loc.Get(key);
             return loc != key ? loc : productId;
+        }
+
+        public static string GetMachineDisplayName(MachineSpec spec)
+        {
+            if (spec == null) return string.Empty;
+            string prod = GetProductDisplayNameTr(spec.ProductId);
+            string tier = spec.Tier switch
+            {
+                MachineTier.Economic => Loc.Bi("Ekonomik", "Economy"),
+                MachineTier.Advanced => Loc.Bi("Gelişmiş", "Advanced"),
+                _ => Loc.Bi("Standart", "Standard")
+            };
+            return Loc.Bi($"{tier} {prod} Makinesi", $"{tier} {prod} Machine");
         }
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using FactoryTycoon.Core;
 using UnityEngine;
 
 namespace FactoryTycoon.Simulation
@@ -96,7 +97,7 @@ namespace FactoryTycoon.Simulation
                 LoanPackageTier.Small => new LoanPackageSpec
                 {
                     Tier = LoanPackageTier.Small,
-                    DisplayName = "Küçük Kredi (Kurtarma)",
+                    DisplayName = Loc.Bi("Küçük Kredi (Kurtarma)", "Small Loan (Rescue)"),
                     Principal = SmallLoanPrincipal,
                     TermPeriods = Math.Max(1, SmallLoanTermPeriods),
                     TotalRepayment = SmallLoanTotalRepayment,
@@ -106,7 +107,7 @@ namespace FactoryTycoon.Simulation
                 LoanPackageTier.Medium => new LoanPackageSpec
                 {
                     Tier = LoanPackageTier.Medium,
-                    DisplayName = "Orta Kredi (Büyüme)",
+                    DisplayName = Loc.Bi("Orta Kredi (Büyüme)", "Medium Loan (Growth)"),
                     Principal = MediumLoanPrincipal,
                     TermPeriods = Math.Max(1, MediumLoanTermPeriods),
                     TotalRepayment = MediumLoanTotalRepayment,
@@ -116,7 +117,7 @@ namespace FactoryTycoon.Simulation
                 _ => new LoanPackageSpec
                 {
                     Tier = LoanPackageTier.Large,
-                    DisplayName = "Büyük Kredi (Yatırım)",
+                    DisplayName = Loc.Bi("Büyük Kredi (Yatırım)", "Large Loan (Expansion)"),
                     Principal = LargeLoanPrincipal,
                     TermPeriods = Math.Max(1, LargeLoanTermPeriods),
                     TotalRepayment = LargeLoanTotalRepayment,
