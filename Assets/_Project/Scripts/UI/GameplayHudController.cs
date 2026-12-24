@@ -149,6 +149,23 @@ namespace FactoryTycoon.UI
         private Label _financeLastPeriodLabel;
         private Label _loanStatusLabel;
 
+        // Interactive Vector Charts (Finance & Production)
+        private FactoryChartElement _prodChart;
+        private FactoryChartElement _finChart;
+        private Label _prodChartTitle;
+        private Label _prodChartLegend;
+        private Label _finChartTitle;
+        private Label _finChartLegend;
+        private Button _btnFinChartDaily;
+        private Button _btnFinChartPeriod;
+        private bool _finChartPeriodMode;
+
+        // Global Floating Hover Tooltip
+        private VisualElement _tooltipBox;
+        private Label _tooltipTitle;
+        private Label _tooltipBody;
+        private Func<(string title, string body)> _activeTooltipProvider;
+
         // Company / Phase 4 Tab
         private Label _companyValuationLabel;
         private Label _prestigeBreakdownLabel;
@@ -304,6 +321,7 @@ namespace FactoryTycoon.UI
             QueryLeftNavAndOpsDrawer();
             QueryStartupModal();
             QueryTutorialCard();
+            QueryChartsAndTooltips();
 
             RegisterHoverBlocking(Root.Q<VisualElement>("CalendarPanel"));
             RegisterHoverBlocking(Root.Q<VisualElement>("KpiPanel"));
@@ -1629,6 +1647,8 @@ namespace FactoryTycoon.UI
                     $"{prodName} parça: {baseCost} $/adet · Nakliye: {shipCost} $ · Hacim: {prod.VolumePerUnit}",
                     $"{prodName} parts: ${baseCost}/unit · Ship: ${shipCost} · Vol: {prod.VolumePerUnit}");
             }
+
+            RefreshProductionChart();
         }
 
         private void RefreshContracts()
@@ -2323,6 +2343,524 @@ namespace FactoryTycoon.UI
                         $"No active loan · Closed: {_session.Loans.ClosedLoanCount} · Valuation: {Loc.FormatCash(_session.CompanyValue)}");
                 }
             }
+
+            RefreshFinanceChart();
+        }
+
+        // ==================== INTERACTIVE CHARTS & GLOBAL HOVER TOOLTIPS ====================
+
+        public void SetFinanceChartMode(bool periodMode)
+        {
+            _finChartPeriodMode = periodMode;
+            _btnFinChartDaily?.EnableInClassList("chart-toggle-btn--active", !periodMode);
+            _btnFinChartPeriod?.EnableInClassList("chart-toggle-btn--active", periodMode);
+            RefreshFinanceChart();
+        }
+
+        public void ShowTooltipAt(string title, string body, Vector2 panelPos)
+        {
+            if (_tooltipBox == null || string.IsNullOrEmpty(title))
+            {
+                HideTooltip();
+                return;
+            }
+
+            if (_tooltipTitle != null) _tooltipTitle.text = title;
+            if (_tooltipBody != null)
+            {
+                _tooltipBody.text = body ?? string.Empty;
+                _tooltipBody.style.display = string.IsNullOrEmpty(body) ? DisplayStyle.None : DisplayStyle.Flex;
+            }
+
+            _tooltipBox.RemoveFromClassList("hud-tooltip--hidden");
+            PositionTooltip(panelPos);
+        }
+
+        public void HideTooltip()
+        {
+            _activeTooltipProvider = null;
+            _tooltipBox?.AddToClassList("hud-tooltip--hidden");
+        }
+
+        private void PositionTooltip(Vector2 panelPos)
+        {
+            if (_tooltipBox == null || Root == null) return;
+            float rootW = Root.worldBound.width > 10f ? Root.worldBound.width : 1280f;
+            float rootH = Root.worldBound.height > 10f ? Root.worldBound.height : 720f;
+            float tipW = _tooltipBox.resolvedStyle.width > 20f ? _tooltipBox.resolvedStyle.width : 250f;
+            float tipH = _tooltipBox.resolvedStyle.height > 20f ? _tooltipBox.resolvedStyle.height : 84f;
+
+            float x = panelPos.x + 16f;
+            float y = panelPos.y + 16f;
+            if (x + tipW > rootW - 12f) x = Mathf.Max(12f, panelPos.x - tipW - 14f);
+            if (y + tipH > rootH - 12f) y = Mathf.Max(12f, panelPos.y - tipH - 14f);
+
+            _tooltipBox.style.left = x;
+            _tooltipBox.style.top = y;
+        }
+
+        private void RegisterTooltip(VisualElement el, Func<(string title, string body)> provider)
+        {
+            if (el == null || provider == null) return;
+            el.RegisterCallback<PointerEnterEvent>(evt =>
+            {
+                _activeTooltipProvider = provider;
+                var info = provider();
+                ShowTooltipAt(info.title, info.body, evt.position);
+            });
+            el.RegisterCallback<PointerMoveEvent>(evt =>
+            {
+                if (_activeTooltipProvider == provider)
+                {
+                    PositionTooltip(evt.position);
+                }
+            });
+            el.RegisterCallback<PointerLeaveEvent>(_ =>
+            {
+                if (_activeTooltipProvider == provider)
+                {
+                    HideTooltip();
+                }
+            });
+        }
+
+        private void QueryChartsAndTooltips()
+        {
+            _tooltipBox = Root.Q<VisualElement>("HudTooltip");
+            _tooltipTitle = Root.Q<Label>("HudTooltipTitle");
+            _tooltipBody = Root.Q<Label>("HudTooltipBody");
+
+            // 1. Mount Vector Charts
+            _prodChartTitle = Root.Q<Label>("LblSecProdChart");
+            _prodChartLegend = Root.Q<Label>("ProdChartLegend");
+            var prodHost = Root.Q<VisualElement>("ProdChartHost");
+            if (prodHost != null)
+            {
+                prodHost.Clear();
+                _prodChart = new FactoryChartElement();
+                _prodChart.OnHoverPointChanged += HandleProdChartHover;
+                prodHost.Add(_prodChart);
+            }
+
+            _finChartTitle = Root.Q<Label>("LblSecFinChart");
+            _finChartLegend = Root.Q<Label>("FinChartLegend");
+            _btnFinChartDaily = Root.Q<Button>("BtnFinChartDaily");
+            _btnFinChartPeriod = Root.Q<Button>("BtnFinChartPeriod");
+            BindButton("BtnFinChartDaily", () => SetFinanceChartMode(false));
+            BindButton("BtnFinChartPeriod", () => SetFinanceChartMode(true));
+
+            var finHost = Root.Q<VisualElement>("FinChartHost");
+            if (finHost != null)
+            {
+                finHost.Clear();
+                _finChart = new FactoryChartElement();
+                _finChart.OnHoverPointChanged += HandleFinChartHover;
+                finHost.Add(_finChart);
+            }
+
+            // 2. Wire Rich Bilingual Hover Tooltips across the HUD
+            WireKpiTooltips();
+            WireSpeedTooltips();
+            WireBuildCardTooltips();
+            WireOperationsTooltips();
+        }
+
+        private void WireKpiTooltips()
+        {
+            RegisterTooltip(Root.Q<VisualElement>("KpiCashItem"), () =>
+            {
+                if (_session == null) return default;
+                int fixedCost = _session.EstimatedPeriodPayroll + _session.Balance.BaseOtherFixedExpenses + _session.EstimatedPeriodServicesCost;
+                int debt = _session.Loans != null ? _session.Loans.RemainingLoanPrincipal : 0;
+                return (
+                    Loc.Bi("Şirket Nakit Durumu", "Company Cash Balance"),
+                    Loc.Bi(
+                        $"Nakit: {Loc.FormatCash(_session.Finances.Cash)}\nŞirket Değeri: {Loc.FormatCash(_session.CompanyValue)}\nTahmini Sabit Gider/Dönem: {Loc.FormatCash(fixedCost)}\nKalan Kredi Anaparası: {Loc.FormatCash(debt)}",
+                        $"Cash: {Loc.FormatCash(_session.Finances.Cash)}\nCompany Valuation: {Loc.FormatCash(_session.CompanyValue)}\nEst. Fixed Costs/Period: {Loc.FormatCash(fixedCost)}\nRemaining Loan Debt: {Loc.FormatCash(debt)}"));
+            });
+
+            RegisterTooltip(Root.Q<VisualElement>("KpiPrestigeItem"), () =>
+            {
+                if (_session?.Progression == null) return default;
+                var p = _session.Progression.LastPrestige;
+                return (
+                    Loc.Bi($"Şirket Prestiji ({p.TotalPrestige}/100)", $"Company Prestige ({p.TotalPrestige}/100)"),
+                    Loc.Bi(
+                        $"Zamanında Teslimat (%30): {p.OnTimeScore}\nÜretim Kalitesi (%25): {p.QualityScore}\nMüşteri Memnuniyeti (%20): {p.CustomerScore}\nFinansal Güç (%10): {p.FinancialScore} · İK (%10): {p.EmployeeScore}\nAltyapı (%5): {p.InfrastructureScore}",
+                        $"On-Time Delivery (30%): {p.OnTimeScore}\nProduct Quality (25%): {p.QualityScore}\nClient Satisfaction (20%): {p.CustomerScore}\nFinancials (10%): {p.FinancialScore} · HR (10%): {p.EmployeeScore}\nInfrastructure (5%): {p.InfrastructureScore}"));
+            });
+
+            RegisterTooltip(Root.Q<VisualElement>("KpiHappinessItem"), () =>
+            {
+                if (_session == null) return default;
+                int h = _session.Happiness;
+                double mult = HrAndResearchBalanceConfig.GetEfficiencyMultiplierForHappiness(h);
+                int facilityBonus = _session.ActiveFacilityMoraleBonus;
+                return (
+                    Loc.Bi($"Çalışan Morali (%{h})", $"Staff Morale ({h}%)"),
+                    Loc.Bi(
+                        $"Üretim Verim Çarpanı: x{mult:0.00}\nTesis Moral Bonusu: +{facilityBonus}/dönem\nGrev Risk Eşiği: <%35 (ilk 28 gün korumalı)",
+                        $"Production Efficiency: x{mult:0.00}\nFacility Morale Bonus: +{facilityBonus}/period\nStrike Risk Threshold: <35% (28-day grace shield)"));
+            });
+
+            RegisterTooltip(Root.Q<VisualElement>("KpiStaffItem"), () =>
+            {
+                if (_session == null) return default;
+                return (
+                    Loc.Bi($"Toplam Kadro ({_session.TotalStaffCount} Kişi)", $"Total Workforce ({_session.TotalStaffCount} Staff)"),
+                    Loc.Bi(
+                        $"Üretim Operatörü: {_session.OperatorStaffCount}\nDönemlik Maaş Yükü: {Loc.FormatCash(_session.EstimatedPeriodPayroll)}\nTesis Otomasyonu Kilidi: {_session.TotalStaffCount}/201",
+                        $"Production Operators: {_session.OperatorStaffCount}\nPeriod Payroll: {Loc.FormatCash(_session.EstimatedPeriodPayroll)}\nSite Automation Unlock: {_session.TotalStaffCount}/201"));
+            });
+
+            RegisterTooltip(Root.Q<VisualElement>("KpiWarehouseItem"), () =>
+            {
+                if (_session == null) return default;
+                var raw = _session.RawWarehouse;
+                var ship = _session.ShippingWarehouse;
+                return (
+                    Loc.Bi("Depo Doluluk & Kapasite", "Warehouse Capacity & Fill"),
+                    Loc.Bi(
+                        $"Parça Deposu: {raw.UsedVolume:N0}/{raw.TotalCapacity:N0} (Boş: {raw.FreeVolume:N0})\nSevkiyat Deposu: {ship.UsedVolume:N0}/{ship.TotalCapacity:N0} (Boş: {ship.FreeVolume:N0})\nDepo çalışanları alan bonusu sağlar.",
+                        $"Parts Warehouse: {raw.UsedVolume:N0}/{raw.TotalCapacity:N0} (Free: {raw.FreeVolume:N0})\nShipping Depot: {ship.UsedVolume:N0}/{ship.TotalCapacity:N0} (Free: {ship.FreeVolume:N0})\nWarehouse staff add bonus space capacity."));
+            });
+        }
+
+        private void WireSpeedTooltips()
+        {
+            for (int i = 0; i < _speedButtons.Length; i++)
+            {
+                var speed = _speedButtons[i].Speed;
+                var btn = _speedButtons[i].Btn;
+                RegisterTooltip(btn, () => speed == GameSpeed.Paused
+                    ? (Loc.Bi("Simülasyonu Duraklat [Space]", "Pause Simulation [Space]"), Loc.Bi("Zaman akışını durdurur. Planlama ve inşaat için idealdir.", "Pauses simulation time. Ideal for layout and planning."))
+                    : (Loc.Bi($"Oyun Hızı: {(int)speed}x", $"Simulation Speed: {(int)speed}x"), Loc.Bi("1x–8x hızlar tamamen deterministiktir; üretim ve inşaat eşit sonuç verir.", "1x–8x speeds are 100% deterministic with identical output.")));
+            }
+        }
+
+        private void WireBuildCardTooltips()
+        {
+            for (int i = 0; i < _buildCards.Length; i++)
+            {
+                int idx = i;
+                RegisterTooltip(_buildCards[i], () =>
+                {
+                    if (_gridSystemView?.AvailableBuildings == null || idx >= _gridSystemView.AvailableBuildings.Length) return default;
+                    var def = _gridSystemView.AvailableBuildings[idx];
+                    if (def == null) return default;
+                    string title = FactorySessionController.GetBuildingDisplayName(def.Id, def.DisplayName);
+                    string effect = def.Id switch
+                    {
+                        "admin_office" => Loc.Bi("İK işe alım, müşteri sözleşmeleri ve şirket yönetimini açar.", "Unlocks HR hiring, customer contracts & management."),
+                        "production" => Loc.Bi("Makine kurulum alanı (Sv.1: 2 → Sv.5: 10 slot). Çift tıklayarak çatıyı açabilirsin.", "Houses machines (Lv.1: 2 → Lv.5: 10 slots). Double-click to open roof."),
+                        "raw_warehouse" => Loc.Bi("Üretim için hammadde/parça depolar. Her bina ek hacim sağlar.", "Stores raw parts for production. Each depot expands volume."),
+                        "shipping_warehouse" => Loc.Bi("Üretilen ürünleri sözleşme teslimatı ve mağaza satışı için saklar.", "Stores finished goods for contract delivery & retail sales."),
+                        "rnd_lab" => Loc.Bi("Sektördeki yeni ürünleri keşfetmek için AR-GE projelerini açar.", "Unlocks company-wide R&D to discover new products."),
+                        "product_lab" => Loc.Bi("Ürünleri Sv.1 → Sv.5 yükseltip satış fiyatını artırır.", "Upgrades products Lv.1 → Lv.5 for higher selling prices."),
+                        "retail_store" => Loc.Bi("Sevkiyat deposundaki serbest stoktan günlük direkt satış geliri sağlar.", "Generates daily direct sales from unreserved finished stock."),
+                        "security_post" => Loc.Bi("Hırsızlık kayıplarını %65 azaltır ve altyapı prestijini yükseltir.", "Reduces theft losses by 65% and boosts infrastructure prestige."),
+                        "cafeteria" => Loc.Bi("Tüm kadroya her dönem +4 moral bonusu sağlar.", "Grants +4 morale per period to all employees."),
+                        "housing" => Loc.Bi("Tüm kadroya her dönem +6 moral bonusu ve altyapı prestiji sağlar.", "Grants +6 morale per period and infrastructure prestige."),
+                        "vehicle_garage" => Loc.Bi("Sözleşme teslimatlarında sevkiyat maliyetini %35 düşürür.", "Cuts contract delivery shipping costs by 35%."),
+                        _ => Loc.Bi("Endüstriyel tesis binası.", "Industrial facility building.")
+                    };
+                    return (
+                        title,
+                        Loc.Bi(
+                            $"Boyut: {def.Footprint} · Maliyet: {Loc.FormatCash(def.Cost)} · Süre: {def.BuildDurationDays} gün\n{effect}",
+                            $"Footprint: {def.Footprint} · Cost: {Loc.FormatCash(def.Cost)} · Build: {def.BuildDurationDays}d\n{effect}"));
+                });
+            }
+        }
+
+        private void WireOperationsTooltips()
+        {
+            RegisterMachineTooltip(_buyEcoMachineBtn, MachineTier.Economic);
+            RegisterMachineTooltip(_buyStdMachineBtn, MachineTier.Standard);
+            RegisterMachineTooltip(_buyAdvMachineBtn, MachineTier.Advanced);
+
+            RegisterMarginTooltip("BtnOffer15", 15);
+            RegisterMarginTooltip("BtnOffer25", 25);
+            RegisterMarginTooltip("BtnOffer35", 35);
+            RegisterMarginTooltip("BtnOffer50", 50);
+
+            RegisterServiceTooltip(_svcCleaningBtn, BusinessServiceType.Cleaning,
+                Loc.Bi("Tesis hijyenini korur; her dönem +2 moral sağlar.", "Keeps the plant clean; +2 morale per period."));
+            RegisterServiceTooltip(_svcOshaBtn, BusinessServiceType.Osha,
+                Loc.Bi("İş kazası maliyet ve moral hasarını ciddi oranda düşürür.", "Significantly mitigates workplace accident costs & morale loss."));
+            RegisterServiceTooltip(_svcCafeteriaBtn, BusinessServiceType.Cafeteria,
+                Loc.Bi("Dönemlik yemek hizmeti; çalışan memnuniyetini artırır.", "Period catering service; boosts employee satisfaction."));
+            RegisterServiceTooltip(_svcTrainingBtn, BusinessServiceType.StaffTraining,
+                Loc.Bi("Personel yetenek gelişim hızını artırır (15+ kadro başarımı).", "Accelerates staff skill growth (15+ staff milestone)."));
+            RegisterServiceTooltip(_svcInsuranceBtn, BusinessServiceType.DisasterInsurance,
+                Loc.Bi("Doğal afet hasarının %75'ini karşılar.", "Covers 75% of natural disaster repair damage."));
+
+            RegisterLoanTooltip("BtnLoanSmall", LoanPackageTier.Small);
+            RegisterLoanTooltip("BtnLoanMedium", LoanPackageTier.Medium);
+            RegisterLoanTooltip("BtnLoanLarge", LoanPackageTier.Large);
+        }
+
+        private void RegisterMachineTooltip(Button btn, MachineTier tier)
+        {
+            RegisterTooltip(btn, () =>
+            {
+                if (_session == null) return default;
+                var spec = _session.Catalog.FindMachineSpec(_session.SelectedProductId, tier);
+                if (spec == null) return default;
+                string name = FactorySessionController.GetMachineDisplayName(spec);
+                return (
+                    name,
+                    Loc.Bi(
+                        $"Maliyet: {Loc.FormatCash(spec.PurchaseCost)} · Günlük Çıktı: {spec.DailyOutputAtFullStaff} adet\nGereken Operatör: {spec.RequiredOperators} · Taban Kalite: {spec.QualityScore}\nHurda Oranı: %{spec.DefectRate * 100:0.#}",
+                        $"Cost: {Loc.FormatCash(spec.PurchaseCost)} · Output: {spec.DailyOutputAtFullStaff} pcs/day\nOperators Needed: {spec.RequiredOperators} · Base Quality: {spec.QualityScore}\nDefect Rate: {spec.DefectRate * 100:0.#}%"));
+            });
+        }
+
+        private void RegisterMarginTooltip(string btnName, int marginPct)
+        {
+            RegisterTooltip(Root.Q<Button>(btnName), () =>
+            {
+                if (_session?.CurrentInquiry == null) return (
+                    Loc.Bi($"Teklif Marjı (+%{marginPct})", $"Offer Margin (+{marginPct}%)"),
+                    Loc.Bi("Önce bir müşteri talebi oluştur.", "Find a customer inquiry first."));
+                int unitCost = _session.EstimateFullUnitCost(_session.CurrentInquiry.ProductId);
+                int price = (int)Math.Round(unitCost * (1.0 + marginPct / 100.0));
+                int total = price * _session.CurrentInquiry.Quantity;
+                string risk = marginPct <= 15
+                    ? Loc.Bi("Düşük risk · Çok yüksek kabul olasılığı", "Low risk · Very high acceptance chance")
+                    : marginPct <= 25
+                        ? Loc.Bi("Dengeli kâr · İyi kabul şansı", "Balanced margin · Solid acceptance chance")
+                        : marginPct <= 35
+                            ? Loc.Bi("Yüksek kâr · Satış yeteneğine bağlı", "High margin · Relies on Sales negotiation skill")
+                            : Loc.Bi("Çok yüksek risk · Müşteri 2 sabır kaybedebilir", "Very high risk · May cost 2 customer patience");
+                return (
+                    Loc.Bi($"Teklif: {Loc.FormatCash(price)}/adet (+%{marginPct})", $"Offer: {Loc.FormatCash(price)}/pc (+{marginPct}%)"),
+                    Loc.Bi($"Toplam Gelir: {Loc.FormatCash(total)}\n{risk}", $"Total Revenue: {Loc.FormatCash(total)}\n{risk}"));
+            });
+        }
+
+        private void RegisterServiceTooltip(Button btn, BusinessServiceType svc, string effectText)
+        {
+            RegisterTooltip(btn, () =>
+            {
+                if (_session?.Hr == null) return default;
+                int baseCost = svc switch
+                {
+                    BusinessServiceType.Cleaning => _session.HrBalance.CleaningServicePeriodCost,
+                    BusinessServiceType.Osha => _session.HrBalance.OshaServicePeriodCost,
+                    BusinessServiceType.Cafeteria => _session.HrBalance.CafeteriaPeriodCostPerStaff * Math.Max(1, _session.TotalStaffCount),
+                    BusinessServiceType.StaffTraining => _session.HrBalance.StaffTrainingPeriodCost,
+                    _ => _session.HrBalance.DisasterInsurancePeriodCost
+                };
+                int scaled = (int)Math.Round(baseCost * _session.Hr.AnnualPriceIndex);
+                bool active = _session.Hr.IsServiceActive(svc);
+                string status = active ? Loc.Bi("Durum: AÇIK", "Status: ACTIVE") : Loc.Bi("Durum: KAPALI", "Status: OFF");
+                return (
+                    FactorySessionController.GetServiceDisplayNameTr(svc),
+                    Loc.Bi($"{status} · Maliyet: {Loc.FormatCash(scaled)}/dönem\n{effectText}", $"{status} · Cost: {Loc.FormatCash(scaled)}/per\n{effectText}"));
+            });
+        }
+
+        private void RegisterLoanTooltip(string btnName, LoanPackageTier tier)
+        {
+            RegisterTooltip(Root.Q<Button>(btnName), () =>
+            {
+                if (_session?.ScalingBalance == null) return default;
+                var spec = _session.ScalingBalance.GetLoanPackage(tier);
+                int inst = spec.TotalRepayment / Math.Max(1, spec.TermPeriods);
+                string req = spec.MinCompanyValue > 0 || spec.MinClosedLoans > 0
+                    ? Loc.Bi(
+                        $"\nGereksinim: {Loc.FormatCash(spec.MinCompanyValue)} değer" + (spec.MinClosedLoans > 0 ? $" · {spec.MinClosedLoans} kapalı kredi" : ""),
+                        $"\nRequires: {Loc.FormatCash(spec.MinCompanyValue)} valuation" + (spec.MinClosedLoans > 0 ? $" · {spec.MinClosedLoans} closed loan(s)" : ""))
+                    : Loc.Bi("\nGereksinim: Her zaman açık (Kurtarma)", "\nRequires: Always available (Rescue)");
+                return (
+                    spec.DisplayName,
+                    Loc.Bi(
+                        $"Anapara: +{Loc.FormatCash(spec.Principal)}\nToplam Geri Ödeme: {Loc.FormatCash(spec.TotalRepayment)} ({spec.TermPeriods} dönem × {Loc.FormatCash(inst)}){req}",
+                        $"Principal: +{Loc.FormatCash(spec.Principal)}\nTotal Repayment: {Loc.FormatCash(spec.TotalRepayment)} ({spec.TermPeriods} per × {Loc.FormatCash(inst)}){req}"));
+            });
+        }
+
+        private void RefreshProductionChart()
+        {
+            if (_prodChart == null || _session?.History == null) return;
+            if (_prodChartTitle != null)
+            {
+                _prodChartTitle.text = Loc.Bi("ÜRETİM GEÇMİŞİ (GÜNLÜK)", "PRODUCTION HISTORY (DAILY)");
+            }
+            if (_prodChartLegend != null)
+            {
+                _prodChartLegend.text = Loc.Bi("● Sağlam   ● Hurda", "● Good   ● Scrap");
+            }
+
+            var daily = _session.History.Daily;
+            var good = new List<float>(daily.Count);
+            var defects = new List<float>(daily.Count);
+            var labels = new List<string>(daily.Count);
+            for (int i = 0; i < daily.Count; i++)
+            {
+                good.Add(daily[i].GoodUnitsProduced);
+                defects.Add(daily[i].DefectiveUnitsProduced);
+                labels.Add(Loc.Bi($"G{daily[i].DayNumber}", $"D{daily[i].DayNumber}"));
+            }
+
+            _prodChart.SetData(
+                FactoryChartMode.DualLine,
+                good,
+                defects,
+                labels,
+                colorA: new Color(0.46f, 0.78f, 0.35f, 1f),
+                colorB: new Color(0.92f, 0.36f, 0.32f, 1f),
+                yFormatter: FormatCompactNumber,
+                emptyMessage: Loc.Bi("Üretim verisi gün sonunda birikir.", "Production data records each day."),
+                forceZeroBaseline: true);
+        }
+
+        private void RefreshFinanceChart()
+        {
+            if (_finChart == null || _session?.History == null) return;
+            if (_finChartTitle != null)
+            {
+                _finChartTitle.text = Loc.Bi("FİNANSAL GEÇMİŞ", "FINANCIAL HISTORY");
+            }
+            if (_btnFinChartDaily != null)
+            {
+                _btnFinChartDaily.text = Loc.Bi("Nakit", "Cash");
+            }
+            if (_btnFinChartPeriod != null)
+            {
+                _btnFinChartPeriod.text = Loc.Bi("Dönem K/Z", "Period P&L");
+            }
+
+            if (!_finChartPeriodMode)
+            {
+                if (_finChartLegend != null)
+                {
+                    _finChartLegend.text = Loc.Bi("● Nakit   ● Şirket Değeri", "● Cash   ● Company Valuation");
+                }
+                var daily = _session.History.Daily;
+                var cash = new List<float>(daily.Count);
+                var val = new List<float>(daily.Count);
+                var labels = new List<string>(daily.Count);
+                for (int i = 0; i < daily.Count; i++)
+                {
+                    cash.Add(daily[i].Cash);
+                    val.Add(daily[i].CompanyValue);
+                    labels.Add(Loc.Bi($"G{daily[i].DayNumber}", $"D{daily[i].DayNumber}"));
+                }
+
+                _finChart.SetData(
+                    FactoryChartMode.DualLine,
+                    cash,
+                    val,
+                    labels,
+                    colorA: new Color(0.46f, 0.78f, 0.35f, 1f),
+                    colorB: new Color(0.95f, 0.76f, 0.18f, 1f),
+                    yFormatter: FormatCompactCash,
+                    emptyMessage: Loc.Bi("Finansal veriler gün sonunda kaydedilir.", "Financial data records daily."));
+            }
+            else
+            {
+                if (_finChartLegend != null)
+                {
+                    _finChartLegend.text = Loc.Bi("■ Gelir   ■ Gider   ● Net Kâr", "■ Revenue   ■ Expenses   ● Net Profit");
+                }
+                var periods = _session.History.Periods;
+                var rev = new List<float>(periods.Count);
+                var exp = new List<float>(periods.Count);
+                var net = new List<float>(periods.Count);
+                var labels = new List<string>(periods.Count);
+                for (int i = 0; i < periods.Count; i++)
+                {
+                    rev.Add(periods[i].Revenue);
+                    exp.Add(periods[i].TotalExpenses);
+                    net.Add(periods[i].NetProfit);
+                    labels.Add(Loc.Bi($"Y{periods[i].Year}D{periods[i].Period}", $"Y{periods[i].Year}P{periods[i].Period}"));
+                }
+
+                _finChart.SetData(
+                    FactoryChartMode.GroupedBars,
+                    rev,
+                    exp,
+                    labels,
+                    colorA: new Color(0.46f, 0.78f, 0.35f, 0.92f),
+                    colorB: new Color(0.91f, 0.46f, 0.14f, 0.92f),
+                    yFormatter: FormatCompactCash,
+                    emptyMessage: Loc.Bi("İlk 28 günlük dönem kapandığında gelir/gider grafiği burada görünür.", "Period revenue vs expenses bars appear after your first 28-day period settles."),
+                    forceZeroBaseline: true,
+                    seriesC: net,
+                    colorC: new Color(0.42f, 0.80f, 0.98f, 1f));
+            }
+        }
+
+        private void HandleProdChartHover(int index, Vector2 panelPos)
+        {
+            if (index < 0 || _session?.History == null || index >= _session.History.Daily.Count)
+            {
+                HideTooltip();
+                return;
+            }
+
+            var d = _session.History.Daily[index];
+            string qualText = d.GoodUnitsProduced > 0 ? $"{d.AverageQuality}" : "—";
+            ShowTooltipAt(
+                Loc.Bi($"Gün {d.DayNumber} · Üretim Özeti", $"Day {d.DayNumber} · Production"),
+                Loc.Bi(
+                    $"Sağlam Ürün: {d.GoodUnitsProduced:N0} adet\nHurda: {d.DefectiveUnitsProduced:N0} adet · Ort. Kalite: {qualText}\nKadro: {d.StaffCount} · Moral: %{d.Happiness}",
+                    $"Good Units: {d.GoodUnitsProduced:N0} pcs\nScrap: {d.DefectiveUnitsProduced:N0} pcs · Avg Quality: {qualText}\nStaff: {d.StaffCount} · Morale: {d.Happiness}%"),
+                panelPos);
+        }
+
+        private void HandleFinChartHover(int index, Vector2 panelPos)
+        {
+            if (index < 0 || _session?.History == null)
+            {
+                HideTooltip();
+                return;
+            }
+
+            if (!_finChartPeriodMode)
+            {
+                if (index >= _session.History.Daily.Count) { HideTooltip(); return; }
+                var d = _session.History.Daily[index];
+                ShowTooltipAt(
+                    Loc.Bi($"Gün {d.DayNumber} · Finans Özeti", $"Day {d.DayNumber} · Finances"),
+                    Loc.Bi(
+                        $"Nakit: {Loc.FormatCash(d.Cash)}\nŞirket Değeri: {Loc.FormatCash(d.CompanyValue)}\nPrestij: {d.Prestige} · Kadro: {d.StaffCount}",
+                        $"Cash: {Loc.FormatCash(d.Cash)}\nCompany Valuation: {Loc.FormatCash(d.CompanyValue)}\nPrestige: {d.Prestige} · Staff: {d.StaffCount}"),
+                    panelPos);
+            }
+            else
+            {
+                if (index >= _session.History.Periods.Count) { HideTooltip(); return; }
+                var p = _session.History.Periods[index];
+                string sign = p.NetProfit >= 0 ? "+" : "";
+                ShowTooltipAt(
+                    Loc.Bi($"Yıl {p.Year} · Dönem {p.Period} (28 Gün)", $"Year {p.Year} · Period {p.Period} (28d)"),
+                    Loc.Bi(
+                        $"Gelir: +{Loc.FormatCash(p.Revenue)}\nToplam Gider: -{Loc.FormatCash(p.TotalExpenses)}\nNet Kâr: {sign}{Loc.FormatCash(p.NetProfit)}\nÜretim: {p.UnitsProduced:N0} adet · Kasa: {Loc.FormatCash(p.EndingCash)}",
+                        $"Revenue: +{Loc.FormatCash(p.Revenue)}\nTotal Expenses: -{Loc.FormatCash(p.TotalExpenses)}\nNet Profit: {sign}{Loc.FormatCash(p.NetProfit)}\nOutput: {p.UnitsProduced:N0} pcs · Cash: {Loc.FormatCash(p.EndingCash)}"),
+                    panelPos);
+            }
+        }
+
+        private static string FormatCompactCash(float value)
+        {
+            float abs = Mathf.Abs(value);
+            string sign = value < 0f ? "-" : "";
+            string body = abs >= 1_000_000f
+                ? $"{abs / 1_000_000f:0.#}M"
+                : abs >= 1_000f
+                    ? $"{abs / 1_000f:0.#}k"
+                    : $"{abs:0}";
+            return Loc.CurrentLanguage == GameLanguage.English ? $"{sign}${body}" : $"{sign}{body}$";
+        }
+
+        private static string FormatCompactNumber(float value)
+        {
+            float abs = Mathf.Abs(value);
+            if (abs >= 1_000f) return $"{value / 1_000f:0.#}k";
+            return $"{value:0}";
         }
 
         private void PopulateBuildingCardLabels()

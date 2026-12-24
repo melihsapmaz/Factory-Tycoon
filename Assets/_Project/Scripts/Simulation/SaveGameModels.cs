@@ -73,6 +73,10 @@ namespace FactoryTycoon.Simulation
         // Warehouses (available unreserved stock)
         public List<SavedInventoryItem> RawStock = new List<SavedInventoryItem>();
         public List<SavedInventoryItem> ShippingStock = new List<SavedInventoryItem>();
+
+        // Analytics History (Charts)
+        public List<DailyHistorySample> DailyHistory = new List<DailyHistorySample>();
+        public List<PeriodHistorySample> PeriodHistory = new List<PeriodHistorySample>();
     }
 
     [Serializable]

@@ -81,6 +81,7 @@ namespace FactoryTycoon.Grid
         public StrikeSystem Strike { get; private set; }
         public UnusualEventSystem UnusualEvents { get; private set; }
         public OnboardingTutorialTracker Tutorial { get; } = new OnboardingTutorialTracker();
+        public SimulationHistoryTracker History { get; } = new SimulationHistoryTracker();
 
         public string CompanyName { get; private set; } = "Karo Sanayi A.Ş.";
         public SectorType ActiveSector { get; private set; } = SectorType.HomeAppliances;
@@ -156,6 +157,10 @@ namespace FactoryTycoon.Grid
         private bool _starterInquirySpawned;
         private int _hourlyGoodProduced;
         private int _hourlyDefectProduced;
+        private int _dailyGoodProduced;
+        private int _dailyDefectProduced;
+        private int _dailyQualitySum;
+        private int _periodGoodProduced;
         private string _selectedProductId;
 
         public string ActiveStarterProductId =>
@@ -272,6 +277,7 @@ namespace FactoryTycoon.Grid
             Hr.CreateAndHireStarterHr();
             Hr.RefreshCandidatePool(SelectedScoutRole, GetEffectiveHrScoutingSkill(), count: 3);
             RecalculatePrestigeAndMilestones();
+            History.Reset(Finances.Cash, CompanyValue, TotalStaffCount, Happiness, Prestige);
 
             if (_gridSystemView != null)
             {
@@ -396,6 +402,12 @@ namespace FactoryTycoon.Grid
             ApplyDifficultyProfile(difficulty, resetCashToStarting: true);
             _selectedProductId = ActiveStarterProductId;
             IsSessionStarted = true;
+            _dailyGoodProduced = 0;
+            _dailyDefectProduced = 0;
+            _dailyQualitySum = 0;
+            _periodGoodProduced = 0;
+            RecalculatePrestigeAndMilestones();
+            History.Reset(Finances.Cash, CompanyValue, TotalStaffCount, Happiness, Prestige);
             Tutorial.ResetForNewGame();
             LogTelemetry("Oturum", $"Yeni oyun başladı: '{CompanyName}' | Sektör: {sector} | Zorluk: {GetDifficultyDisplayNameTr(difficulty)} | Başlangıç Nakit: {Finances.Cash:N0} $");
             NotifyChanged();
@@ -1301,6 +1313,24 @@ namespace FactoryTycoon.Grid
 
             SyncHrEffectsToSystems();
             RecalculatePrestigeAndMilestones();
+
+            int avgDailyQual = _dailyGoodProduced > 0 ? (int)Math.Round((double)_dailyQualitySum / _dailyGoodProduced) : 0;
+            History.RecordDaily(new DailyHistorySample
+            {
+                DayNumber = date.TotalDaysElapsed + 1,
+                Cash = Finances.Cash,
+                CompanyValue = CompanyValue,
+                GoodUnitsProduced = _dailyGoodProduced,
+                DefectiveUnitsProduced = _dailyDefectProduced,
+                AverageQuality = avgDailyQual,
+                StaffCount = TotalStaffCount,
+                Happiness = Happiness,
+                Prestige = Prestige
+            });
+            _dailyGoodProduced = 0;
+            _dailyDefectProduced = 0;
+            _dailyQualitySum = 0;
+
             int activeContractsCount = 0;
             for (int i = 0; i < Contracts.ActiveContracts.Count; i++)
             {
@@ -1327,6 +1357,21 @@ namespace FactoryTycoon.Grid
             RecalculatePrestigeAndMilestones();
 
             LastPeriodResult = result;
+            int totalPeriodExpenses = result.PartsCost + result.ElectricityCost + result.ShippingCost
+                + result.PayrollCost + result.OtherFixedCost + result.TaxPaid + loanInstallment;
+            History.RecordPeriod(new PeriodHistorySample
+            {
+                Year = date.Year,
+                Period = Math.Max(1, date.Period > 1 ? date.Period - 1 : SimulationClock.PeriodsPerYear),
+                Revenue = result.Revenue,
+                TotalExpenses = totalPeriodExpenses,
+                NetProfit = result.NetProfit - loanInstallment,
+                EndingCash = Finances.Cash,
+                EndingCompanyValue = CompanyValue,
+                UnitsProduced = _periodGoodProduced
+            });
+            _periodGoodProduced = 0;
+
             OnPeriodSettled?.Invoke(result);
             string loanNote = loanInstallment > 0 ? Loc.Bi($" · Kredi: -{Loc.FormatCash(loanInstallment)}", $" · Loan: -{Loc.FormatCash(loanInstallment)}") : string.Empty;
             LogTelemetry("Dönem Sonu", $"Gelir: +{result.Revenue:N0} $ | Parça: -{result.PartsCost:N0} $ | Elektrik: -{result.ElectricityCost:N0} $ | Sevkiyat: -{result.ShippingCost:N0} $ | Maaş+Sabit: -{result.PayrollCost + result.OtherFixedCost:N0} $ | Vergi: -{result.TaxPaid:N0} $ (Teşvik -%{taxDiscount * 100:0.#}) | Net Kâr: {result.NetProfit:N0} ${loanNote} | Kasa: {Finances.Cash:N0} $");
@@ -1428,10 +1473,14 @@ namespace FactoryTycoon.Grid
             if (isDefective)
             {
                 _hourlyDefectProduced++;
+                _dailyDefectProduced++;
             }
             else
             {
                 _hourlyGoodProduced++;
+                _dailyGoodProduced++;
+                _dailyQualitySum += Math.Clamp(quality, 1, 100);
+                _periodGoodProduced++;
                 Progression.RecordUnitProduced(quality);
             }
             NotifyChanged();
@@ -1712,7 +1761,9 @@ namespace FactoryTycoon.Grid
                 AnnualPriceIndex = Hr.AnnualPriceIndex,
                 UnlockedProducts = new List<string>(Research.UnlockedProducts),
                 RawStock = RawWarehouse.ExportTotalSnapshot(),
-                ShippingStock = ShippingWarehouse.ExportTotalSnapshot()
+                ShippingStock = ShippingWarehouse.ExportTotalSnapshot(),
+                DailyHistory = History.ExportDailySnapshot(),
+                PeriodHistory = History.ExportPeriodSnapshot()
             };
 
             foreach (var prodId in Research.UnlockedProducts)
@@ -2005,6 +2056,11 @@ namespace FactoryTycoon.Grid
 
             SyncHrEffectsToSystems();
             RecalculatePrestigeAndMilestones();
+            _dailyGoodProduced = 0;
+            _dailyDefectProduced = 0;
+            _dailyQualitySum = 0;
+            _periodGoodProduced = 0;
+            History.Restore(snap.DailyHistory, snap.PeriodHistory, Finances.Cash, CompanyValue, TotalStaffCount, Happiness, Prestige);
             Tutorial.SyncFromLoadedGame(BuildTutorialSnapshot());
         }
 

@@ -24,23 +24,23 @@
 
             <!-- KPIs -->
             <ui:VisualElement name="KpiPanel" class="hud-panel kpi-strip">
-                <ui:VisualElement class="kpi-item" picking-mode="Ignore">
+                <ui:VisualElement name="KpiCashItem" class="kpi-item">
                     <ui:Label name="LblKpiCash" text="NAKİT" class="kpi-label" picking-mode="Ignore" />
                     <ui:Label name="CashValueLabel" text="150.000 $" class="kpi-value kpi-value--cash" picking-mode="Ignore" />
                 </ui:VisualElement>
-                <ui:VisualElement class="kpi-item" picking-mode="Ignore">
+                <ui:VisualElement name="KpiPrestigeItem" class="kpi-item">
                     <ui:Label name="LblKpiPrestige" text="PRESTİJ" class="kpi-label" picking-mode="Ignore" />
                     <ui:Label name="PrestigeValueLabel" text="0" class="kpi-value kpi-value--prestige" picking-mode="Ignore" />
                 </ui:VisualElement>
-                <ui:VisualElement class="kpi-item" picking-mode="Ignore">
+                <ui:VisualElement name="KpiHappinessItem" class="kpi-item">
                     <ui:Label name="LblKpiHappiness" text="MUTLULUK" class="kpi-label" picking-mode="Ignore" />
                     <ui:Label name="HappinessValueLabel" text="80%" class="kpi-value kpi-value--happiness" picking-mode="Ignore" />
                 </ui:VisualElement>
-                <ui:VisualElement class="kpi-item" picking-mode="Ignore">
+                <ui:VisualElement name="KpiStaffItem" class="kpi-item">
                     <ui:Label name="LblKpiStaff" text="PERSONEL" class="kpi-label" picking-mode="Ignore" />
                     <ui:Label name="StaffValueLabel" text="1" class="kpi-value kpi-value--staff" picking-mode="Ignore" />
                 </ui:VisualElement>
-                <ui:VisualElement class="kpi-item kpi-item--last" picking-mode="Ignore">
+                <ui:VisualElement name="KpiWarehouseItem" class="kpi-item kpi-item--last">
                     <ui:Label name="LblKpiWarehouse" text="DEPO" class="kpi-label" picking-mode="Ignore" />
                     <ui:Label name="WarehouseValueLabel" text="HM 0% · SV 0%" class="kpi-value kpi-value--warehouse" picking-mode="Ignore" />
                 </ui:VisualElement>
@@ -103,6 +103,14 @@
                         </ui:VisualElement>
 
                         <ui:Button name="BtnStockOrder50" text="+50 Adet Stoğa Üretim Emri" class="ops-action-btn ops-action-btn--full" />
+
+                        <ui:VisualElement class="ops-info-box" style="margin-top: 8px;">
+                            <ui:VisualElement class="chart-header-row" picking-mode="Ignore">
+                                <ui:Label name="LblSecProdChart" text="ÜRETİM GEÇMİŞİ (GÜNLÜK)" class="ops-info-title" style="margin-bottom: 0;" picking-mode="Ignore" />
+                                <ui:Label name="ProdChartLegend" text="● Sağlam  ● Hurda" class="chart-legend-text" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                            <ui:VisualElement name="ProdChartHost" class="chart-host" />
+                        </ui:VisualElement>
                     </ui:VisualElement>
 
                     <!-- TAB 2: SUPPLY & WAREHOUSES -->
@@ -338,6 +346,17 @@
                             <ui:Label name="LblSecFinCurrent" text="AKTİF 28 GÜNLÜK DÖNEM" class="ops-info-title" picking-mode="Ignore" />
                             <ui:Label name="FinanceCurrentLabel" text="Gelir: 0 $ · Parça: 0 $ · Elektrik: 0 $" class="ops-info-text" picking-mode="Ignore" />
                             <ui:Label name="FinanceFixedLabel" text="Tahmini Sabit Gider: 3.600 $/dönem" class="ops-info-muted" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="ops-info-box">
+                            <ui:VisualElement class="chart-header-row">
+                                <ui:Label name="LblSecFinChart" text="FİNANSAL GEÇMİŞ" class="ops-info-title" style="margin-bottom: 0;" picking-mode="Ignore" />
+                                <ui:VisualElement class="chart-toggle-row">
+                                    <ui:Button name="BtnFinChartDaily" text="Nakit" class="chart-toggle-btn chart-toggle-btn--active" />
+                                    <ui:Button name="BtnFinChartPeriod" text="Dönem K/Z" class="chart-toggle-btn" />
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+                            <ui:Label name="FinChartLegend" text="● Nakit  ● Şirket Değeri" class="chart-legend-text" style="margin-bottom: 4px;" picking-mode="Ignore" />
+                            <ui:VisualElement name="FinChartHost" class="chart-host" />
                         </ui:VisualElement>
                         <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
                             <ui:Label name="LblSecFinLast" text="SON KAPANAN DÖNEM" class="ops-info-title" picking-mode="Ignore" />
@@ -667,5 +686,11 @@
         </ui:VisualElement>
 
         <ui:Button name="BtnTutorialExpand" text="Guide (1/7)" class="tutorial-expand-btn tutorial-card--hidden" />
+
+        <!-- GLOBAL FLOATING HOVER TOOLTIP -->
+        <ui:VisualElement name="HudTooltip" class="hud-tooltip hud-tooltip--hidden" picking-mode="Ignore">
+            <ui:Label name="HudTooltipTitle" text="" class="hud-tooltip-title" picking-mode="Ignore" />
+            <ui:Label name="HudTooltipBody" text="" class="hud-tooltip-body" picking-mode="Ignore" />
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>
