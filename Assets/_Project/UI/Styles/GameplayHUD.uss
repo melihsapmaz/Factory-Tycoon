@@ -1625,6 +1625,109 @@
     padding: 0;
 }
 
+/* ==================== INTERACTIVE ONBOARDING TUTORIAL ==================== */
+
+.tutorial-card {
+    position: absolute;
+    right: 16px;
+    bottom: 132px;
+    width: 326px;
+    flex-direction: column;
+    background-color: var(--bg-dark);
+    border-width: 1px;
+    border-top-width: 3px;
+    border-bottom-width: 3px;
+    border-color: var(--border-subtle);
+    border-top-color: var(--safety-yellow);
+    border-bottom-color: var(--border-bottom-depth);
+    border-radius: var(--radius-md);
+    padding: 10px 12px;
+}
+
+.tutorial-card--hidden {
+    display: none;
+}
+
+.tutorial-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 5px;
+}
+
+.tutorial-kicker {
+    font-size: 10px;
+    color: var(--safety-yellow);
+    -unity-font-style: bold;
+    letter-spacing: 0.7px;
+    margin: 0;
+    padding: 0;
+}
+
+.tutorial-header-actions {
+    flex-direction: row;
+    align-items: center;
+}
+
+.tutorial-mini-btn {
+    height: 20px;
+    margin: 0 0 0 4px;
+    padding: 0 7px;
+    background-color: var(--bg-surface);
+    border-width: 1px;
+    border-color: var(--border-subtle);
+    border-radius: 3px;
+    color: var(--text-secondary);
+    font-size: 10px;
+    -unity-font-style: bold;
+}
+
+.tutorial-mini-btn:hover {
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.tutorial-title {
+    font-size: 14px;
+    -unity-font-style: bold;
+    color: var(--text-primary);
+    margin: 0 0 4px 0;
+    padding: 0;
+    white-space: normal;
+}
+
+.tutorial-desc {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin: 0;
+    padding: 0;
+    white-space: normal;
+}
+
+.tutorial-expand-btn {
+    position: absolute;
+    right: 16px;
+    bottom: 132px;
+    height: 34px;
+    padding: 0 14px;
+    background-color: var(--bg-dark);
+    border-width: 2px;
+    border-color: var(--safety-yellow);
+    border-radius: var(--radius-md);
+    color: var(--safety-yellow);
+    font-size: 12px;
+    -unity-font-style: bold;
+}
+
+.tutorial-expand-btn:hover {
+    background-color: var(--bg-hover);
+}
+
+.tutorial-target-highlight {
+    border-width: 2px;
+    border-color: var(--safety-yellow);
+}
+
 
 
 

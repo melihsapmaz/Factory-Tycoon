@@ -86,6 +86,11 @@ namespace FactoryTycoon.UI
                 if (_session.MultiFactory != null) _session.MultiFactory.OnRetailDailySale += HandleRetailSale;
                 if (_session.Strike != null) _session.Strike.OnStrikeStarted += HandleStrikeStarted;
                 if (_session.UnusualEvents != null) _session.UnusualEvents.OnEventTriggered += HandleUnusualEvent;
+                if (_session.Tutorial != null)
+                {
+                    _session.Tutorial.OnStepCompleted += HandleTutorialStepCompleted;
+                    _session.Tutorial.OnTutorialCompleted += HandleTutorialCompleted;
+                }
             }
         }
 
@@ -121,6 +126,11 @@ namespace FactoryTycoon.UI
                 if (_session.MultiFactory != null) _session.MultiFactory.OnRetailDailySale -= HandleRetailSale;
                 if (_session.Strike != null) _session.Strike.OnStrikeStarted -= HandleStrikeStarted;
                 if (_session.UnusualEvents != null) _session.UnusualEvents.OnEventTriggered -= HandleUnusualEvent;
+                if (_session.Tutorial != null)
+                {
+                    _session.Tutorial.OnStepCompleted -= HandleTutorialStepCompleted;
+                    _session.Tutorial.OnTutorialCompleted -= HandleTutorialCompleted;
+                }
             }
         }
 
@@ -143,5 +153,7 @@ namespace FactoryTycoon.UI
         private void HandleWarning() => _audio?.PlaySfx(SoundEffectId.WarningAlert, 0.95f, 0f);
         private void HandleStrikeStarted(StrikeDemand _) => _audio?.PlaySfx(SoundEffectId.StrikeAlarm, 1.0f, 0f);
         private void HandleUnusualEvent(UnusualEventRecord _) => _audio?.PlaySfx(SoundEffectId.WarningAlert, 0.95f, 0f);
+        private void HandleTutorialStepCompleted(TutorialStepId _) => _audio?.PlaySfx(SoundEffectId.ContractSigned, 0.78f, 0.02f);
+        private void HandleTutorialCompleted() => _audio?.PlaySfx(SoundEffectId.MilestoneFanfare, 1.0f, 0f);
     }
 }

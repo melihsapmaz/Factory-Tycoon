@@ -80,6 +80,7 @@ namespace FactoryTycoon.Grid
         public MultiFactoryAndRetailSystem MultiFactory { get; private set; }
         public StrikeSystem Strike { get; private set; }
         public UnusualEventSystem UnusualEvents { get; private set; }
+        public OnboardingTutorialTracker Tutorial { get; } = new OnboardingTutorialTracker();
 
         public string CompanyName { get; private set; } = "Karo Sanayi A.Ş.";
         public SectorType ActiveSector { get; private set; } = SectorType.HomeAppliances;
@@ -330,6 +331,7 @@ namespace FactoryTycoon.Grid
             Strike.OnStrikePromiseBreached += HandleStrikeBreached;
             Strike.OnStrikeEndedNaturally += HandleStrikeEndedNaturally;
             UnusualEvents.OnEventTriggered += HandleUnusualEventTriggered;
+            Tutorial.OnTutorialCompleted += HandleTutorialCompleted;
             OnSubsystemsRebuilt?.Invoke();
         }
 
@@ -384,6 +386,7 @@ namespace FactoryTycoon.Grid
             Strike.OnStrikePromiseBreached -= HandleStrikeBreached;
             Strike.OnStrikeEndedNaturally -= HandleStrikeEndedNaturally;
             UnusualEvents.OnEventTriggered -= HandleUnusualEventTriggered;
+            Tutorial.OnTutorialCompleted -= HandleTutorialCompleted;
         }
 
         public void StartNewSession(string companyName, SectorType sector, DifficultyTier difficulty = DifficultyTier.Normal)
@@ -393,6 +396,7 @@ namespace FactoryTycoon.Grid
             ApplyDifficultyProfile(difficulty, resetCashToStarting: true);
             _selectedProductId = ActiveStarterProductId;
             IsSessionStarted = true;
+            Tutorial.ResetForNewGame();
             LogTelemetry("Oturum", $"Yeni oyun başladı: '{CompanyName}' | Sektör: {sector} | Zorluk: {GetDifficultyDisplayNameTr(difficulty)} | Başlangıç Nakit: {Finances.Cash:N0} $");
             NotifyChanged();
             OnNotification?.Invoke(Loc.Bi(
@@ -456,6 +460,7 @@ namespace FactoryTycoon.Grid
             Strike.OnStrikePromiseBreached += HandleStrikeBreached;
             Strike.OnStrikeEndedNaturally += HandleStrikeEndedNaturally;
             UnusualEvents.OnEventTriggered += HandleUnusualEventTriggered;
+            Tutorial.OnTutorialCompleted += HandleTutorialCompleted;
             OnSubsystemsRebuilt?.Invoke();
         }
 
@@ -854,9 +859,14 @@ namespace FactoryTycoon.Grid
             {
                 _starterInquirySpawned = true;
                 CurrentInquiry = Contracts.CreateStarterOnboardingInquiry(ActiveSector);
-                LastNegotiationFeedback = "İlk müşteri teklif bekliyor. Güvenli veya iddialı kâr marjı seç!";
+                LastNegotiationFeedback = Loc.Bi(
+                    "İlk müşteri teklif bekliyor. Güvenli veya iddialı kâr marjı seç!",
+                    "Your first customer is waiting for an offer. Pick a safe or bold profit margin!");
                 NotifyChanged();
-                OnNotification?.Invoke($"İlk müşteri talebi geldi: {CurrentInquiry.Quantity} adet {Catalog.Products[CurrentInquiry.ProductId].DisplayName}!");
+                string starterName = GetProductDisplayNameTr(CurrentInquiry.ProductId);
+                OnNotification?.Invoke(Loc.Bi(
+                    $"İlk müşteri talebi geldi: {CurrentInquiry.Quantity} adet {starterName}!",
+                    $"First customer inquiry arrived: {CurrentInquiry.Quantity}× {starterName}!"));
                 return CurrentInquiry;
             }
 
@@ -1363,7 +1373,12 @@ namespace FactoryTycoon.Grid
 
         private void HandleSpeedChangedLog(GameSpeed speed) => LogTelemetry("Zaman", $"Hız değişti => {speed}");
         private void HandleCriticalPauseLog(string alertKey) => LogTelemetry("UYARI", $"Otomatik kritik duraklatma tetiklendi: {alertKey}", isWarning: true);
-        private void HandleBuildingPlacedLog(PlacedBuilding b) => LogTelemetry("İnşaat", $"Bina yerleştirildi: {b.DefinitionId} @ ({b.Origin.X},{b.Origin.Z}) Rot:{b.Rotation} (ID:{b.InstanceId})");
+        private void HandleBuildingPlacedLog(PlacedBuilding b)
+        {
+            LogTelemetry("İnşaat", $"Bina yerleştirildi: {b.DefinitionId} @ ({b.Origin.X},{b.Origin.Z}) Rot:{b.Rotation} (ID:{b.InstanceId})");
+            EvaluateTutorialProgress();
+            NotifyChanged();
+        }
         private void HandleBuildingRemovedLog(PlacedBuilding b) => LogTelemetry("İnşaat", $"Bina kaldırıldı: {b.DefinitionId} (ID:{b.InstanceId})");
         private void HandleEmployeeHired(Employee e)
         {
@@ -1898,6 +1913,7 @@ namespace FactoryTycoon.Grid
 
             SyncHrEffectsToSystems();
             RecalculatePrestigeAndMilestones();
+            Tutorial.SyncFromLoadedGame(BuildTutorialSnapshot());
         }
 
         private void HandleBuildingUpgradeCompleted(string buildingInstanceId, int newLevel)
@@ -1996,7 +2012,59 @@ namespace FactoryTycoon.Grid
             NotifyChanged();
         }
 
-        private void NotifyChanged() => OnSessionStateChanged?.Invoke();
+        public TutorialSnapshot BuildTutorialSnapshot()
+        {
+            int placedStarters = 0;
+            if (_gridSystemView != null)
+            {
+                bool hasAdmin = false, hasProd = false, hasRaw = false, hasShip = false;
+                foreach (var b in _gridSystemView.Grid.Buildings.Values)
+                {
+                    if (b.DefinitionId == "admin_office") hasAdmin = true;
+                    else if (b.DefinitionId == "production") hasProd = true;
+                    else if (b.DefinitionId == "raw_warehouse") hasRaw = true;
+                    else if (b.DefinitionId == "shipping_warehouse") hasShip = true;
+                }
+                if (hasAdmin) placedStarters++;
+                if (hasProd) placedStarters++;
+                if (hasRaw) placedStarters++;
+                if (hasShip) placedStarters++;
+            }
+
+            int completedStarters =
+                (HasAdminOfficeReady ? 1 : 0) +
+                (HasProductionReady ? 1 : 0) +
+                (HasRawWarehouseReady ? 1 : 0) +
+                (HasShippingWarehouseReady ? 1 : 0);
+
+            return new TutorialSnapshot(
+                placedStarterCount: placedStarters,
+                completedStarterCount: completedStarters,
+                staffCount: TotalStaffCount,
+                machineCount: Production != null ? Production.Machines.Count : 0,
+                rawWarehouseUsedVolume: RawWarehouse != null ? RawWarehouse.UsedVolume : 0,
+                activeContractCount: Contracts != null ? Contracts.ActiveContracts.Count : 0,
+                completedDeliveriesCount: Contracts != null ? Contracts.CompletedDeliveriesCount : 0);
+        }
+
+        private void EvaluateTutorialProgress()
+        {
+            if (IsSessionStarted && Tutorial.IsActive)
+            {
+                Tutorial.Evaluate(BuildTutorialSnapshot());
+            }
+        }
+
+        private void HandleTutorialCompleted()
+        {
+            OnNotification?.Invoke(Loc.Get("tut.completed_toast"));
+        }
+
+        private void NotifyChanged()
+        {
+            EvaluateTutorialProgress();
+            OnSessionStateChanged?.Invoke();
+        }
 
         public static string GetStaffRoleDisplayNameTr(StaffRole role)
         {

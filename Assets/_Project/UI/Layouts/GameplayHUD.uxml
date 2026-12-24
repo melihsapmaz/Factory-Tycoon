@@ -648,5 +648,24 @@
                 <ui:Button name="BtnGfxFps" text="FPS: 60" class="ops-action-btn" />
             </ui:VisualElement>
         </ui:VisualElement>
+
+        <!-- INTERACTIVE ONBOARDING TUTORIAL GUIDE (BOTTOM-RIGHT, NON-OVERLAPPING) -->
+        <ui:VisualElement name="TutorialCard" class="tutorial-card tutorial-card--hidden">
+            <ui:VisualElement class="tutorial-header">
+                <ui:Label name="TutorialHeaderLabel" text="GUIDE · STEP 1/7" class="tutorial-kicker" picking-mode="Ignore" />
+                <ui:VisualElement class="tutorial-header-actions">
+                    <ui:Button name="BtnTutorialHide" text="Hide" class="tutorial-mini-btn" />
+                    <ui:Button name="BtnTutorialSkip" text="Skip" class="tutorial-mini-btn" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="progress-track" style="margin-bottom: 6px;" picking-mode="Ignore">
+                <ui:VisualElement name="TutorialProgressFill" class="progress-fill" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:Label name="TutorialTitleLabel" text="Place 4 Starter Buildings" class="tutorial-title" picking-mode="Ignore" />
+            <ui:Label name="TutorialDescLabel" text="Place Admin Office, Production Hall, Parts Warehouse and Shipping Depot on your 4×4 plot (0/4)." class="tutorial-desc" picking-mode="Ignore" />
+            <ui:Button name="BtnTutorialAction" text="Open Build Mode [B]" class="ops-action-btn ops-action-btn--primary ops-action-btn--full" style="margin-top: 8px; height: 30px;" />
+        </ui:VisualElement>
+
+        <ui:Button name="BtnTutorialExpand" text="Guide (1/7)" class="tutorial-expand-btn tutorial-card--hidden" />
     </ui:VisualElement>
 </ui:UXML>

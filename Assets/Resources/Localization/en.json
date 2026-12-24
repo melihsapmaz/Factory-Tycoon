@@ -201,6 +201,40 @@
     { "key": "svc.Cleaning", "value": "Cleaning" },
     { "key": "svc.Osha", "value": "OSHA" },
     { "key": "svc.StaffTraining", "value": "Training" },
-    { "key": "svc.DisasterInsurance", "value": "Insurance" }
+    { "key": "svc.DisasterInsurance", "value": "Insurance" },
+
+    { "key": "tut.header", "value": "GUIDE · STEP {0}/{1}" },
+    { "key": "tut.skip", "value": "Skip" },
+    { "key": "tut.hide", "value": "Hide" },
+    { "key": "tut.show", "value": "Guide ({0}/{1})" },
+    { "key": "tut.completed_toast", "value": "Congratulations! You completed the onboarding tutorial. Scale your industrial empire!" },
+
+    { "key": "tut.step0.title", "value": "Place 4 Starter Buildings" },
+    { "key": "tut.step0.desc", "value": "Place Admin Office, Production Hall, Parts Warehouse, and Shipping Depot on your 4×4 plot ({0}/4)." },
+    { "key": "tut.step0.action", "value": "Open Build Mode [B]" },
+
+    { "key": "tut.step1.title", "value": "Finish Construction" },
+    { "key": "tut.step1.desc", "value": "Unpause simulation speed (1x–8x) in the top bar and let all 4 starter buildings finish ({0}/4)." },
+    { "key": "tut.step1.action", "value": "Run at 4x Speed" },
+
+    { "key": "tut.step2.title", "value": "Hire Your 8-Person Crew" },
+    { "key": "tut.step2.desc", "value": "Open Production and click 'Hire 8 Crew' to staff your office, depots, and factory floor." },
+    { "key": "tut.step2.action", "value": "Open Production Tab" },
+
+    { "key": "tut.step3.title", "value": "Buy Your First Machine" },
+    { "key": "tut.step3.desc", "value": "In Production, buy a Standard ($30k) or Economic ($18k) machine to start your assembly line." },
+    { "key": "tut.step3.action", "value": "Open Production Tab" },
+
+    { "key": "tut.step4.title", "value": "Procure Raw Parts" },
+    { "key": "tut.step4.desc", "value": "Open Supply and order parts for 100 or 200 units—your supply truck will deliver them." },
+    { "key": "tut.step4.action", "value": "Open Supply Tab" },
+
+    { "key": "tut.step5.title", "value": "Sign Your First Contract" },
+    { "key": "tut.step5.desc", "value": "Open Contracts and submit a profit margin (+15% / +25%) to close your first customer deal." },
+    { "key": "tut.step5.action", "value": "Open Contracts Tab" },
+
+    { "key": "tut.step6.title", "value": "Deliver Your First Order" },
+    { "key": "tut.step6.desc", "value": "Wait for production to reach 100%, then click Deliver in Contracts to collect your revenue!" },
+    { "key": "tut.step6.action", "value": "Open Contracts Tab" }
   ]
 }

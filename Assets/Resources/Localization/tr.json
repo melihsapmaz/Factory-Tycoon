@@ -201,6 +201,40 @@
     { "key": "svc.Cleaning", "value": "Temizlik" },
     { "key": "svc.Osha", "value": "İSG" },
     { "key": "svc.StaffTraining", "value": "Eğitim" },
-    { "key": "svc.DisasterInsurance", "value": "Sigorta" }
+    { "key": "svc.DisasterInsurance", "value": "Sigorta" },
+
+    { "key": "tut.header", "value": "REHBER · ADIM {0}/{1}" },
+    { "key": "tut.skip", "value": "Atla" },
+    { "key": "tut.hide", "value": "Gizle" },
+    { "key": "tut.show", "value": "Rehber ({0}/{1})" },
+    { "key": "tut.completed_toast", "value": "Tebrikler! Temel kurulum rehberini tamamladın. Artık fabrikayı özgürce büyütebilirsin!" },
+
+    { "key": "tut.step0.title", "value": "4 Zorunlu Binayı Yerleştir" },
+    { "key": "tut.step0.desc", "value": "4×4 başlangıç arsasına İdari Ofis, Üretim Binası, Parça Deposu ve Sevkiyat Deposu kur ({0}/4)." },
+    { "key": "tut.step0.action", "value": "İnşaat Modunu Aç [B]" },
+
+    { "key": "tut.step1.title", "value": "İnşaatları Tamamla" },
+    { "key": "tut.step1.desc", "value": "Üst bardan zamanı başlat (1x–8x) ve 4 binanın inşaatı bitene kadar bekle ({0}/4)." },
+    { "key": "tut.step1.action", "value": "4x Hızda Başlat" },
+
+    { "key": "tut.step2.title", "value": "8 Kişilik Başlangıç Kadrosunu Kur" },
+    { "key": "tut.step2.desc", "value": "Üretim sekmesini açıp '8 Kişi Kadro' butonuna tıklayarak temel ekibini işe al." },
+    { "key": "tut.step2.action", "value": "Üretim Sekmesini Aç" },
+
+    { "key": "tut.step3.title", "value": "İlk Makineni Satın Al" },
+    { "key": "tut.step3.desc", "value": "Üretim sekmesinden Standart (30k $) veya Ekonomik (18k $) makine alarak hattı kur." },
+    { "key": "tut.step3.action", "value": "Üretim Sekmesini Aç" },
+
+    { "key": "tut.step4.title", "value": "İlk Hammaddeleri Tedarik Et" },
+    { "key": "tut.step4.desc", "value": "Tedarik sekmesinden en az 100 veya 200 ürünlük parça siparişi ver; tedarik kamyonu yola çıkacak." },
+    { "key": "tut.step4.action", "value": "Tedarik Sekmesini Aç" },
+
+    { "key": "tut.step5.title", "value": "İlk Sözleşmeni İmzala" },
+    { "key": "tut.step5.desc", "value": "Sözleşme sekmesindeki müşteri talebine kâr marjı (+%15 / +%25) teklif ederek ilk anlaşmayı yap." },
+    { "key": "tut.step5.action", "value": "Sözleşme Sekmesini Aç" },
+
+    { "key": "tut.step6.title", "value": "İlk Siparişi Teslim Et" },
+    { "key": "tut.step6.desc", "value": "Üretim %100 olduğunda Sözleşme sekmesindeki 'Teslim Et & Tahsil Et' butonuna tıkla!" },
+    { "key": "tut.step6.action", "value": "Sözleşme Sekmesini Aç" }
   ]
 }

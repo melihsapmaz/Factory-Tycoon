@@ -854,7 +854,8 @@ namespace FactoryTycoon.Grid
         private void HandleConstructionCompleted(ConstructionRecord record)
         {
             var def = FindDefinition(record.DefinitionId);
-            OnPlacementFeedback?.Invoke($"{(def != null ? def.DisplayName : "Bina")} inşaatı tamamlandı!");
+            string bName = FactorySessionController.GetBuildingDisplayName(record.DefinitionId, def != null ? def.DisplayName : "Building");
+            OnPlacementFeedback?.Invoke(Loc.Bi($"{bName} inşaatı tamamlandı!", $"{bName} construction complete!"));
         }
 
         private void HandleConstructionTickProgressed()

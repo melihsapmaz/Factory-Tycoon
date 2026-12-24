@@ -70,6 +70,17 @@ namespace FactoryTycoon.UI
         private readonly DisplaySettingsManager _displaySettings = new DisplaySettingsManager();
         private bool _isAudioPanelOpen;
 
+        // Interactive Onboarding Tutorial Card
+        private VisualElement _tutorialCard;
+        private Label _tutorialHeaderLabel;
+        private VisualElement _tutorialProgressFill;
+        private Label _tutorialTitleLabel;
+        private Label _tutorialDescLabel;
+        private Button _tutorialActionBtn;
+        private Button _tutorialHideBtn;
+        private Button _tutorialSkipBtn;
+        private Button _tutorialExpandBtn;
+
         // Toast Stack & Inspector
         private sealed class ActiveToastEntry
         {
@@ -292,6 +303,7 @@ namespace FactoryTycoon.UI
             QueryInspectorAndToast();
             QueryLeftNavAndOpsDrawer();
             QueryStartupModal();
+            QueryTutorialCard();
 
             RegisterHoverBlocking(Root.Q<VisualElement>("CalendarPanel"));
             RegisterHoverBlocking(Root.Q<VisualElement>("KpiPanel"));
@@ -302,6 +314,8 @@ namespace FactoryTycoon.UI
             RegisterHoverBlocking(_inspectorCard);
             RegisterHoverBlocking(Root.Q<VisualElement>("LeftNav"));
             RegisterHoverBlocking(_opsDrawer);
+            RegisterHoverBlocking(_tutorialCard);
+            RegisterHoverBlocking(_tutorialExpandBtn);
 
             ApplyStaticLocalization();
             PopulateBuildingCardLabels();
@@ -1334,6 +1348,141 @@ namespace FactoryTycoon.UI
             RefreshFinanceTab();
             RefreshInspectedBuildingCard();
             RefreshStrikeAndEvents();
+            RefreshTutorialCard();
+        }
+
+        private void QueryTutorialCard()
+        {
+            _tutorialCard = Root.Q<VisualElement>("TutorialCard");
+            _tutorialHeaderLabel = Root.Q<Label>("TutorialHeaderLabel");
+            _tutorialProgressFill = Root.Q<VisualElement>("TutorialProgressFill");
+            _tutorialTitleLabel = Root.Q<Label>("TutorialTitleLabel");
+            _tutorialDescLabel = Root.Q<Label>("TutorialDescLabel");
+            _tutorialActionBtn = Root.Q<Button>("BtnTutorialAction");
+            _tutorialHideBtn = Root.Q<Button>("BtnTutorialHide");
+            _tutorialSkipBtn = Root.Q<Button>("BtnTutorialSkip");
+            _tutorialExpandBtn = Root.Q<Button>("BtnTutorialExpand");
+
+            BindButton("BtnTutorialHide", () =>
+            {
+                _session?.Tutorial.SetCollapsed(true);
+                _pointerHoverDepth = 0;
+                RefreshTutorialCard();
+            });
+            BindButton("BtnTutorialExpand", () =>
+            {
+                _session?.Tutorial.SetCollapsed(false);
+                RefreshTutorialCard();
+            });
+            BindButton("BtnTutorialSkip", () =>
+            {
+                _session?.Tutorial.Skip();
+                _pointerHoverDepth = 0;
+                RefreshTutorialCard();
+            });
+            BindButton("BtnTutorialAction", ExecuteTutorialStepAction);
+        }
+
+        private void ExecuteTutorialStepAction()
+        {
+            if (_session == null || !_session.Tutorial.IsActive) return;
+            switch (_session.Tutorial.CurrentStep)
+            {
+                case TutorialStepId.PlaceStarterBuildings:
+                    if (_gridSystemView != null)
+                    {
+                        _gridSystemView.SetBuildMode(true);
+                        _gridSystemView.SelectBuilding(0);
+                    }
+                    break;
+                case TutorialStepId.CompleteConstruction:
+                    _timeController?.SetSpeed(GameSpeed.Fast4x);
+                    break;
+                case TutorialStepId.HireStarterCrew:
+                case TutorialStepId.BuyFirstMachine:
+                    SetOpsTab(OpsTab.Production);
+                    break;
+                case TutorialStepId.BuyRawParts:
+                    SetOpsTab(OpsTab.Supply);
+                    break;
+                case TutorialStepId.SignFirstContract:
+                case TutorialStepId.DeliverFirstContract:
+                    SetOpsTab(OpsTab.Contracts);
+                    break;
+            }
+        }
+
+        private void RefreshTutorialCard()
+        {
+            if (_tutorialCard == null || _tutorialExpandBtn == null) return;
+
+            bool show = _session != null && _session.IsSessionStarted && _session.Tutorial.IsActive;
+            bool collapsed = show && _session.Tutorial.IsCollapsed;
+
+            _tutorialCard.EnableInClassList("tutorial-card--hidden", !show || collapsed);
+            _tutorialExpandBtn.EnableInClassList("tutorial-card--hidden", !collapsed);
+
+            // Clear button highlights first
+            _buildToggleBtn?.RemoveFromClassList("tutorial-target-highlight");
+            for (int i = 0; i < _navButtons.Length; i++)
+            {
+                _navButtons[i]?.RemoveFromClassList("tutorial-target-highlight");
+            }
+
+            if (!show) return;
+
+            var tut = _session.Tutorial;
+            var snap = _session.BuildTutorialSnapshot();
+            int stepIdx = (int)tut.CurrentStep;
+
+            if (_tutorialHideBtn != null) _tutorialHideBtn.text = Loc.Get("tut.hide");
+            if (_tutorialSkipBtn != null) _tutorialSkipBtn.text = Loc.Get("tut.skip");
+            if (_tutorialExpandBtn != null) _tutorialExpandBtn.text = Loc.Format("tut.show", tut.CurrentStepNumber, OnboardingTutorialTracker.TotalSteps);
+
+            if (_tutorialHeaderLabel != null)
+            {
+                _tutorialHeaderLabel.text = Loc.Format("tut.header", tut.CurrentStepNumber, OnboardingTutorialTracker.TotalSteps);
+            }
+            if (_tutorialProgressFill != null)
+            {
+                _tutorialProgressFill.style.width = Length.Percent(tut.ProgressPercent);
+            }
+            if (_tutorialTitleLabel != null)
+            {
+                _tutorialTitleLabel.text = Loc.Get($"tut.step{stepIdx}.title");
+            }
+            if (_tutorialDescLabel != null)
+            {
+                if (tut.CurrentStep == TutorialStepId.PlaceStarterBuildings)
+                    _tutorialDescLabel.text = Loc.Format("tut.step0.desc", snap.PlacedStarterCount);
+                else if (tut.CurrentStep == TutorialStepId.CompleteConstruction)
+                    _tutorialDescLabel.text = Loc.Format("tut.step1.desc", snap.CompletedStarterCount);
+                else
+                    _tutorialDescLabel.text = Loc.Get($"tut.step{stepIdx}.desc");
+            }
+            if (_tutorialActionBtn != null)
+            {
+                _tutorialActionBtn.text = Loc.Get($"tut.step{stepIdx}.action");
+            }
+
+            // Subtle highlight on the target HUD button for the active tutorial step
+            switch (tut.CurrentStep)
+            {
+                case TutorialStepId.PlaceStarterBuildings:
+                    _buildToggleBtn?.AddToClassList("tutorial-target-highlight");
+                    break;
+                case TutorialStepId.HireStarterCrew:
+                case TutorialStepId.BuyFirstMachine:
+                    _navButtons[(int)OpsTab.Production]?.AddToClassList("tutorial-target-highlight");
+                    break;
+                case TutorialStepId.BuyRawParts:
+                    _navButtons[(int)OpsTab.Supply]?.AddToClassList("tutorial-target-highlight");
+                    break;
+                case TutorialStepId.SignFirstContract:
+                case TutorialStepId.DeliverFirstContract:
+                    _navButtons[(int)OpsTab.Contracts]?.AddToClassList("tutorial-target-highlight");
+                    break;
+            }
         }
 
         private void RefreshProductSelectorBar()
