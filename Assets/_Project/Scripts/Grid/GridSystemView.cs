@@ -190,7 +190,7 @@ namespace FactoryTycoon.Grid
             if (_runtimeSkylightMat == null) return;
             IndustrialTextureFactory.SetEmission(
                 _runtimeSkylightMat,
-                new Color(1.0f, 0.85f, 0.54f) * (Mathf.Clamp01(glow01) * 1.55f));
+                new Color(1.0f, 0.78f, 0.44f) * (Mathf.Clamp01(glow01) * 0.92f));
         }
 
         public void SyncBuildingStatusBeacons(bool isStrikeActive, bool isProductionRunning, bool isRawDepleted, bool hasContractReadyToDeliver)

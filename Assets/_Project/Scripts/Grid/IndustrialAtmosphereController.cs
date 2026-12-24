@@ -1,3 +1,4 @@
+using System;
 using FactoryTycoon.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -5,13 +6,25 @@ using UnityEngine.Rendering.Universal;
 
 namespace FactoryTycoon.Grid
 {
+    public enum AtmosphereLightingMode
+    {
+        AutoSlowCycle = 0,
+        FixedDay = 1,
+        FixedSunset = 2,
+        FixedNight = 3
+    }
+
     /// <summary>
-    /// Drives the dynamic Day/Night cycle synced to SimulationClock, smooth golden-hour sun arc,
-    /// warm dusk/night streetlamps & glowing factory windows, atmospheric fog, and URP post-processing
-    /// (ACES Tonemapping, subtle Bloom, Color Adjustments, and Vignette) for Steam-grade visuals.
+    /// Drives a decoupled, relaxed real-time Day/Night cycle (independent of 1x-8x economic speed so shadows
+    /// never flicker or whip around), plus Fixed Day / Sunset / Night modes persisted in PlayerPrefs,
+    /// warm dusk/night streetlamps & glowing factory windows, atmospheric fog, and URP post-processing.
     /// </summary>
     public sealed class IndustrialAtmosphereController : MonoBehaviour
     {
+        private const string PrefKeyLightingMode = "FT_Gfx_LightingMode";
+
+        public static event Action<AtmosphereLightingMode> OnLightingModeChanged;
+
         [Header("Scene References (Auto-Resolved if Empty)")]
         [SerializeField] private TimeController _timeController;
         [SerializeField] private Light _sunLight;
@@ -19,17 +32,34 @@ namespace FactoryTycoon.Grid
         [SerializeField] private IndustrialEnvironmentBuilder _environmentBuilder;
         [SerializeField] private GridSystemView _gridSystemView;
 
+        [Header("Scenic Real-Time Cycle (Decoupled from 1x-8x Economy Speed)")]
+        [SerializeField, Min(60f)] private float _fullVisualCycleRealSeconds = 360f; // 6 real minutes = 1 full scenic day
+        [SerializeField, Range(0f, 24f)] private float _startingVisualHour = 9.5f;
+
         [Header("Lighting Tuning")]
         [SerializeField] private float _daySunIntensity = 1.38f;
         [SerializeField] private float _sunsetSunIntensity = 1.05f;
-        [SerializeField] private float _nightMoonIntensity = 0.42f;
-        [SerializeField] private float _streetLampMaxIntensity = 11.5f;
+        [SerializeField] private float _nightMoonIntensity = 0.44f;
+        [SerializeField] private float _streetLampMaxIntensity = 11.0f;
 
+        private float _scenicHour = 9.5f;
         private float _displayedHour = 9.5f;
         private float? _previewHourOverride;
         private VolumeProfile _runtimeProfile;
         private ColorAdjustments _colorAdjustments;
         private Bloom _bloom;
+
+        public static AtmosphereLightingMode LightingMode
+        {
+            get => (AtmosphereLightingMode)Mathf.Clamp(PlayerPrefs.GetInt(PrefKeyLightingMode, (int)AtmosphereLightingMode.AutoSlowCycle), 0, 3);
+        }
+
+        public static void SetLightingMode(AtmosphereLightingMode mode)
+        {
+            PlayerPrefs.SetInt(PrefKeyLightingMode, (int)mode);
+            PlayerPrefs.Save();
+            OnLightingModeChanged?.Invoke(mode);
+        }
 
         public float CurrentVisualHour => _displayedHour;
         public float NightFactor { get; private set; }
@@ -70,16 +100,28 @@ namespace FactoryTycoon.Grid
 
         private void Start()
         {
+            _scenicHour = Mathf.Repeat(_startingVisualHour, 24f);
             _displayedHour = ResolveTargetHour();
             ApplyAtmosphere(_displayedHour);
         }
 
         private void Update()
         {
+            if (!_previewHourOverride.HasValue && LightingMode == AtmosphereLightingMode.AutoSlowCycle)
+            {
+                bool isSimRunning = _timeController != null && !_timeController.Clock.IsPaused;
+                if (isSimRunning)
+                {
+                    // Gentle, fixed real-time progression: 6 real minutes per full 24h cycle (completely immune to 1x-8x speed!)
+                    float hoursPerRealSecond = 24f / Mathf.Max(60f, _fullVisualCycleRealSeconds);
+                    _scenicHour = Mathf.Repeat(_scenicHour + Time.unscaledDeltaTime * hoursPerRealSecond, 24f);
+                }
+            }
+
             float targetHour = ResolveTargetHour();
             float diff = Mathf.DeltaAngle(_displayedHour * 15f, targetHour * 15f) / 15f;
-            float maxStep = Time.unscaledDeltaTime * 8f;
-            if (Mathf.Abs(diff) <= 0.001f)
+            float maxStep = Time.unscaledDeltaTime * 6f;
+            if (Mathf.Abs(diff) <= 0.0005f)
             {
                 _displayedHour = targetHour;
             }
@@ -94,16 +136,14 @@ namespace FactoryTycoon.Grid
         private float ResolveTargetHour()
         {
             if (_previewHourOverride.HasValue) return Mathf.Repeat(_previewHourOverride.Value, 24f);
-            if (_timeController == null) return 10.5f;
 
-            var d = _timeController.Clock.CurrentDate;
-            // Start of game (Day 1, 07:00 paused): show crisp bright morning sunlight (~09:15) so first impression pops!
-            if (_timeController.Clock.TotalTicks == 0)
+            return LightingMode switch
             {
-                return 9.25f;
-            }
-
-            return Mathf.Repeat(d.Hour + d.Minute / 60f, 24f);
+                AtmosphereLightingMode.FixedDay => 10.5f,
+                AtmosphereLightingMode.FixedSunset => 17.55f,
+                AtmosphereLightingMode.FixedNight => 21.5f,
+                _ => _scenicHour
+            };
         }
 
         private void ConfigureCameraPostProcessing()
@@ -170,8 +210,9 @@ namespace FactoryTycoon.Grid
                 if (dayFactor > 0.05f)
                 {
                     float dayT = Mathf.InverseLerp(6f, 19.5f, hour);
-                    sunYaw = Mathf.Lerp(-55f, 135f, dayT);
-                    sunPitch = Mathf.Sin(dayT * Mathf.PI) * 34f + 22f; // 22° at dawn/dusk, 56° at noon
+                    // Calm isometric sun arc: subtle azimuth drift so shadows stay grounded and soothing
+                    sunYaw = Mathf.Lerp(-38f, 48f, dayT);
+                    sunPitch = Mathf.Sin(dayT * Mathf.PI) * 28f + 26f; // 26° at dawn/dusk, 54° at midday
                 }
                 else
                 {
@@ -253,7 +294,7 @@ namespace FactoryTycoon.Grid
 
                 IndustrialTextureFactory.SetEmission(
                     _environmentBuilder.RuntimeWindowMaterial,
-                    new Color(1.0f, 0.84f, 0.52f) * (lampGlow * 1.45f));
+                    new Color(1.0f, 0.78f, 0.44f) * (lampGlow * 0.90f));
             }
 
             if (_gridSystemView != null)
@@ -263,7 +304,7 @@ namespace FactoryTycoon.Grid
 
             if (_bloom != null)
             {
-                _bloom.intensity.value = Mathf.Lerp(0.22f, 0.48f, lampGlow);
+                _bloom.intensity.value = Mathf.Lerp(0.20f, 0.34f, lampGlow);
             }
         }
 

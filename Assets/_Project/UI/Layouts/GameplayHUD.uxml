@@ -666,6 +666,14 @@
                 <ui:Button name="BtnGfxVSync" text="VSync: Açık" class="ops-action-btn" />
                 <ui:Button name="BtnGfxFps" text="FPS: 60" class="ops-action-btn" />
             </ui:VisualElement>
+
+            <ui:Label name="LblSettingsSecLight" text="IŞIKLANDIRMA &amp; DÖNGÜ" class="settings-section-kicker" style="margin-top: 8px;" picking-mode="Ignore" />
+            <ui:VisualElement class="ops-btn-row" style="margin-top: 4px;">
+                <ui:Button name="BtnAtmoAuto" text="Yavaş Döngü" class="ops-action-btn ops-action-btn--primary" />
+                <ui:Button name="BtnAtmoDay" text="Gündüz" class="ops-action-btn" />
+                <ui:Button name="BtnAtmoSunset" text="Akşam" class="ops-action-btn" />
+                <ui:Button name="BtnAtmoNight" text="Gece" class="ops-action-btn" />
+            </ui:VisualElement>
         </ui:VisualElement>
 
         <!-- INTERACTIVE ONBOARDING TUTORIAL GUIDE (BOTTOM-RIGHT, NON-OVERLAPPING) -->

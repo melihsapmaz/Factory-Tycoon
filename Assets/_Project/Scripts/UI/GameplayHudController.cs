@@ -87,6 +87,8 @@ namespace FactoryTycoon.UI
         private Button _gfxScreenModeBtn;
         private Button _gfxVSyncBtn;
         private Button _gfxFpsBtn;
+        private Label _lblSettingsSecLight;
+        private readonly Button[] _atmoModeBtns = new Button[4];
         private readonly DisplaySettingsManager _displaySettings = new DisplaySettingsManager();
         private bool _isAudioPanelOpen;
 
@@ -658,6 +660,24 @@ namespace FactoryTycoon.UI
             BindButton("BtnGfxScreenMode", () => { _displaySettings.ToggleFullScreen(); RefreshDisplayControls(); });
             BindButton("BtnGfxVSync", () => { _displaySettings.ToggleVSync(); RefreshDisplayControls(); });
             BindButton("BtnGfxFps", () => { _displaySettings.CycleFpsCap(); RefreshDisplayControls(); });
+
+            _lblSettingsSecLight = Root.Q<Label>("LblSettingsSecLight");
+            var atmoBtnNames = new[] { "BtnAtmoAuto", "BtnAtmoDay", "BtnAtmoSunset", "BtnAtmoNight" };
+            for (int i = 0; i < 4; i++)
+            {
+                var mode = (AtmosphereLightingMode)i;
+                _atmoModeBtns[i] = Root.Q<Button>(atmoBtnNames[i]);
+                if (_atmoModeBtns[i] != null)
+                {
+                    _atmoModeBtns[i].clicked += () =>
+                    {
+                        OnUiClickSfx?.Invoke();
+                        IndustrialAtmosphereController.SetLightingMode(mode);
+                        RefreshDisplayControls();
+                    };
+                }
+            }
+
             RefreshDisplayControls();
 
             _sldAudioMaster?.RegisterValueChangedCallback(evt =>
@@ -744,6 +764,27 @@ namespace FactoryTycoon.UI
             if (_gfxFpsBtn != null)
             {
                 _gfxFpsBtn.text = $"FPS: {_displaySettings.CurrentFpsLabel}";
+            }
+
+            if (_lblSettingsSecLight != null)
+            {
+                _lblSettingsSecLight.text = Loc.Bi("IŞIKLANDIRMA & DÖNGÜ", "LIGHTING & DAY CYCLE");
+            }
+            var curAtmo = IndustrialAtmosphereController.LightingMode;
+            string[] atmoLabels =
+            {
+                Loc.Bi("Oto", "Auto"),
+                Loc.Bi("Gündüz", "Day"),
+                Loc.Bi("Akşam", "Dusk"),
+                Loc.Bi("Gece", "Night")
+            };
+            for (int i = 0; i < 4; i++)
+            {
+                if (_atmoModeBtns[i] != null)
+                {
+                    _atmoModeBtns[i].text = atmoLabels[i];
+                    _atmoModeBtns[i].EnableInClassList("ops-action-btn--primary", (int)curAtmo == i);
+                }
             }
         }
 
@@ -2630,6 +2671,19 @@ namespace FactoryTycoon.UI
             RegisterLoanTooltip("BtnLoanSmall", LoanPackageTier.Small);
             RegisterLoanTooltip("BtnLoanMedium", LoanPackageTier.Medium);
             RegisterLoanTooltip("BtnLoanLarge", LoanPackageTier.Large);
+
+            RegisterTooltip(_atmoModeBtns[0], () => (
+                Loc.Bi("Otomatik Yavaş Döngü", "Auto Slow Cycle"),
+                Loc.Bi("Oyun hızından (1x–8x) bağımsız ~6 gerçek dakikalık sakin gece/gündüz döngüsü. Gölgeler göz yormadan akar.", "Relaxed ~6 real-minute day/night cycle decoupled from 1x–8x sim speed. Zero rapid shadow flicker.")));
+            RegisterTooltip(_atmoModeBtns[1], () => (
+                Loc.Bi("Sabit Gündüz", "Fixed Daylight"),
+                Loc.Bi("En yüksek okunabilirlik için ışığı sürekli net gündüzde sabitler.", "Locks lighting to crisp bright daylight for maximum clarity.")));
+            RegisterTooltip(_atmoModeBtns[2], () => (
+                Loc.Bi("Sabit Gün Batımı", "Fixed Golden Hour"),
+                Loc.Bi("Sıcak akşam ışığı ve yanan sokak lambalarıyla sabit atmosfer.", "Locks warm sunset lighting with glowing streetlamps.")));
+            RegisterTooltip(_atmoModeBtns[3], () => (
+                Loc.Bi("Sabit Gece", "Fixed Night"),
+                Loc.Bi("Sokak lambaları ve sıcak fabrika pencereleriyle sabit gece modu.", "Locks twilight night lighting with streetlamps & glowing windows.")));
         }
 
         private void RegisterMachineTooltip(Button btn, MachineTier tier)
