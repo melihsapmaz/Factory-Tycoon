@@ -44,6 +44,8 @@ namespace FactoryTycoon.Grid
         private readonly Dictionary<string, BuildingConstructionVisual> _buildingVisuals = new Dictionary<string, BuildingConstructionVisual>();
         private Func<bool> _isPointerOverUi;
         private Func<bool> _isKeyboardBlockedByUi;
+        private Material _runtimeSkylightMat;
+        private Material _runtimeConcreteMat;
 
         private Transform _groundRoot;
         private Transform _gridOverlayRoot;
@@ -180,6 +182,46 @@ namespace FactoryTycoon.Grid
             if (!string.IsNullOrEmpty(instanceId) && _buildingVisuals.TryGetValue(instanceId, out var vis))
             {
                 vis.SetBuildingLevel(level);
+            }
+        }
+
+        public void SetWindowNightGlow(float glow01)
+        {
+            if (_runtimeSkylightMat == null) return;
+            IndustrialTextureFactory.SetEmission(
+                _runtimeSkylightMat,
+                new Color(1.0f, 0.85f, 0.54f) * (Mathf.Clamp01(glow01) * 1.55f));
+        }
+
+        public void SyncBuildingStatusBeacons(bool isStrikeActive, bool isProductionRunning, bool isRawDepleted, bool hasContractReadyToDeliver)
+        {
+            foreach (var kvp in _buildingVisuals)
+            {
+                var vis = kvp.Value;
+                if (vis == null) continue;
+                if (_construction.TryGetRecord(kvp.Key, out var rec) && !rec.IsCompleted)
+                {
+                    vis.SetConstructionProgress(rec.Progress01, false);
+                    continue;
+                }
+
+                BuildingStatusBeaconState state = BuildingStatusBeaconState.None;
+                if (vis.DefinitionId == "production")
+                {
+                    if (isStrikeActive) state = BuildingStatusBeaconState.StrikeAlert;
+                    else if (isRawDepleted) state = BuildingStatusBeaconState.MissingRawMaterials;
+                    else if (isProductionRunning) state = BuildingStatusBeaconState.ProductionRunning;
+                }
+                else if (vis.DefinitionId == "raw_warehouse" && isRawDepleted)
+                {
+                    state = BuildingStatusBeaconState.MissingRawMaterials;
+                }
+                else if (vis.DefinitionId == "shipping_warehouse" && hasContractReadyToDeliver)
+                {
+                    state = BuildingStatusBeaconState.ReadyToDeliver;
+                }
+
+                vis.SetStatusBeacon(state);
             }
         }
 
@@ -872,6 +914,10 @@ namespace FactoryTycoon.Grid
 
         private void HandleConstructionCompleted(ConstructionRecord record)
         {
+            if (_buildingVisuals.TryGetValue(record.InstanceId, out var vis))
+            {
+                vis.SetConstructionProgress(1f, true);
+            }
             var def = FindDefinition(record.DefinitionId);
             string bName = FactorySessionController.GetBuildingDisplayName(record.DefinitionId, def != null ? def.DisplayName : "Building");
             OnPlacementFeedback?.Invoke(Loc.Bi($"{bName} inşaatı tamamlandı!", $"{bName} construction complete!"));
@@ -879,6 +925,14 @@ namespace FactoryTycoon.Grid
 
         private void HandleConstructionTickProgressed()
         {
+            foreach (var kvp in _buildingVisuals)
+            {
+                if (_construction.TryGetRecord(kvp.Key, out var r) && !r.IsCompleted)
+                {
+                    kvp.Value.SetConstructionProgress(r.Progress01, false);
+                }
+            }
+
             if (_inspectedInstanceId != null &&
                 _grid.Buildings.TryGetValue(_inspectedInstanceId, out var placed) &&
                 _construction.TryGetRecord(_inspectedInstanceId, out var rec))
@@ -891,7 +945,16 @@ namespace FactoryTycoon.Grid
         {
             var def = FindDefinition(placed.DefinitionId);
             float height = def != null ? def.PlaceholderHeight : 3.5f;
-            Material wallMat = def != null && def.PlaceholderMaterial != null ? def.PlaceholderMaterial : _concreteMaterial;
+            Material rawWallMat = def != null && def.PlaceholderMaterial != null ? def.PlaceholderMaterial : _concreteMaterial;
+            Material wallMat = IndustrialTextureFactory.GetTexturedCorrugatedWall(rawWallMat);
+            if (_runtimeConcreteMat == null && _concreteMaterial != null)
+            {
+                _runtimeConcreteMat = IndustrialTextureFactory.GetTexturedConcrete(_concreteMaterial);
+            }
+            if (_runtimeSkylightMat == null && _skylightMaterial != null && Application.isPlaying)
+            {
+                _runtimeSkylightMat = IndustrialTextureFactory.CreateEmissiveClone(_skylightMaterial, new Color(0.62f, 0.84f, 0.92f, 1f));
+            }
             float visualMargin = Mathf.Min(_buildingMargin, _cellSize * 0.6f);
             float visW = placed.RotatedFootprint.Width * _cellSize - visualMargin;
             float visD = placed.RotatedFootprint.Depth * _cellSize - visualMargin;
@@ -908,10 +971,10 @@ namespace FactoryTycoon.Grid
                 visD,
                 height,
                 wallMat,
-                _concreteMaterial,
+                _runtimeConcreteMat != null ? _runtimeConcreteMat : _concreteMaterial,
                 _anthraciteMaterial != null ? _anthraciteMaterial : wallMat,
                 _safetyYellowMaterial != null ? _safetyYellowMaterial : wallMat,
-                _skylightMaterial != null ? _skylightMaterial : wallMat,
+                _runtimeSkylightMat != null ? _runtimeSkylightMat : (_skylightMaterial != null ? _skylightMaterial : wallMat),
                 _accentOrangeMaterial != null ? _accentOrangeMaterial : wallMat,
                 _foliageGreenMaterial != null ? _foliageGreenMaterial : _skylightMaterial);
 
@@ -925,6 +988,7 @@ namespace FactoryTycoon.Grid
             }
 
             visual.ApplyStage(rec.Stage);
+            visual.SetConstructionProgress(rec.Progress01, rec.IsCompleted);
         }
 
         private void HandleBuildingRemoved(PlacedBuilding removed)
@@ -984,7 +1048,8 @@ namespace FactoryTycoon.Grid
             slab.transform.localScale = new Vector3(totalW, 0.3f, totalD);
             if (slab.TryGetComponent<Renderer>(out var slabRend) && _concreteMaterial != null)
             {
-                slabRend.sharedMaterial = _concreteMaterial;
+                if (_runtimeConcreteMat == null) _runtimeConcreteMat = IndustrialTextureFactory.GetTexturedConcrete(_concreteMaterial);
+                slabRend.sharedMaterial = _runtimeConcreteMat != null ? _runtimeConcreteMat : _concreteMaterial;
             }
 
             const float borderThickness = 0.35f;

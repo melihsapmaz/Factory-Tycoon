@@ -3,9 +3,19 @@ using UnityEngine;
 
 namespace FactoryTycoon.Grid
 {
+    public enum BuildingStatusBeaconState
+    {
+        None = 0,
+        ConstructionProgress = 1,
+        ProductionRunning = 2,
+        MissingRawMaterials = 3,
+        ReadyToDeliver = 4,
+        StrikeAlert = 5
+    }
+
     /// <summary>
     /// Procedural low-poly 7-stage construction visual with distinct architecture per building type,
-    /// Production Building Level 1-5 visual evolution, and Roof-Cutaway interior view showing live machines & pallets.
+    /// Production Building Level 1-5 visual evolution, Roof-Cutaway interior view, and floating 3D status badges.
     /// Uses shared URP HEX palette materials (SRP Batcher compatible).
     /// </summary>
     public sealed class BuildingConstructionVisual : MonoBehaviour
@@ -17,6 +27,15 @@ namespace FactoryTycoon.Grid
         private GameObject _roofWindowsGroup;
         private GameObject _detailsGroup;
         private GameObject _interiorGroup;
+        private Transform _statusRoot;
+        private GameObject _progressBarGroup;
+        private Transform _progressFillTransform;
+        private GameObject _beaconGroup;
+        private Renderer _beaconRenderer;
+        private Material _beaconRuntimeMat;
+        private BuildingStatusBeaconState _beaconState = BuildingStatusBeaconState.None;
+        private float _constructionProgress01;
+        private float _statusBaseY;
 
         private readonly Dictionary<int, GameObject> _levelUpgradeGroups = new Dictionary<int, GameObject>();
         private readonly List<GameObject> _interiorMachineSlots = new List<GameObject>();
@@ -522,6 +541,136 @@ namespace FactoryTycoon.Grid
             RefreshRoofAndUpgradeVisibility();
         }
 
+        public void SetConstructionProgress(float progress01, bool isCompleted)
+        {
+            _constructionProgress01 = Mathf.Clamp01(progress01);
+            EnsureStatusBadgeBuilt();
+            if (!isCompleted)
+            {
+                _beaconState = BuildingStatusBeaconState.ConstructionProgress;
+                UpdateStatusBadgeVisuals();
+            }
+            else if (_beaconState == BuildingStatusBeaconState.ConstructionProgress)
+            {
+                _beaconState = BuildingStatusBeaconState.None;
+                UpdateStatusBadgeVisuals();
+            }
+        }
+
+        public void SetStatusBeacon(BuildingStatusBeaconState state)
+        {
+            if (_currentStage != ConstructionStage.Completed) return;
+            EnsureStatusBadgeBuilt();
+            if (_beaconState == state) return;
+            _beaconState = state;
+            UpdateStatusBadgeVisuals();
+        }
+
+        private void EnsureStatusBadgeBuilt()
+        {
+            if (_statusRoot != null) return;
+
+            _statusBaseY = _height + 1.55f;
+            _statusRoot = new GameObject("StatusBadge3D").transform;
+            _statusRoot.SetParent(transform, false);
+            _statusRoot.localPosition = new Vector3(0f, _statusBaseY, 0f);
+
+            // 1. World-space 3D Construction Progress Bar
+            _progressBarGroup = new GameObject("ProgressBar3D");
+            _progressBarGroup.transform.SetParent(_statusRoot, false);
+            CreatePart(_progressBarGroup.transform, "Bg", Vector3.zero, new Vector3(2.4f, 0.34f, 0.14f), _anthraciteMat);
+            var fillGo = CreatePart(_progressBarGroup.transform, "Fill", new Vector3(0f, 0f, -0.04f), new Vector3(2.24f, 0.22f, 0.14f), _safetyYellowMat);
+            _progressFillTransform = fillGo.transform;
+
+            // 2. Floating 3D Status Beacon (diamond / package indicator)
+            _beaconGroup = new GameObject("Beacon3D");
+            _beaconGroup.transform.SetParent(_statusRoot, false);
+            var core = CreatePart(_beaconGroup.transform, "BeaconCore", Vector3.zero, new Vector3(0.72f, 0.72f, 0.72f), _safetyYellowMat);
+            core.transform.localRotation = Quaternion.Euler(45f, 45f, 0f);
+            _beaconRenderer = core.GetComponent<Renderer>();
+            if (_beaconRenderer != null && _safetyYellowMat != null && Application.isPlaying)
+            {
+                _beaconRuntimeMat = IndustrialTextureFactory.CreateEmissiveClone(_safetyYellowMat, Color.white);
+                _beaconRenderer.sharedMaterial = _beaconRuntimeMat;
+            }
+
+            UpdateStatusBadgeVisuals();
+        }
+
+        private void UpdateStatusBadgeVisuals()
+        {
+            if (_statusRoot == null) return;
+
+            bool showProgress = _beaconState == BuildingStatusBeaconState.ConstructionProgress && !IsRoofOpen;
+            bool showBeacon = _beaconState != BuildingStatusBeaconState.None
+                && _beaconState != BuildingStatusBeaconState.ConstructionProgress
+                && !IsRoofOpen;
+
+            if (_progressBarGroup != null)
+            {
+                _progressBarGroup.SetActive(showProgress);
+                if (showProgress && _progressFillTransform != null)
+                {
+                    float w = Mathf.Max(0.08f, 2.24f * _constructionProgress01);
+                    _progressFillTransform.localScale = new Vector3(w, 0.22f, 0.14f);
+                    _progressFillTransform.localPosition = new Vector3(-1.12f + w * 0.5f, 0f, -0.04f);
+                }
+            }
+
+            if (_beaconGroup != null)
+            {
+                _beaconGroup.SetActive(showBeacon);
+                if (showBeacon && _beaconRuntimeMat != null)
+                {
+                    Color col = _beaconState switch
+                    {
+                        BuildingStatusBeaconState.ProductionRunning => new Color(0.32f, 0.88f, 0.42f),
+                        BuildingStatusBeaconState.MissingRawMaterials => new Color(1.00f, 0.56f, 0.14f),
+                        BuildingStatusBeaconState.ReadyToDeliver => new Color(1.00f, 0.84f, 0.22f),
+                        BuildingStatusBeaconState.StrikeAlert => new Color(0.95f, 0.22f, 0.20f),
+                        _ => Color.white
+                    };
+                    _beaconRuntimeMat.color = col;
+                    IndustrialTextureFactory.SetEmission(_beaconRuntimeMat, col * 1.45f);
+                }
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (_statusRoot == null) return;
+            bool active = _beaconState != BuildingStatusBeaconState.None && !IsRoofOpen;
+            if (!active) return;
+
+            float t = Time.unscaledTime;
+            float extraHeight = _currentLevel >= 2 && DefinitionId == "production" ? 1.15f : 0f;
+            float bob = _beaconState == BuildingStatusBeaconState.ConstructionProgress ? 0f : Mathf.Sin(t * 3.1f) * 0.18f;
+            _statusRoot.localPosition = new Vector3(0f, _statusBaseY + extraHeight + bob, 0f);
+
+            var cam = UnityEngine.Camera.main;
+            if (cam != null && _progressBarGroup != null && _progressBarGroup.activeSelf)
+            {
+                _progressBarGroup.transform.rotation = Quaternion.LookRotation(cam.transform.forward, Vector3.up);
+            }
+
+            if (_beaconGroup != null && _beaconGroup.activeSelf)
+            {
+                _beaconGroup.transform.Rotate(Vector3.up, 72f * Time.unscaledDeltaTime, Space.World);
+                float pulse = _beaconState == BuildingStatusBeaconState.StrikeAlert || _beaconState == BuildingStatusBeaconState.MissingRawMaterials
+                    ? 1f + Mathf.Sin(t * 6.5f) * 0.14f
+                    : 1f;
+                _beaconGroup.transform.localScale = Vector3.one * pulse;
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (_beaconRuntimeMat != null)
+            {
+                Destroy(_beaconRuntimeMat);
+            }
+        }
+
         public void SetRoofOpen(bool open)
         {
             if (!SupportsRoofCutaway) open = false;
@@ -553,6 +702,7 @@ namespace FactoryTycoon.Grid
             if (_roofWindowsGroup != null) _roofWindowsGroup.SetActive(showRoof);
             if (_detailsGroup != null) _detailsGroup.SetActive(showDetails);
             if (_interiorGroup != null) _interiorGroup.SetActive(completed && IsRoofOpen);
+            UpdateStatusBadgeVisuals();
 
             foreach (var kvp in _levelUpgradeGroups)
             {

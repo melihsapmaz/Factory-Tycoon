@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace FactoryTycoon.Grid
@@ -26,6 +27,18 @@ namespace FactoryTycoon.Grid
         [SerializeField] private Material _glassMaterial;
 
         private Transform _envRoot;
+        private readonly List<Light> _streetLampLights = new List<Light>();
+        private Material _lampEmissiveMat;
+        private Material _runtimeWindowMat;
+        private Material _runtimeAsphaltMat;
+        private Material _runtimeConcreteMat;
+        private Material _runtimeGrassMat;
+        private Material _runtimeSteelMat;
+        private Material _runtimeOrangeMat;
+
+        public IReadOnlyList<Light> StreetLampLights => _streetLampLights;
+        public Material StreetLampEmissiveMaterial => _lampEmissiveMat;
+        public Material RuntimeWindowMaterial => _runtimeWindowMat;
 
         private void Awake()
         {
@@ -68,23 +81,41 @@ namespace FactoryTycoon.Grid
                 else DestroyImmediate(_envRoot.gameObject);
             }
 
+            _streetLampLights.Clear();
+            _runtimeAsphaltMat = IndustrialTextureFactory.GetTexturedAsphalt(_asphaltMaterial);
+            _runtimeConcreteMat = IndustrialTextureFactory.GetTexturedConcrete(_concreteMaterial);
+            _runtimeGrassMat = IndustrialTextureFactory.GetTexturedGrass(_grassMaterial);
+            _runtimeSteelMat = IndustrialTextureFactory.GetTexturedCorrugatedWall(_steelBlueMaterial);
+            _runtimeOrangeMat = IndustrialTextureFactory.GetTexturedCorrugatedWall(_accentOrangeMaterial);
+
+            if (Application.isPlaying)
+            {
+                _lampEmissiveMat = IndustrialTextureFactory.CreateEmissiveClone(_safetyYellowMaterial, new Color(0.95f, 0.80f, 0.35f, 1f));
+                _runtimeWindowMat = IndustrialTextureFactory.CreateEmissiveClone(_glassMaterial, new Color(0.62f, 0.82f, 0.90f, 1f));
+            }
+            else
+            {
+                _lampEmissiveMat = _safetyYellowMaterial;
+                _runtimeWindowMat = _glassMaterial;
+            }
+
             _envRoot = new GameObject("IndustrialZoneEnvironment").transform;
             _envRoot.SetParent(transform, false);
 
             // 1. Wide surrounding terrain floor (clean light concrete/earth below everything)
-            CreateBox("WorldBasePlane", new Vector3(28f, -0.18f, 24f), new Vector3(240f, 0.2f, 220f), _concreteMaterial);
+            CreateBox("WorldBasePlane", new Vector3(28f, -0.18f, 24f), new Vector3(240f, 0.2f, 220f), _runtimeConcreteMat);
 
             // 2. Green grass parkway apron around the main player industrial strip (X: [-2..60], Z: [-2..52])
             // Player parcels occupy:
             //   Row 1 (Factory #1 + expansions + Factory #2): X=[0..56], Z=[0..16]
             //   Row 2 (Factory #3 + Factory #4):              X=[0..56], Z=[32..48]
             // Grass border strips sit strictly OUTSIDE Z=[0..16] and Z=[32..48] and X=[0..56]:
-            CreateBox("Grass_SouthVerge", new Vector3(28f, -0.07f, -1.25f), new Vector3(61f, 0.08f, 2.5f), _grassMaterial);
-            CreateBox("Grass_MidVergeSouth", new Vector3(28f, -0.07f, 17.5f), new Vector3(61f, 0.08f, 3.0f), _grassMaterial);
-            CreateBox("Grass_MidVergeNorth", new Vector3(28f, -0.07f, 30.25f), new Vector3(61f, 0.08f, 3.5f), _grassMaterial);
-            CreateBox("Grass_NorthVerge", new Vector3(28f, -0.07f, 49.5f), new Vector3(61f, 0.08f, 3.0f), _grassMaterial);
-            CreateBox("Grass_WestVerge", new Vector3(-1.25f, -0.07f, 24f), new Vector3(2.5f, 0.08f, 53f), _grassMaterial);
-            CreateBox("Grass_EastVerge", new Vector3(57.5f, -0.07f, 24f), new Vector3(3.0f, 0.08f, 53f), _grassMaterial);
+            CreateBox("Grass_SouthVerge", new Vector3(28f, -0.07f, -1.25f), new Vector3(61f, 0.08f, 2.5f), _runtimeGrassMat);
+            CreateBox("Grass_MidVergeSouth", new Vector3(28f, -0.07f, 17.5f), new Vector3(61f, 0.08f, 3.0f), _runtimeGrassMat);
+            CreateBox("Grass_MidVergeNorth", new Vector3(28f, -0.07f, 30.25f), new Vector3(61f, 0.08f, 3.5f), _runtimeGrassMat);
+            CreateBox("Grass_NorthVerge", new Vector3(28f, -0.07f, 49.5f), new Vector3(61f, 0.08f, 3.0f), _runtimeGrassMat);
+            CreateBox("Grass_WestVerge", new Vector3(-1.25f, -0.07f, 24f), new Vector3(2.5f, 0.08f, 53f), _runtimeGrassMat);
+            CreateBox("Grass_EastVerge", new Vector3(57.5f, -0.07f, 24f), new Vector3(3.0f, 0.08f, 53f), _runtimeGrassMat);
 
             // Subtle unpaved concrete reserve pads for unpurchased expansion slots in Row 1 (visual industrial lots!)
             BuildEmptyLotOutline("ReserveLot_Exp1", new Vector3(20f, -0.06f, 8f), 8f, 16f);
@@ -127,14 +158,14 @@ namespace FactoryTycoon.Grid
                 BuildLowPolyTree(new Vector3(57.6f, 0f, z), 0.95f);
             }
 
-            // Streetlamps along South & Mid & West avenues
+            // Streetlamps along South & Mid & West avenues (hero lamps near starter plot get real Point Lights!)
             for (float x = 0f; x <= 56f; x += 14f)
             {
-                BuildStreetLamp(new Vector3(x, 0f, -2.2f), facingZ: -1f);
-                BuildStreetLamp(new Vector3(x + 7f, 0f, 19.6f), facingZ: 1f);
+                BuildStreetLamp(new Vector3(x, 0f, -2.2f), facingZ: -1f, withPointLight: x <= 30f);
+                BuildStreetLamp(new Vector3(x + 7f, 0f, 19.6f), facingZ: 1f, withPointLight: x <= 20f);
             }
-            BuildStreetLamp(new Vector3(-2.2f, 0f, 4f), facingX: -1f);
-            BuildStreetLamp(new Vector3(-2.2f, 0f, 14f), facingX: -1f);
+            BuildStreetLamp(new Vector3(-2.2f, 0f, 4f), facingX: -1f, withPointLight: true);
+            BuildStreetLamp(new Vector3(-2.2f, 0f, 14f), facingX: -1f, withPointLight: true);
 
             // 5. Neighboring Industrial Zone Blocks across the streets (gives real city-scale depth!)
             BuildNeighborIndustrialBlock("Neighbor_West1", new Vector3(-24f, 0f, 8f), 24f, 16f, withBuildings: true, styleVariant: 0);
@@ -151,10 +182,10 @@ namespace FactoryTycoon.Grid
         {
             float length = xMax - xMin;
             float xCenter = (xMin + xMax) * 0.5f;
-            CreateBox(roadName, new Vector3(xCenter, -0.05f, zCenter), new Vector3(length, 0.08f, roadWidth), _asphaltMaterial);
+            CreateBox(roadName, new Vector3(xCenter, -0.05f, zCenter), new Vector3(length, 0.08f, roadWidth), _runtimeAsphaltMat);
             // Sidewalk curbs
-            CreateBox($"{roadName}_CurbN", new Vector3(xCenter, -0.02f, zCenter + roadWidth * 0.5f + 0.35f), new Vector3(length, 0.10f, 0.7f), _concreteMaterial);
-            CreateBox($"{roadName}_CurbS", new Vector3(xCenter, -0.02f, zCenter - roadWidth * 0.5f - 0.35f), new Vector3(length, 0.10f, 0.7f), _concreteMaterial);
+            CreateBox($"{roadName}_CurbN", new Vector3(xCenter, -0.02f, zCenter + roadWidth * 0.5f + 0.35f), new Vector3(length, 0.10f, 0.7f), _runtimeConcreteMat);
+            CreateBox($"{roadName}_CurbS", new Vector3(xCenter, -0.02f, zCenter - roadWidth * 0.5f - 0.35f), new Vector3(length, 0.10f, 0.7f), _runtimeConcreteMat);
 
             // Dashed center lane lines
             for (float x = xMin + 3f; x < xMax - 3f; x += 5.5f)
@@ -168,7 +199,7 @@ namespace FactoryTycoon.Grid
         {
             float length = zMax - zMin;
             float zCenter = (zMin + zMax) * 0.5f;
-            CreateBox(roadName, new Vector3(xCenter, -0.052f, zCenter), new Vector3(roadWidth, 0.08f, length), _asphaltMaterial);
+            CreateBox(roadName, new Vector3(xCenter, -0.052f, zCenter), new Vector3(roadWidth, 0.08f, length), _runtimeAsphaltMat);
 
             for (float z = zMin + 3f; z < zMax - 3f; z += 5.5f)
             {
@@ -210,7 +241,7 @@ namespace FactoryTycoon.Grid
             CreateBoxOn(tree, "Crown2", new Vector3(0.15f, 2.7f, -0.1f), new Vector3(1.15f, 0.95f, 1.15f), _grassMaterial);
         }
 
-        private void BuildStreetLamp(Vector3 pos, float facingX = 0f, float facingZ = 0f)
+        private void BuildStreetLamp(Vector3 pos, float facingX = 0f, float facingZ = 0f, bool withPointLight = false)
         {
             var lamp = new GameObject("StreetLamp").transform;
             lamp.SetParent(_envRoot, false);
@@ -220,7 +251,22 @@ namespace FactoryTycoon.Grid
             Vector3 armDir = new Vector3(facingX, 0f, facingZ).normalized;
             CreateBoxOn(lamp, "Arm", new Vector3(armDir.x * 0.55f, 4.35f, armDir.z * 0.55f),
                 new Vector3(Mathf.Abs(armDir.x) > 0.1f ? 1.2f : 0.14f, 0.14f, Mathf.Abs(armDir.z) > 0.1f ? 1.2f : 0.14f), _anthraciteMaterial);
-            CreateBoxOn(lamp, "LampHead", new Vector3(armDir.x * 1.05f, 4.24f, armDir.z * 1.05f), new Vector3(0.38f, 0.12f, 0.38f), _safetyYellowMaterial);
+            CreateBoxOn(lamp, "LampHead", new Vector3(armDir.x * 1.05f, 4.24f, armDir.z * 1.05f), new Vector3(0.42f, 0.14f, 0.42f), _lampEmissiveMat);
+
+            if (withPointLight && Application.isPlaying)
+            {
+                var lightGo = new GameObject("LampLight");
+                lightGo.transform.SetParent(lamp, false);
+                lightGo.transform.localPosition = new Vector3(armDir.x * 1.05f, 3.85f, armDir.z * 1.05f);
+                var pt = lightGo.AddComponent<Light>();
+                pt.type = LightType.Point;
+                pt.color = new Color(1.0f, 0.76f, 0.38f);
+                pt.range = 15f;
+                pt.intensity = 0f;
+                pt.shadows = LightShadows.None;
+                pt.enabled = false;
+                _streetLampLights.Add(pt);
+            }
         }
 
         private void BuildNeighborIndustrialBlock(string blockName, Vector3 center, float width, float depth, bool withBuildings, int styleVariant)
@@ -230,8 +276,8 @@ namespace FactoryTycoon.Grid
             blk.localPosition = center;
 
             // Grass frame + concrete yard + yellow safety frame
-            CreateBoxOn(blk, "GrassFrame", new Vector3(0f, -0.075f, 0f), new Vector3(width + 3.6f, 0.08f, depth + 3.6f), _grassMaterial);
-            CreateBoxOn(blk, "ConcreteYard", new Vector3(0f, -0.04f, 0f), new Vector3(width, 0.08f, depth), _concreteMaterial);
+            CreateBoxOn(blk, "GrassFrame", new Vector3(0f, -0.075f, 0f), new Vector3(width + 3.6f, 0.08f, depth + 3.6f), _runtimeGrassMat);
+            CreateBoxOn(blk, "ConcreteYard", new Vector3(0f, -0.04f, 0f), new Vector3(width, 0.08f, depth), _runtimeConcreteMat);
 
             float borderW = 0.45f;
             CreateBoxOn(blk, "BorderN", new Vector3(0f, -0.01f, depth * 0.5f), new Vector3(width + borderW, 0.06f, borderW), _safetyYellowMaterial);
@@ -244,17 +290,17 @@ namespace FactoryTycoon.Grid
             // Stylized neighbor industrial buildings (purely scenic, zero colliders)
             if (styleVariant == 0)
             {
-                BuildScenicFactory(blk, new Vector3(-3.5f, 0f, 1.5f), 11f, 8f, 4.4f, _steelBlueMaterial, _anthraciteMaterial);
-                BuildScenicFactory(blk, new Vector3(6.2f, 0f, -2.2f), 6.5f, 7f, 3.4f, _concreteMaterial, _accentOrangeMaterial);
+                BuildScenicFactory(blk, new Vector3(-3.5f, 0f, 1.5f), 11f, 8f, 4.4f, _runtimeSteelMat, _anthraciteMaterial);
+                BuildScenicFactory(blk, new Vector3(6.2f, 0f, -2.2f), 6.5f, 7f, 3.4f, _runtimeConcreteMat, _runtimeOrangeMat);
             }
             else if (styleVariant == 1)
             {
-                BuildScenicFactory(blk, new Vector3(0f, 0f, 0f), 14f, 9f, 5.0f, _steelBlueMaterial, _accentOrangeMaterial);
+                BuildScenicFactory(blk, new Vector3(0f, 0f, 0f), 14f, 9f, 5.0f, _runtimeSteelMat, _runtimeOrangeMat);
             }
             else
             {
-                BuildScenicFactory(blk, new Vector3(-4.5f, 0f, -1f), 9f, 11f, 4.2f, _concreteMaterial, _steelBlueMaterial);
-                BuildScenicFactory(blk, new Vector3(5.5f, 0f, 2f), 7f, 7f, 3.8f, _steelBlueMaterial, _anthraciteMaterial);
+                BuildScenicFactory(blk, new Vector3(-4.5f, 0f, -1f), 9f, 11f, 4.2f, _runtimeConcreteMat, _runtimeSteelMat);
+                BuildScenicFactory(blk, new Vector3(5.5f, 0f, 2f), 7f, 7f, 3.8f, _runtimeSteelMat, _anthraciteMaterial);
             }
         }
 
@@ -266,7 +312,7 @@ namespace FactoryTycoon.Grid
 
             CreateBoxOn(f, "Body", new Vector3(0f, h * 0.5f, 0f), new Vector3(w, h, d), wallMat);
             CreateBoxOn(f, "Roof", new Vector3(0f, h + 0.15f, 0f), new Vector3(w + 0.3f, 0.3f, d + 0.3f), _anthraciteMaterial);
-            CreateBoxOn(f, "Skylight", new Vector3(0f, h + 0.34f, 0f), new Vector3(w * 0.45f, 0.14f, d * 0.35f), _glassMaterial);
+            CreateBoxOn(f, "Skylight", new Vector3(0f, h + 0.34f, 0f), new Vector3(w * 0.45f, 0.14f, d * 0.35f), _runtimeWindowMat);
             CreateBoxOn(f, "AccentStrip", new Vector3(0f, h * 0.78f, d * 0.5f + 0.04f), new Vector3(w * 0.92f, 0.42f, 0.12f), accentMat);
             CreateBoxOn(f, "HVAC", new Vector3(-w * 0.25f, h + 0.58f, -d * 0.2f), new Vector3(1.1f, 0.65f, 1.1f), _anthraciteMaterial);
         }

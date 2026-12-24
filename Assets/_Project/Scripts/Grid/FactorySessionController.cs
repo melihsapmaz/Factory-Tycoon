@@ -2232,7 +2232,49 @@ namespace FactoryTycoon.Grid
         private void NotifyChanged()
         {
             EvaluateTutorialProgress();
+            SyncBuildingStatusBeacons();
             OnSessionStateChanged?.Invoke();
+        }
+
+        private void SyncBuildingStatusBeacons()
+        {
+            if (_gridSystemView == null || Production == null || Contracts == null) return;
+            bool strike = Strike != null && Strike.IsProductionHalted;
+            bool running = IsAnyMachineActivelyRunning;
+
+            bool hasReadyContract = false;
+            for (int i = 0; i < Contracts.ActiveContracts.Count; i++)
+            {
+                var c = Contracts.ActiveContracts[i];
+                if (!c.IsDelivered && TryGetOrderForContract(c.ContractId, out var ord) && ord != null && ord.IsCompleted)
+                {
+                    hasReadyContract = true;
+                    break;
+                }
+            }
+
+            bool hasIncompleteOrder = false;
+            bool anyHasParts = false;
+            for (int i = 0; i < Production.Orders.Count; i++)
+            {
+                var ord = Production.Orders[i];
+                if (ord.IsCompleted) continue;
+                hasIncompleteOrder = true;
+                if (Catalog.Products.TryGetValue(ord.ProductId, out var prod))
+                {
+                    bool ok = true;
+                    for (int p = 0; p < prod.Ingredients.Count; p++)
+                    {
+                        var ing = prod.Ingredients[p];
+                        int avail = RawWarehouse.GetReservedForOrder(ord.OrderId, ing.PartId) + RawWarehouse.GetUnreservedQuantity(ing.PartId);
+                        if (avail < ing.Quantity) { ok = false; break; }
+                    }
+                    if (ok) { anyHasParts = true; break; }
+                }
+            }
+
+            bool rawDepleted = Production.Machines.Count > 0 && hasIncompleteOrder && !anyHasParts;
+            _gridSystemView.SyncBuildingStatusBeacons(strike, running, rawDepleted, hasReadyContract);
         }
 
         public static string GetStaffRoleDisplayNameTr(StaffRole role)

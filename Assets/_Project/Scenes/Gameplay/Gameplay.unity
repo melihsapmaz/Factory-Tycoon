@@ -217,6 +217,7 @@ GameObject:
   m_Component:
   - component: {fileID: 550601909}
   - component: {fileID: 550601908}
+  - component: {fileID: 550601910}
   m_Layer: 0
   m_Name: Global Volume
   m_TagString: Untagged
@@ -256,6 +257,27 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &550601910
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 550601907}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f427cc4b3e6de374992eb675d260e7bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FactoryTycoon.Grid::FactoryTycoon.Grid.IndustrialAtmosphereController
+  _timeController: {fileID: 0}
+  _sunLight: {fileID: 0}
+  _globalVolume: {fileID: 0}
+  _environmentBuilder: {fileID: 0}
+  _gridSystemView: {fileID: 0}
+  _daySunIntensity: 1.38
+  _sunsetSunIntensity: 1.05
+  _nightMoonIntensity: 0.42
+  _streetLampMaxIntensity: 11.5
 --- !u!1 &563139309
 GameObject:
   m_ObjectHideFlags: 0
