@@ -345,8 +345,8 @@ namespace FactoryTycoon.Grid
             Strike.OnStrikePromiseBreached += HandleStrikeBreached;
             Strike.OnStrikeEndedNaturally += HandleStrikeEndedNaturally;
             UnusualEvents.OnEventTriggered += HandleUnusualEventTriggered;
+            Tutorial.OnTutorialCompleted -= HandleTutorialCompleted;
             Tutorial.OnTutorialCompleted += HandleTutorialCompleted;
-            Achievements.OnAchievementUnlocked += HandleAchievementUnlocked;
             OnSubsystemsRebuilt?.Invoke();
         }
 
@@ -521,8 +521,8 @@ namespace FactoryTycoon.Grid
             Strike.OnStrikePromiseBreached += HandleStrikeBreached;
             Strike.OnStrikeEndedNaturally += HandleStrikeEndedNaturally;
             UnusualEvents.OnEventTriggered += HandleUnusualEventTriggered;
+            Tutorial.OnTutorialCompleted -= HandleTutorialCompleted;
             Tutorial.OnTutorialCompleted += HandleTutorialCompleted;
-            Achievements.OnAchievementUnlocked += HandleAchievementUnlocked;
             OnSubsystemsRebuilt?.Invoke();
         }
 

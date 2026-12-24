@@ -1304,6 +1304,9 @@
     -unity-font-style: bold;
     color: var(--text-primary);
     flex-grow: 1;
+    flex-shrink: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
     margin: 0 6px 0 0;
     padding: 0;
 }
