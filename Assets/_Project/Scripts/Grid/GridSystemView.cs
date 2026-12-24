@@ -374,23 +374,6 @@ namespace FactoryTycoon.Grid
                 if (!_isBuildMode) SetBuildMode(true);
             }
 
-            if (keyboard.escapeKey.wasPressedThisFrame)
-            {
-                if (IsRelocating)
-                {
-                    CancelRelocation();
-                }
-                else if (_isBuildMode)
-                {
-                    SetBuildMode(false);
-                }
-                else if (_inspectedInstanceId != null)
-                {
-                    ClearInspection();
-                }
-                return;
-            }
-
             if (!_isBuildMode && !IsRelocating)
             {
                 if (keyboard.mKey.wasPressedThisFrame && _inspectedInstanceId != null)

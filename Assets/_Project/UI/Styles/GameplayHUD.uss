@@ -1821,6 +1821,153 @@
     white-space: normal;
 }
 
+/* ==================== IN-GAME ESC PAUSE MENU & MULTI-SLOT SAVES ==================== */
+
+.pause-menu-card {
+    flex-direction: column;
+    width: 472px;
+    background-color: rgba(18, 24, 30, 0.98);
+    border-width: 1px;
+    border-top-width: 4px;
+    border-bottom-width: 3px;
+    border-color: var(--border-subtle);
+    border-top-color: var(--safety-yellow);
+    border-bottom-color: var(--border-bottom-depth);
+    border-radius: var(--radius-md);
+    padding: 18px 22px;
+}
+
+.pause-menu-title {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: var(--text-primary);
+    margin: 4px 0 2px 0;
+    padding: 0;
+    letter-spacing: 0.6px;
+}
+
+.pause-menu-meta {
+    font-size: 12px;
+    color: var(--safety-yellow);
+    margin: 0 0 12px 0;
+    padding: 0;
+}
+
+.save-slots-container {
+    flex-direction: column;
+    max-height: 246px;
+    overflow: hidden;
+}
+
+.save-slot-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    background-color: rgba(12, 16, 20, 0.72);
+    border-width: 1px;
+    border-left-width: 3px;
+    border-color: var(--border-subtle);
+    border-left-color: var(--steel-blue);
+    border-radius: 4px;
+    padding: 6px 8px;
+    margin-bottom: 5px;
+}
+
+.save-slot-row--occupied {
+    border-left-color: var(--foliage-green);
+}
+
+.save-slot-info {
+    flex-direction: column;
+    flex-grow: 1;
+    flex-shrink: 1;
+    overflow: hidden;
+    margin-right: 8px;
+}
+
+.save-slot-title {
+    font-size: 12px;
+    -unity-font-style: bold;
+    color: var(--text-primary);
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.save-slot-meta {
+    font-size: 10px;
+    color: var(--text-secondary);
+    margin: 1px 0 0 0;
+    padding: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.save-slot-actions {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.slot-mini-btn {
+    height: 24px;
+    margin: 0 0 0 4px;
+    padding: 0 8px;
+    background-color: var(--steel-blue);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.18);
+    border-radius: 3px;
+    color: var(--text-primary);
+    font-size: 10px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.slot-mini-btn:hover {
+    background-color: #65869E;
+}
+
+.slot-mini-btn--save {
+    background-color: rgba(118, 185, 71, 0.80);
+    border-color: #A2E673;
+}
+
+.slot-mini-btn--save:hover {
+    background-color: var(--foliage-green);
+}
+
+.slot-mini-btn--load {
+    background-color: var(--industrial-orange);
+    border-color: var(--safety-yellow);
+}
+
+.slot-mini-btn--load:hover {
+    background-color: #F28534;
+}
+
+.slot-mini-btn--del {
+    background-color: rgba(196, 54, 44, 0.72);
+    border-color: var(--alert-red);
+    padding: 0 6px;
+}
+
+.slot-mini-btn--del:hover {
+    background-color: var(--alert-red);
+}
+
+.pause-shortcuts-hint {
+    font-size: 10px;
+    color: var(--text-secondary);
+    -unity-text-align: middle-center;
+    white-space: normal;
+    margin: 10px 0 0 0;
+    padding-top: 8px;
+    border-top-width: 1px;
+    border-top-color: var(--border-subtle);
+}
+
+
 
 
 

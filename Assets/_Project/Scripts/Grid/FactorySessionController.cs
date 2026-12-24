@@ -1652,7 +1652,7 @@ namespace FactoryTycoon.Grid
         {
             bestSlot = null;
             bestSnapshot = null;
-            string[] candidates = { "quicksave", "autosave" };
+            var candidates = SaveGameSerializer.AllSaveSlots;
             DateTime bestTime = DateTime.MinValue;
 
             for (int i = 0; i < candidates.Length; i++)
@@ -1670,6 +1670,37 @@ namespace FactoryTycoon.Grid
             }
 
             return bestSnapshot != null;
+        }
+
+        public bool DeleteSaveSlot(string slot)
+        {
+            string path = SaveGameSerializer.GetDefaultSavePath(slot);
+            bool deleted = SaveGameSerializer.DeleteSaveFile(path);
+            if (deleted)
+            {
+                NotifyChanged();
+                OnNotification?.Invoke(Loc.Bi($"Kayıt silindi ({slot}).", $"Save deleted ({slot})."));
+            }
+            return deleted;
+        }
+
+        public void ReturnToMainMenu(bool autoSaveBeforeExit = true)
+        {
+            if (IsSessionStarted && autoSaveBeforeExit)
+            {
+                SaveQuickGame("autosave", silent: true);
+            }
+
+            _timeController?.SetSpeed(GameSpeed.Paused);
+            if (_gridSystemView != null)
+            {
+                if (_gridSystemView.IsRelocating) _gridSystemView.CancelRelocation();
+                _gridSystemView.SetBuildMode(false);
+                _gridSystemView.ClearInspection();
+            }
+
+            IsSessionStarted = false;
+            NotifyChanged();
         }
 
         public bool TryTogglePrimaryFactoryAutomation()

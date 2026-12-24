@@ -178,9 +178,23 @@ namespace FactoryTycoon.Simulation
         public int UnitCost;
     }
 
+    [Serializable]
+    public sealed class SaveSlotSummary
+    {
+        public string SlotId;
+        public bool Exists;
+        public bool IsReadOnlySave;
+        public string CompanyName;
+        public int DayNumber;
+        public int Cash;
+        public int DifficultyTier;
+        public string SavedAtUtc;
+    }
+
     public static class SaveGameSerializer
     {
         public const int CurrentSchemaVersion = 1;
+        public static readonly string[] AllSaveSlots = { "autosave", "quicksave", "slot1", "slot2", "slot3" };
 
         public static string ToJson(SaveGameSnapshot snapshot, bool prettyPrint = true)
         {
@@ -243,6 +257,43 @@ namespace FactoryTycoon.Simulation
                 snapshot = null;
                 return false;
             }
+        }
+
+        public static bool DeleteSaveFile(string filePath)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath)) return false;
+                File.Delete(filePath);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public static List<SaveSlotSummary> ListAllSlotSummaries()
+        {
+            var list = new List<SaveSlotSummary>(AllSaveSlots.Length);
+            for (int i = 0; i < AllSaveSlots.Length; i++)
+            {
+                string slotId = AllSaveSlots[i];
+                string path = GetDefaultSavePath(slotId);
+                bool exists = TryLoadFromFile(path, out var snap);
+                list.Add(new SaveSlotSummary
+                {
+                    SlotId = slotId,
+                    Exists = exists,
+                    IsReadOnlySave = slotId == "autosave",
+                    CompanyName = exists ? snap.CompanyName : string.Empty,
+                    DayNumber = exists ? snap.TotalDaysElapsed + 1 : 0,
+                    Cash = exists ? snap.Cash : 0,
+                    DifficultyTier = exists ? snap.ActiveDifficulty : 1,
+                    SavedAtUtc = exists ? snap.SavedAtUtc : string.Empty
+                });
+            }
+            return list;
         }
     }
 }

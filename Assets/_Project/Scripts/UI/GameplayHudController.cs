@@ -38,6 +38,7 @@ namespace FactoryTycoon.UI
         public bool IsModalBlockingWorld =>
             (_session != null && !_session.IsSessionStarted)
             || _isShowingNewGameSetup
+            || _isPauseMenuOpen
             || _isStrikeModalOpen;
 
         public bool IsPointerOverHud => _pointerHoverDepth > 0 || IsModalBlockingWorld;
@@ -255,10 +256,26 @@ namespace FactoryTycoon.UI
         private Button _menuContinueBtn;
         private Label _menuContinueMeta;
         private VisualElement _menuLoadSlotsPanel;
-        private Button _loadSlotQuickBtn;
-        private Button _loadSlotAutoBtn;
+        private VisualElement _menuSlotsContainer;
         private bool _isShowingNewGameSetup;
         private bool _isLoadPanelExpanded;
+
+        // In-Game Esc Pause Menu & Multi-Slot Save Manager
+        private VisualElement _pauseMenuOverlay;
+        private Label _pauseTitleLabel;
+        private Label _pauseMetaLabel;
+        private Button _pauseResumeBtn;
+        private Button _pauseSavesToggleBtn;
+        private VisualElement _pauseSaveSlotsPanel;
+        private VisualElement _pauseSlotsContainer;
+        private Button _pauseSettingsBtn;
+        private Button _pauseMainMenuBtn;
+        private Button _pauseQuitBtn;
+        private Label _pauseShortcutsLabel;
+        private Button _openSaveSlotsBtn;
+        private bool _isPauseMenuOpen;
+        private bool _isPauseSavesExpanded;
+        private GameSpeed _speedBeforePauseMenu = GameSpeed.Paused;
 
         private VisualElement _startupOverlay;
         private TextField _companyNameField;
@@ -1043,6 +1060,8 @@ namespace FactoryTycoon.UI
             BindButton("BtnLoanLarge", () => _session?.TryTakeBankLoan(LoanPackageTier.Large));
             BindButton("BtnQuickSave", () => _session?.SaveQuickGame("quicksave"));
             BindButton("BtnQuickLoad", () => _session?.LoadQuickGame("quicksave"));
+            _openSaveSlotsBtn = Root.Q<Button>("BtnOpenSaveSlots");
+            BindButton("BtnOpenSaveSlots", () => OpenPauseMenu(expandSaves: true));
         }
 
         private void QueryStartupModal()
@@ -1051,8 +1070,39 @@ namespace FactoryTycoon.UI
             _menuContinueBtn = Root.Q<Button>("BtnMenuContinue");
             _menuContinueMeta = Root.Q<Label>("MenuContinueMeta");
             _menuLoadSlotsPanel = Root.Q<VisualElement>("MenuLoadSlotsPanel");
-            _loadSlotQuickBtn = Root.Q<Button>("BtnLoadSlotQuick");
-            _loadSlotAutoBtn = Root.Q<Button>("BtnLoadSlotAuto");
+            _menuSlotsContainer = Root.Q<VisualElement>("MenuSlotsContainer");
+
+            // Pause Menu
+            _pauseMenuOverlay = Root.Q<VisualElement>("PauseMenuOverlay");
+            _pauseTitleLabel = Root.Q<Label>("LblPauseTitle");
+            _pauseMetaLabel = Root.Q<Label>("PauseMetaLabel");
+            _pauseResumeBtn = Root.Q<Button>("BtnPauseResume");
+            _pauseSavesToggleBtn = Root.Q<Button>("BtnPauseSavesToggle");
+            _pauseSaveSlotsPanel = Root.Q<VisualElement>("PauseSaveSlotsPanel");
+            _pauseSlotsContainer = Root.Q<VisualElement>("PauseSlotsContainer");
+            _pauseSettingsBtn = Root.Q<Button>("BtnPauseSettings");
+            _pauseMainMenuBtn = Root.Q<Button>("BtnPauseMainMenu");
+            _pauseQuitBtn = Root.Q<Button>("BtnPauseQuit");
+            _pauseShortcutsLabel = Root.Q<Label>("LblPauseShortcuts");
+
+            BindButton("BtnPauseResume", () => ClosePauseMenu(restoreSpeed: true));
+            BindButton("BtnPauseSavesToggle", () =>
+            {
+                _isPauseSavesExpanded = !_isPauseSavesExpanded;
+                RefreshPauseMenu();
+            });
+            BindButton("BtnPauseSettings", () => SetAudioPanelOpen(!_isAudioPanelOpen));
+            BindButton("BtnPauseMainMenu", () =>
+            {
+                ClosePauseMenu(restoreSpeed: false);
+                SetAudioPanelOpen(false);
+                SetOpsTab(OpsTab.None);
+                _isShowingNewGameSetup = false;
+                _isLoadPanelExpanded = false;
+                _session?.ReturnToMainMenu(autoSaveBeforeExit: true);
+                RefreshStartupModal();
+            });
+            BindButton("BtnPauseQuit", QuitApplication);
 
             BindButton("BtnMenuContinue", () =>
             {
@@ -1082,34 +1132,7 @@ namespace FactoryTycoon.UI
                 SetAudioPanelOpen(!_isAudioPanelOpen);
             });
 
-            BindButton("BtnLoadSlotQuick", () =>
-            {
-                if (_session != null && _session.LoadQuickGame("quicksave"))
-                {
-                    _isShowingNewGameSetup = false;
-                    _isLoadPanelExpanded = false;
-                    RefreshStartupModal();
-                }
-            });
-
-            BindButton("BtnLoadSlotAuto", () =>
-            {
-                if (_session != null && _session.LoadQuickGame("autosave"))
-                {
-                    _isShowingNewGameSetup = false;
-                    _isLoadPanelExpanded = false;
-                    RefreshStartupModal();
-                }
-            });
-
-            BindButton("BtnMenuQuit", () =>
-            {
-#if UNITY_EDITOR
-                UnityEditor.EditorApplication.isPlaying = false;
-#else
-                Application.Quit();
-#endif
-            });
+            BindButton("BtnMenuQuit", QuitApplication);
 
             _startupOverlay = Root.Q<VisualElement>("StartupOverlay");
             _companyNameField = Root.Q<TextField>("CompanyNameField");
@@ -1183,6 +1206,111 @@ namespace FactoryTycoon.UI
         {
             if (tabIndex < 0 || tabIndex > 6) SetOpsTab(OpsTab.None);
             else SetOpsTab((OpsTab)tabIndex);
+        }
+
+        public void ToggleOpsTabIndex(int tabIndex)
+        {
+            if (tabIndex < 0 || tabIndex > 6) return;
+            ToggleOpsTab((OpsTab)tabIndex);
+        }
+
+        public void HandleEscapeKey()
+        {
+            HideTooltip();
+
+            if (_isAudioPanelOpen)
+            {
+                SetAudioPanelOpen(false);
+                return;
+            }
+
+            if (_isPauseMenuOpen)
+            {
+                ClosePauseMenu(restoreSpeed: true);
+                return;
+            }
+
+            if (_isStrikeModalOpen)
+            {
+                OpenStrikeModal(false);
+                return;
+            }
+
+            if (_session != null && !_session.IsSessionStarted)
+            {
+                if (_isShowingNewGameSetup)
+                {
+                    _isShowingNewGameSetup = false;
+                    RefreshStartupModal();
+                }
+                return;
+            }
+
+            if (_gridSystemView != null)
+            {
+                if (_gridSystemView.IsRelocating)
+                {
+                    _gridSystemView.CancelRelocation();
+                    return;
+                }
+                if (_gridSystemView.IsBuildMode)
+                {
+                    _gridSystemView.SetBuildMode(false);
+                    return;
+                }
+            }
+
+            if (_inspectedInstanceId != null)
+            {
+                _gridSystemView?.ClearInspection();
+                return;
+            }
+
+            if (_activeTab != OpsTab.None)
+            {
+                SetOpsTab(OpsTab.None);
+                return;
+            }
+
+            OpenPauseMenu(expandSaves: false);
+        }
+
+        public void OpenPauseMenu(bool expandSaves = false)
+        {
+            if (_session == null || !_session.IsSessionStarted) return;
+            if (!_isPauseMenuOpen && _timeController != null)
+            {
+                _speedBeforePauseMenu = _timeController.Clock.Speed;
+                _timeController.SetSpeed(GameSpeed.Paused);
+            }
+
+            _isPauseMenuOpen = true;
+            _isPauseSavesExpanded = expandSaves;
+            HideTooltip();
+            RefreshPauseMenu();
+        }
+
+        public void ClosePauseMenu(bool restoreSpeed)
+        {
+            if (!_isPauseMenuOpen) return;
+            _isPauseMenuOpen = false;
+            _isPauseSavesExpanded = false;
+            _pauseMenuOverlay?.AddToClassList("startup-overlay--hidden");
+            _pointerHoverDepth = 0;
+
+            if (restoreSpeed && _timeController != null && _speedBeforePauseMenu != GameSpeed.Paused)
+            {
+                _timeController.SetSpeed(_speedBeforePauseMenu);
+            }
+        }
+
+        private static void QuitApplication()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
         }
 
         public void OpenStrikeModal(bool open)
@@ -1405,30 +1533,168 @@ namespace FactoryTycoon.UI
                 _menuLoadSlotsPanel?.EnableInClassList("menu-load-panel--hidden", !_isLoadPanelExpanded);
                 if (_isLoadPanelExpanded)
                 {
-                    if (_loadSlotQuickBtn != null)
-                    {
-                        bool hasQuick = FactorySessionController.TryPeekSaveSlot("quicksave", out var qSnap);
-                        _loadSlotQuickBtn.SetEnabled(hasQuick);
-                        _loadSlotQuickBtn.text = hasQuick
-                            ? Loc.Bi(
-                                $"Hızlı Kayıt — {qSnap.CompanyName} (Gün {qSnap.TotalDaysElapsed + 1} · {Loc.FormatCash(qSnap.Cash)})",
-                                $"Quick Save — {qSnap.CompanyName} (Day {qSnap.TotalDaysElapsed + 1} · {Loc.FormatCash(qSnap.Cash)})")
-                            : Loc.Get("menu.slot_quick_empty");
-                    }
-                    if (_loadSlotAutoBtn != null)
-                    {
-                        bool hasAuto = FactorySessionController.TryPeekSaveSlot("autosave", out var aSnap);
-                        _loadSlotAutoBtn.SetEnabled(hasAuto);
-                        _loadSlotAutoBtn.text = hasAuto
-                            ? Loc.Bi(
-                                $"Otomatik Kayıt — {aSnap.CompanyName} (Gün {aSnap.TotalDaysElapsed + 1} · {Loc.FormatCash(aSnap.Cash)})",
-                                $"Auto Save — {aSnap.CompanyName} (Day {aSnap.TotalDaysElapsed + 1} · {Loc.FormatCash(aSnap.Cash)})")
-                            : Loc.Get("menu.slot_auto_empty");
-                    }
+                    PopulateSaveSlotsList(_menuSlotsContainer, allowSaving: false);
                 }
             }
 
+            RefreshPauseMenu();
             SelectPendingSector(_pendingSector);
+        }
+
+        private void RefreshPauseMenu()
+        {
+            bool show = _isPauseMenuOpen && _session != null && _session.IsSessionStarted;
+            _pauseMenuOverlay?.EnableInClassList("startup-overlay--hidden", !show);
+
+            if (_openSaveSlotsBtn != null)
+            {
+                _openSaveSlotsBtn.text = Loc.Bi("Kayıt Yuvalarını Yönet (5 Slot)", "Manage Save Slots (5 Slots)");
+            }
+
+            if (!show) return;
+
+            if (_pauseTitleLabel != null) _pauseTitleLabel.text = Loc.Bi("OYUN DURAKLATILDI", "GAME PAUSED");
+            if (_pauseMetaLabel != null)
+            {
+                int day = _timeController != null ? _timeController.Clock.CurrentDate.TotalDaysElapsed + 1 : 1;
+                string diff = FactorySessionController.GetDifficultyDisplayNameTr(_session.ActiveDifficulty);
+                _pauseMetaLabel.text = Loc.Bi(
+                    $"{_session.CompanyName} · Gün {day} · {Loc.FormatCash(_session.Finances.Cash)} · {diff}",
+                    $"{_session.CompanyName} · Day {day} · {Loc.FormatCash(_session.Finances.Cash)} · {diff}");
+            }
+            if (_pauseResumeBtn != null) _pauseResumeBtn.text = Loc.Bi("DEVAM ET [Esc]", "RESUME [Esc]");
+            if (_pauseSavesToggleBtn != null)
+            {
+                _pauseSavesToggleBtn.text = _isPauseSavesExpanded
+                    ? Loc.Bi("KAYIT YUVALARINI GİZLE", "HIDE SAVE SLOTS")
+                    : Loc.Bi("KAYDET / YÜKLE (5 YUVA)", "SAVE / LOAD SLOTS (5)");
+            }
+            if (_pauseSettingsBtn != null) _pauseSettingsBtn.text = Loc.Get("menu.settings");
+            if (_pauseMainMenuBtn != null) _pauseMainMenuBtn.text = Loc.Bi("ANA MENÜYE DÖN (Oto-Kaydet)", "MAIN MENU (Auto-Save)");
+            if (_pauseQuitBtn != null) _pauseQuitBtn.text = Loc.Get("menu.quit");
+            if (_pauseShortcutsLabel != null)
+            {
+                _pauseShortcutsLabel.text = Loc.Bi(
+                    "Space: Duraklat · +/-: Hız · B: İnşaat · R: Döndür · F1–F7: Sekmeler · F9: Hızlı Kayıt · Home: Fabrika",
+                    "Space: Pause · +/-: Speed · B: Build · R: Rotate · F1–F7: Tabs · F9: Quick Save · Home: Center");
+            }
+
+            _pauseSaveSlotsPanel?.EnableInClassList("menu-load-panel--hidden", !_isPauseSavesExpanded);
+            if (_isPauseSavesExpanded)
+            {
+                PopulateSaveSlotsList(_pauseSlotsContainer, allowSaving: true);
+            }
+        }
+
+        private void PopulateSaveSlotsList(VisualElement container, bool allowSaving)
+        {
+            if (container == null) return;
+            container.Clear();
+
+            var slots = SaveGameSerializer.ListAllSlotSummaries();
+            for (int i = 0; i < slots.Count; i++)
+            {
+                var slot = slots[i];
+                string slotId = slot.SlotId;
+
+                var row = new VisualElement();
+                row.AddToClassList("save-slot-row");
+                if (slot.Exists) row.AddToClassList("save-slot-row--occupied");
+
+                var info = new VisualElement();
+                info.AddToClassList("save-slot-info");
+                info.pickingMode = PickingMode.Ignore;
+
+                string slotTitle = GetSaveSlotDisplayName(slotId);
+                string titleText = slot.Exists
+                    ? $"{slotTitle} — {slot.CompanyName}"
+                    : Loc.Bi($"{slotTitle} — Boş Yuva", $"{slotTitle} — Empty Slot");
+
+                var titleLbl = new Label(titleText) { pickingMode = PickingMode.Ignore };
+                titleLbl.AddToClassList("save-slot-title");
+                info.Add(titleLbl);
+
+                string metaText;
+                if (slot.Exists)
+                {
+                    string diff = FactorySessionController.GetDifficultyDisplayNameTr((DifficultyTier)Mathf.Clamp(slot.DifficultyTier, 0, 2));
+                    string stamp = DateTime.TryParse(slot.SavedAtUtc, out var dt) ? dt.ToLocalTime().ToString("dd.MM HH:mm") : string.Empty;
+                    metaText = Loc.Bi(
+                        $"Gün {slot.DayNumber} · {Loc.FormatCash(slot.Cash)} · {diff}" + (string.IsNullOrEmpty(stamp) ? "" : $" · {stamp}"),
+                        $"Day {slot.DayNumber} · {Loc.FormatCash(slot.Cash)} · {diff}" + (string.IsNullOrEmpty(stamp) ? "" : $" · {stamp}"));
+                }
+                else
+                {
+                    metaText = slot.IsReadOnlySave
+                        ? Loc.Bi("Dönem sonunda otomatik kaydedilir.", "Auto-saved at period end & menu exit.")
+                        : Loc.Bi("Kaydetmek için sağdaki Kaydet butonuna tıkla.", "Click Save on the right to store progress.");
+                }
+
+                var metaLbl = new Label(metaText) { pickingMode = PickingMode.Ignore };
+                metaLbl.AddToClassList("save-slot-meta");
+                info.Add(metaLbl);
+
+                var actions = new VisualElement();
+                actions.AddToClassList("save-slot-actions");
+
+                if (allowSaving && !slot.IsReadOnlySave)
+                {
+                    var saveBtn = new Button(() =>
+                    {
+                        OnUiClickSfx?.Invoke();
+                        _session?.SaveQuickGame(slotId);
+                        RefreshPauseMenu();
+                    }) { text = Loc.Bi("Kaydet", "Save") };
+                    saveBtn.AddToClassList("slot-mini-btn");
+                    saveBtn.AddToClassList("slot-mini-btn--save");
+                    actions.Add(saveBtn);
+                }
+
+                if (slot.Exists)
+                {
+                    var loadBtn = new Button(() =>
+                    {
+                        OnUiClickSfx?.Invoke();
+                        if (_session != null && _session.LoadQuickGame(slotId))
+                        {
+                            _isShowingNewGameSetup = false;
+                            _isLoadPanelExpanded = false;
+                            ClosePauseMenu(restoreSpeed: false);
+                            RefreshStartupModal();
+                        }
+                    }) { text = Loc.Bi("Yükle", "Load") };
+                    loadBtn.AddToClassList("slot-mini-btn");
+                    loadBtn.AddToClassList("slot-mini-btn--load");
+                    actions.Add(loadBtn);
+
+                    var delBtn = new Button(() =>
+                    {
+                        OnUiClickSfx?.Invoke();
+                        _session?.DeleteSaveSlot(slotId);
+                        RefreshStartupModal();
+                    }) { text = "×" };
+                    delBtn.AddToClassList("slot-mini-btn");
+                    delBtn.AddToClassList("slot-mini-btn--del");
+                    actions.Add(delBtn);
+                }
+
+                row.Add(info);
+                row.Add(actions);
+                container.Add(row);
+            }
+        }
+
+        private static string GetSaveSlotDisplayName(string slotId)
+        {
+            return slotId switch
+            {
+                "autosave" => Loc.Bi("Oto Kayıt", "Auto Save"),
+                "quicksave" => Loc.Bi("Hızlı Kayıt", "Quick Save"),
+                "slot1" => Loc.Bi("Yuva 1", "Slot 1"),
+                "slot2" => Loc.Bi("Yuva 2", "Slot 2"),
+                "slot3" => Loc.Bi("Yuva 3", "Slot 3"),
+                _ => slotId
+            };
         }
 
         private void RefreshSessionPanels()

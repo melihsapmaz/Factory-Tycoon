@@ -73,5 +73,28 @@ namespace FactoryTycoon.Tests.EditMode
             Assert.AreEqual(1, restored.Periods.Count);
             Assert.AreEqual(860, restored.Periods[0].UnitsProduced);
         }
+
+        [Test]
+        public void SaveGameSerializer_MultiSlotListAndDelete_WorksSafely()
+        {
+            Assert.AreEqual(5, SaveGameSerializer.AllSaveSlots.Length);
+            string tempPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"ft_slot_test_{System.Guid.NewGuid():N}.json");
+            try
+            {
+                var snap = new SaveGameSnapshot { CompanyName = "Slot Test Co.", Cash = 188_000, TotalDaysElapsed = 12 };
+                Assert.IsTrue(SaveGameSerializer.SaveToFile(snap, tempPath));
+                Assert.IsTrue(SaveGameSerializer.TryLoadFromFile(tempPath, out var loaded));
+                Assert.AreEqual("Slot Test Co.", loaded.CompanyName);
+                Assert.AreEqual(188_000, loaded.Cash);
+
+                Assert.IsTrue(SaveGameSerializer.DeleteSaveFile(tempPath));
+                Assert.IsFalse(SaveGameSerializer.TryLoadFromFile(tempPath, out _));
+                Assert.IsFalse(SaveGameSerializer.DeleteSaveFile(tempPath));
+            }
+            finally
+            {
+                SaveGameSerializer.DeleteSaveFile(tempPath);
+            }
+        }
     }
 }

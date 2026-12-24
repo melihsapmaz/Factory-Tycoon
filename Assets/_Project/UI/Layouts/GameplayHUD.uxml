@@ -377,6 +377,7 @@
                                 <ui:Button name="BtnQuickSave" text="Hızlı Kaydet" class="ops-action-btn ops-action-btn--success" />
                                 <ui:Button name="BtnQuickLoad" text="Son Kaydı Yükle" class="ops-action-btn" />
                             </ui:VisualElement>
+                            <ui:Button name="BtnOpenSaveSlots" text="Kayıt Yuvalarını Yönet (5 Slot)" class="ops-action-btn ops-action-btn--primary ops-action-btn--full" />
                         </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>
@@ -530,8 +531,7 @@
                 <ui:Button name="BtnMenuSettings" text="AYARLAR (Ses, Görüntü &amp; Dil)" class="menu-btn" />
 
                 <ui:VisualElement name="MenuLoadSlotsPanel" class="menu-load-panel menu-load-panel--hidden">
-                    <ui:Button name="BtnLoadSlotQuick" text="Hızlı Kayıt — Boş" class="menu-slot-btn" />
-                    <ui:Button name="BtnLoadSlotAuto" text="Otomatik Kayıt — Boş" class="menu-slot-btn" />
+                    <ui:VisualElement name="MenuSlotsContainer" class="save-slots-container" />
                 </ui:VisualElement>
 
                 <ui:Button name="BtnMenuQuit" text="ÇIKIŞ" class="menu-btn menu-btn--danger" />
@@ -608,6 +608,28 @@
                     <ui:Button name="BtnStrikeAccept" text="TALEPLERİ KABUL ET" class="ops-action-btn ops-action-btn--success" style="height: 40px; font-size: 13px;" />
                     <ui:Button name="BtnStrikeReject" text="REDDET" class="ops-action-btn ops-action-btn--danger" style="height: 40px; font-size: 13px;" />
                 </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- IN-GAME ESC PAUSE MENU & MULTI-SLOT SAVE MANAGER -->
+        <ui:VisualElement name="PauseMenuOverlay" class="startup-overlay startup-overlay--hidden">
+            <ui:VisualElement class="pause-menu-card">
+                <ui:Label text="KARO GAMES · FACTORY TYCOON" class="startup-kicker" picking-mode="Ignore" />
+                <ui:Label name="LblPauseTitle" text="OYUN DURAKLATILDI" class="pause-menu-title" picking-mode="Ignore" />
+                <ui:Label name="PauseMetaLabel" text="Karo Sanayi A.Ş. · Gün 1 · 150.000 $" class="pause-menu-meta" picking-mode="Ignore" />
+
+                <ui:Button name="BtnPauseResume" text="DEVAM ET [Esc]" class="menu-btn menu-btn--primary" />
+                <ui:Button name="BtnPauseSavesToggle" text="KAYDET / YÜKLE (5 YUVA)" class="menu-btn menu-btn--success" />
+
+                <ui:VisualElement name="PauseSaveSlotsPanel" class="menu-load-panel menu-load-panel--hidden">
+                    <ui:VisualElement name="PauseSlotsContainer" class="save-slots-container" />
+                </ui:VisualElement>
+
+                <ui:Button name="BtnPauseSettings" text="AYARLAR" class="menu-btn" />
+                <ui:Button name="BtnPauseMainMenu" text="ANA MENÜYE DÖN" class="menu-btn" />
+                <ui:Button name="BtnPauseQuit" text="ÇIKIŞ" class="menu-btn menu-btn--danger" />
+
+                <ui:Label name="LblPauseShortcuts" text="Space: Duraklat · +/-: Hız · B: İnşaat · R: Döndür · F1–F7: Sekmeler · F9: Hızlı Kayıt · Home: Fabrika" class="pause-shortcuts-hint" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
 
