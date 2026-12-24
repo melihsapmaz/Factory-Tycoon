@@ -1371,6 +1371,8 @@ namespace FactoryTycoon.Grid
                 }
             }
 
+            ProcessAutomatedFactoriesDaily();
+
             if (Finances.Cash <= ScenarioEndgameEvaluator.BankruptcyCashThreshold && Loans != null && Loans.HasActiveLoan)
             {
                 ConsecutiveInsolventDays++;
@@ -1846,9 +1848,11 @@ namespace FactoryTycoon.Grid
             NotifyChanged();
         }
 
-        public bool TryTogglePrimaryFactoryAutomation()
+        public bool TryTogglePrimaryFactoryAutomation() => TryToggleFactoryAutomation("factory_1");
+
+        public bool TryToggleFactoryAutomation(string factoryId)
         {
-            var site = MultiFactory.FindFactory("factory_1");
+            var site = MultiFactory.FindFactory(factoryId);
             if (site == null) return false;
             bool next = !site.IsAutomated;
             if (!MultiFactory.TrySetFactoryAutomation(site.FactoryId, next, site.AutomationSpendCap, out string reason))
@@ -1858,11 +1862,129 @@ namespace FactoryTycoon.Grid
             }
 
             NotifyChanged();
-            string siteName = site.FactoryId == "factory_1" ? Loc.Bi("Ana Fabrika #1", "Main Factory #1") : site.Name;
+            string siteName = GetFactoryDisplayName(site.FactoryId);
             OnNotification?.Invoke(Loc.Bi(
                 $"{siteName} otomasyonu {(next ? $"açıldı (Tavan: {Loc.FormatCash(site.AutomationSpendCap)}/dönem)" : "kapatıldı")}.",
                 $"{siteName} automation {(next ? $"enabled (Cap: {Loc.FormatCash(site.AutomationSpendCap)}/per)" : "disabled")}."));
             return true;
+        }
+
+        public int CycleFactoryAutomationCap(string factoryId)
+        {
+            int newCap = MultiFactory.CycleAutomationSpendCap(factoryId);
+            if (newCap > 0)
+            {
+                NotifyChanged();
+                string siteName = GetFactoryDisplayName(factoryId);
+                OnNotification?.Invoke(Loc.Bi(
+                    $"{siteName} otomasyon harcama tavanı: {Loc.FormatCash(newCap)}/dönem.",
+                    $"{siteName} automation spend cap: {Loc.FormatCash(newCap)}/per."));
+            }
+            return newCap;
+        }
+
+        public bool TryTransferEmployeeToFactory(string employeeId, string targetFactoryId)
+        {
+            if (string.IsNullOrEmpty(employeeId) || MultiFactory == null || Hr == null) return false;
+            var targetSite = MultiFactory.FindFactory(targetFactoryId);
+            if (targetSite == null) return false;
+
+            Employee emp = null;
+            for (int i = 0; i < Hr.Employees.Count; i++)
+            {
+                if (Hr.Employees[i].Id == employeeId) { emp = Hr.Employees[i]; break; }
+            }
+            if (emp == null || emp.FactoryId == targetFactoryId) return false;
+
+            emp.TransferToFactory(targetFactoryId);
+            SyncHrEffectsToSystems();
+            NotifyChanged();
+            string siteName = GetFactoryDisplayName(targetFactoryId);
+            LogTelemetry("İK", $"Personel transfer edildi: {emp.FullName} -> {siteName} (Kıdem korundu: {emp.ServiceYears:0.0} yıl)");
+            OnNotification?.Invoke(Loc.Bi(
+                $"{emp.FullName} → {siteName} tesisine transfer edildi (kıdem korundu).",
+                $"Transferred {emp.FullName} → {siteName} (tenure preserved)."));
+            return true;
+        }
+
+        public string GetFactoryDisplayName(string factoryId)
+        {
+            if (factoryId == "factory_1") return Loc.Bi("Ana Fabrika #1", "Main Factory #1");
+            var site = MultiFactory?.FindFactory(factoryId);
+            return site != null ? site.Name : factoryId;
+        }
+
+        public (int buildings, int staff, int avgHappiness, int periodPayroll) GetFactorySiteMetrics(string factoryId)
+        {
+            int buildings = 0;
+            if (_gridSystemView != null && MultiFactory != null)
+            {
+                foreach (var b in _gridSystemView.Grid.Buildings.Values)
+                {
+                    if (MultiFactory.ResolveOwningFactoryId(b.Origin.X, b.Origin.Z) == factoryId)
+                    {
+                        buildings++;
+                    }
+                }
+            }
+
+            int staff = 0;
+            int payroll = 0;
+            if (Hr != null)
+            {
+                for (int i = 0; i < Hr.Employees.Count; i++)
+                {
+                    if (Hr.Employees[i].FactoryId == factoryId)
+                    {
+                        staff++;
+                        payroll += Hr.Employees[i].PeriodSalary;
+                    }
+                }
+            }
+
+            int avgHap = Hr != null ? Hr.GetAverageHappiness(factoryId) : 80;
+            return (buildings, staff, avgHap, payroll);
+        }
+
+        private void ProcessAutomatedFactoriesDaily()
+        {
+            if (MultiFactory == null || Production == null || RawWarehouse == null || (Strike != null && Strike.IsProductionHalted))
+            {
+                return;
+            }
+
+            bool anyAutomated = false;
+            for (int i = 0; i < MultiFactory.Factories.Count; i++)
+            {
+                var site = MultiFactory.Factories[i];
+                if (!site.IsAutomated) continue;
+                anyAutomated = true;
+
+                int prodLvl = Math.Max(1, Research.GetProductLevel(SelectedProductId));
+                var res = MultiFactory.ExecuteDailyAutomation(
+                    site, Catalog, SelectedProductId, prodLvl, RawWarehouse, Production, Finances, Ledger, Hr.AnnualPriceIndex, restockUnits: 100);
+
+                if (res.PartsRestockedUnits > 0)
+                {
+                    _timeController?.Clock.ClearCriticalAlert("raw_parts_depleted");
+                    OnSupplyTruckDispatched?.Invoke(SelectedProductId);
+                    LogTelemetry("Otomasyon", $"{site.Name}: +{res.PartsRestockedUnits} ürünlük parça otomatik alındı (-{res.PartsCostSpent:N0} $ | Tavan: {site.AutomationSpentThisPeriod:N0}/{site.AutomationSpendCap:N0} $)");
+                }
+            }
+
+            // Auto-deliver any 100% completed contract when at least one site runs automation
+            if (anyAutomated && Contracts != null)
+            {
+                for (int i = 0; i < Contracts.ActiveContracts.Count; i++)
+                {
+                    var ctr = Contracts.ActiveContracts[i];
+                    if (ctr.IsDelivered) continue;
+                    if (TryGetOrderForContract(ctr.ContractId, out var ord) && ord != null && ord.IsCompleted)
+                    {
+                        TryDeliverContract(ctr.ContractId);
+                    }
+                }
+            }
         }
 
         public bool SaveQuickGame(string slot = "quicksave", bool silent = false)

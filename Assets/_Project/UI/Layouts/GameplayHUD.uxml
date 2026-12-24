@@ -215,7 +215,10 @@
                                     <ui:Label name="StaffRadarVal5" text="70" class="radar-val" picking-mode="Ignore" />
                                 </ui:VisualElement>
 
-                                <ui:Button name="BtnFireEmployee" text="İşten Çıkar (0 $ tazminat)" class="ops-action-btn ops-action-btn--danger ops-action-btn--full" />
+                                <ui:VisualElement class="ops-btn-row" style="margin-top: 6px;">
+                                    <ui:Button name="BtnTransferEmployee" text="Tesis Değiştir" class="ops-action-btn ops-action-btn--primary" />
+                                    <ui:Button name="BtnFireEmployee" text="İşten Çıkar (0 $ tazminat)" class="ops-action-btn ops-action-btn--danger" />
+                                </ui:VisualElement>
                             </ui:VisualElement>
                         </ui:VisualElement>
 
@@ -323,11 +326,16 @@
                             <ui:VisualElement name="LeaderboardList" class="leaderboard-list" picking-mode="Ignore" />
                         </ui:VisualElement>
 
-                        <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
+                        <ui:VisualElement class="ops-info-box">
                             <ui:Label name="LblSecCompRoadmap" text="KİLİT AÇMA YOLU &amp; ÇOKLU FABRİKA" class="ops-info-title" picking-mode="Ignore" />
                             <ui:Label name="UnlockRoadmapLabel" text="Başarım: 0/7 · Tesis: 1 · Mağaza Satışı: 0 adet" class="ops-info-text" picking-mode="Ignore" />
                             <ui:Label name="UnlockStatusLabel" text="Ek Parsel: 3 teslimat · 2. Fabrika: Prestij 35 + 10 teslimat" class="ops-info-muted" picking-mode="Ignore" />
                             <ui:VisualElement name="FactorySitesList" class="factory-sites-list" />
+                            <ui:VisualElement class="ops-btn-row" style="margin-top: 4px;">
+                                <ui:Button name="BtnDist20" text="20 km" class="staff-filter-btn" />
+                                <ui:Button name="BtnDist40" text="40 km" class="staff-filter-btn staff-filter-btn--active" />
+                                <ui:Button name="BtnDist60" text="60 km" class="staff-filter-btn" />
+                            </ui:VisualElement>
                             <ui:VisualElement class="ops-btn-row">
                                 <ui:Button name="BtnBuyFactory2" text="2. Fabrika Al" class="ops-action-btn ops-action-btn--primary" />
                                 <ui:Button name="BtnToggleAutomation" text="Otomasyon (201+)" class="ops-action-btn" />

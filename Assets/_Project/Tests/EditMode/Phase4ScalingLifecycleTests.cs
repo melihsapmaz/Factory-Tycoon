@@ -273,5 +273,49 @@ namespace FactoryTycoon.Tests.EditMode
             Assert.Greater(net, 0);
             Assert.IsTrue(signed.IsDelivered);
         }
+
+        [Test]
+        public void ExecuteDailyAutomation_RestocksUnderCap_AndAutoQueuesIdleMachines()
+        {
+            var catalog = SimulationCatalog.CreateDefaultStarterCatalog();
+            var mf = new MultiFactoryAndRetailSystem();
+            var raw = new WarehouseInventory(1200);
+            var ship = new WarehouseInventory(600);
+            var prod = new ProductionEngine(catalog, raw, ship, randomSeed: 7);
+            var finances = new CompanyFinances(80_000);
+            var ledger = new PeriodFinanceLedger();
+
+            var m = prod.AddMachine("m_auto_1", "mach_kettle_std");
+            m.SetStaffing(2, 75, 1.0);
+
+            mf.CheckAndLatchPermanentAutomation(201);
+            Assert.IsTrue(mf.TrySetFactoryAutomation("factory_1", true, 15_000, out _));
+            var site = mf.FindFactory("factory_1");
+
+            // First automated daily run restocks 100 kettle parts ($4,800) AND enqueues a 50-unit stock order
+            var r1 = mf.ExecuteDailyAutomation(site, catalog, SimulationCatalog.ProductKettle, 1, raw, prod, finances, ledger, 1.0, restockUnits: 100);
+            Assert.AreEqual(100, r1.PartsRestockedUnits);
+            Assert.AreEqual(4_800, r1.PartsCostSpent);
+            Assert.IsTrue(r1.StockOrderQueued);
+            Assert.AreEqual(4_800, site.AutomationSpentThisPeriod);
+            Assert.AreEqual(1, prod.Orders.Count);
+
+            // Cycle spend cap steps cleanly: 15k -> 25k -> 40k -> 60k -> 15k
+            Assert.AreEqual(25_000, mf.CycleAutomationSpendCap("factory_1"));
+            Assert.AreEqual(40_000, mf.CycleAutomationSpendCap("factory_1"));
+            Assert.AreEqual(60_000, mf.CycleAutomationSpendCap("factory_1"));
+            Assert.AreEqual(15_000, mf.CycleAutomationSpendCap("factory_1"));
+        }
+
+        [Test]
+        public void ResolveOwningFactoryId_MapsPlotsAccurately_AcrossMultiFactoryGrid()
+        {
+            var mf = new MultiFactoryAndRetailSystem();
+            var finances = new CompanyFinances(200_000);
+            Assert.IsTrue(mf.TryBuyIndependentFactory("Fabrika #2", 40, isUnlockedByProgression: true, finances, 1.0, out var f2, out _));
+
+            Assert.AreEqual("factory_1", mf.ResolveOwningFactoryId(2, 2));
+            Assert.AreEqual(f2.FactoryId, mf.ResolveOwningFactoryId(f2.PlotOriginX + 1, f2.PlotOriginZ + 1));
+        }
     }
 }

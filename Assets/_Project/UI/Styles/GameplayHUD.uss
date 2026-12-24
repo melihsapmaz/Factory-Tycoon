@@ -2115,6 +2115,44 @@
     color: #FF8278;
 }
 
+/* ==================== MULTI-FACTORY SITE CARDS ==================== */
+
+.factory-site-card {
+    flex-direction: column;
+    background-color: rgba(12, 16, 20, 0.62);
+    border-width: 1px;
+    border-left-width: 3px;
+    border-color: var(--border-subtle);
+    border-left-color: var(--steel-blue);
+    border-radius: 4px;
+    padding: 6px 8px;
+    margin-bottom: 5px;
+}
+
+.factory-site-card--auto {
+    border-left-color: var(--foliage-green);
+}
+
+.factory-site-top {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.factory-site-sub {
+    font-size: 10px;
+    color: var(--text-secondary);
+    margin: 2px 0 4px 0;
+    padding: 0;
+}
+
+.factory-site-btns {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+
 
 
 

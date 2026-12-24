@@ -200,6 +200,9 @@ namespace FactoryTycoon.UI
         private Label _unlockStatusLabel;
         private Button _buyFactory2Btn;
         private Button _toggleAutomationBtn;
+        private readonly Button[] _factoryDistBtns = new Button[3];
+        private int _selectedNewFactoryDistanceKm = 40;
+        private Button _transferEmployeeBtn;
 
         // HR Tab
         private enum HrSubTab { Roster = 0, Recruit = 1 }
@@ -967,6 +970,7 @@ namespace FactoryTycoon.UI
             _staffDetailBox = Root.Q<VisualElement>("StaffDetailBox");
             _staffDetailHeader = Root.Q<Label>("StaffDetailHeader");
             _staffDetailMeta = Root.Q<Label>("StaffDetailMeta");
+            _transferEmployeeBtn = Root.Q<Button>("BtnTransferEmployee");
             _fireEmployeeBtn = Root.Q<Button>("BtnFireEmployee");
 
             var filterNames = new[] { "BtnFilterAll", "BtnFilterOffice", "BtnFilterProd", "BtnFilterWarehouse", "BtnFilterEng" };
@@ -1046,6 +1050,24 @@ namespace FactoryTycoon.UI
                     _session?.TryFireEmployee(_selectedEmployeeId);
                 }
             });
+            BindButton("BtnTransferEmployee", () =>
+            {
+                if (string.IsNullOrEmpty(_selectedEmployeeId) || _session?.MultiFactory == null || _session.MultiFactory.Factories.Count < 2) return;
+                Employee emp = null;
+                for (int i = 0; i < _session.Hr.Employees.Count; i++)
+                {
+                    if (_session.Hr.Employees[i].Id == _selectedEmployeeId) { emp = _session.Hr.Employees[i]; break; }
+                }
+                if (emp == null) return;
+                var sites = _session.MultiFactory.Factories;
+                int curIdx = 0;
+                for (int i = 0; i < sites.Count; i++)
+                {
+                    if (sites[i].FactoryId == emp.FactoryId) { curIdx = i; break; }
+                }
+                string nextFactoryId = sites[(curIdx + 1) % sites.Count].FactoryId;
+                _session.TryTransferEmployeeToFactory(emp.Id, nextFactoryId);
+            });
             BindButton("BtnScoutOp", () => _session?.ScoutCandidates(StaffRole.ProductionOperator));
             BindButton("BtnScoutAcc", () => _session?.ScoutCandidates(StaffRole.Accounting));
             BindButton("BtnScoutSales", () => _session?.ScoutCandidates(StaffRole.SalesMarketing));
@@ -1082,7 +1104,23 @@ namespace FactoryTycoon.UI
             BindButton("BtnStartUrge", () => _session?.TryStartStarterProductUpgrade());
 
             // Bind Phase 4: Company, Loans & Save/Load
-            BindButton("BtnBuyFactory2", () => _session?.TryBuyIndependentFactory(40));
+            int[] distOptions = { 20, 40, 60 };
+            string[] distBtnNames = { "BtnDist20", "BtnDist40", "BtnDist60" };
+            for (int i = 0; i < 3; i++)
+            {
+                int km = distOptions[i];
+                _factoryDistBtns[i] = Root.Q<Button>(distBtnNames[i]);
+                if (_factoryDistBtns[i] != null)
+                {
+                    _factoryDistBtns[i].clicked += () =>
+                    {
+                        OnUiClickSfx?.Invoke();
+                        _selectedNewFactoryDistanceKm = km;
+                        RefreshCompanyTab();
+                    };
+                }
+            }
+            BindButton("BtnBuyFactory2", () => _session?.TryBuyIndependentFactory(_selectedNewFactoryDistanceKm));
             BindButton("BtnToggleAutomation", () => _session?.TryTogglePrimaryFactoryAutomation());
             BindButton("BtnLoanSmall", () => _session?.TryTakeBankLoan(LoanPackageTier.Small));
             BindButton("BtnLoanMedium", () => _session?.TryTakeBankLoan(LoanPackageTier.Medium));
@@ -2642,9 +2680,10 @@ namespace FactoryTycoon.UI
             {
                 string extraBadge = emp.HasFiveYearProtection(_session.HrBalance) ? Loc.Bi(" · 5Y Koruma", " · 5Y Protected") : string.Empty;
                 if (emp.AgeYears >= _session.HrBalance.RetirementNoticeAge) extraBadge += Loc.Bi(" · Emeklilik Yakın", " · Near Retirement");
+                string siteLabel = _session.GetFactoryDisplayName(emp.FactoryId);
                 _staffDetailMeta.text = Loc.Bi(
-                    $"{emp.AgeYears} yaş · Kıdem: {emp.ServiceYears:0.0} yıl ({emp.ActiveWorkedHours:0} sa)\nMutluluk: %{emp.Happiness} (x{emp.EfficiencyMultiplier:0.00}) · Maaş: {emp.PeriodSalary:N0} $/dönem{extraBadge}",
-                    $"Age {emp.AgeYears} · Tenure: {emp.ServiceYears:0.0}y ({emp.ActiveWorkedHours:0}h)\nMorale: {emp.Happiness}% (x{emp.EfficiencyMultiplier:0.00}) · Wage: {Loc.FormatCash(emp.PeriodSalary)}/per{extraBadge}");
+                    $"{siteLabel} · {emp.AgeYears} yaş · Kıdem: {emp.ServiceYears:0.0} yıl ({emp.ActiveWorkedHours:0} sa)\nMutluluk: %{emp.Happiness} (x{emp.EfficiencyMultiplier:0.00}) · Maaş: {emp.PeriodSalary:N0} $/dönem{extraBadge}",
+                    $"{siteLabel} · Age {emp.AgeYears} · Tenure: {emp.ServiceYears:0.0}y ({emp.ActiveWorkedHours:0}h)\nMorale: {emp.Happiness}% (x{emp.EfficiencyMultiplier:0.00}) · Wage: {Loc.FormatCash(emp.PeriodSalary)}/per{extraBadge}");
             }
 
             var axis = EmployeeRadarStats.GetRoleAxisLabelsTr(emp.Role);
@@ -2655,10 +2694,27 @@ namespace FactoryTycoon.UI
             SetStaffRadarRow(4, axis.Secondary, emp.Stats.SecondarySkill);
             SetStaffRadarRow(5, axis.Tertiary, emp.Stats.TertiarySkill);
 
+            if (_transferEmployeeBtn != null)
+            {
+                bool canTransfer = _session.MultiFactory != null && _session.MultiFactory.Factories.Count > 1;
+                _transferEmployeeBtn.style.display = canTransfer ? DisplayStyle.Flex : DisplayStyle.None;
+                if (canTransfer)
+                {
+                    var sites = _session.MultiFactory.Factories;
+                    int curIdx = 0;
+                    for (int i = 0; i < sites.Count; i++)
+                    {
+                        if (sites[i].FactoryId == emp.FactoryId) { curIdx = i; break; }
+                    }
+                    string nextName = _session.GetFactoryDisplayName(sites[(curIdx + 1) % sites.Count].FactoryId);
+                    _transferEmployeeBtn.text = Loc.Bi($"Transfer → {nextName}", $"Transfer → {nextName}");
+                }
+            }
+
             if (_fireEmployeeBtn != null)
             {
                 int sev = emp.CalculateSeverancePay(isVoluntaryResignation: false);
-                _fireEmployeeBtn.text = Loc.Bi($"İşten Çıkar ({sev:N0} $ tazminat)", $"Dismiss ({Loc.FormatCash(sev)} severance)");
+                _fireEmployeeBtn.text = Loc.Bi($"İşten Çıkar ({sev:N0} $)", $"Dismiss ({Loc.FormatCash(sev)})");
                 _fireEmployeeBtn.SetEnabled(true);
             }
         }
@@ -2917,13 +2973,20 @@ namespace FactoryTycoon.UI
                 for (int i = 0; i < mf.Factories.Count; i++)
                 {
                     var site = mf.Factories[i];
-                    var row = new VisualElement();
-                    row.AddToClassList("factory-site-row");
+                    var card = new VisualElement();
+                    card.AddToClassList("factory-site-card");
+                    if (site.IsAutomated) card.AddToClassList("factory-site-card--auto");
+
+                    var topRow = new VisualElement();
+                    topRow.AddToClassList("factory-site-top");
 
                     double shipMult = mf.GetShippingCostMultiplier(site.FactoryId);
-                    string siteName = site.FactoryId == "factory_1" ? Loc.Bi("Ana Fabrika #1", "Main Factory #1") : site.Name;
-                    var lbl = new Label(Loc.Bi($"{siteName} · Nakliye x{shipMult:0.00}", $"{siteName} · Shipping x{shipMult:0.00}")) { pickingMode = PickingMode.Ignore };
+                    string siteName = _session.GetFactoryDisplayName(site.FactoryId);
+                    var lbl = new Label(Loc.Bi($"{siteName} · Nakliye x{shipMult:0.00}", $"{siteName} · Ship x{shipMult:0.00}")) { pickingMode = PickingMode.Ignore };
                     lbl.AddToClassList("factory-site-label");
+
+                    var btns = new VisualElement();
+                    btns.AddToClassList("factory-site-btns");
 
                     string capturedSiteId = site.FactoryId;
                     var goBtn = new Button(() =>
@@ -2931,18 +2994,63 @@ namespace FactoryTycoon.UI
                         OnUiClickSfx?.Invoke();
                         _session?.FocusFactorySite(capturedSiteId);
                     }) { text = Loc.Bi("Git", "Focus") };
-                    goBtn.AddToClassList("factory-site-go-btn");
+                    goBtn.AddToClassList("slot-mini-btn");
+                    btns.Add(goBtn);
 
-                    row.Add(lbl);
-                    row.Add(goBtn);
-                    _factorySitesList.Add(row);
+                    if (mf.IsAutomationPermanentlyUnlocked)
+                    {
+                        var autoBtn = new Button(() =>
+                        {
+                            OnUiClickSfx?.Invoke();
+                            _session?.TryToggleFactoryAutomation(capturedSiteId);
+                        }) { text = site.IsAutomated ? Loc.Bi("Oto: AÇIK", "Auto: ON") : Loc.Bi("Oto: KAPALI", "Auto: OFF") };
+                        autoBtn.AddToClassList("slot-mini-btn");
+                        if (site.IsAutomated) autoBtn.AddToClassList("slot-mini-btn--save");
+                        btns.Add(autoBtn);
+
+                        var capBtn = new Button(() =>
+                        {
+                            OnUiClickSfx?.Invoke();
+                            _session?.CycleFactoryAutomationCap(capturedSiteId);
+                        }) { text = $"{site.AutomationSpendCap / 1000}k" };
+                        capBtn.AddToClassList("slot-mini-btn");
+                        btns.Add(capBtn);
+                    }
+
+                    topRow.Add(lbl);
+                    topRow.Add(btns);
+                    card.Add(topRow);
+
+                    var metrics = _session.GetFactorySiteMetrics(site.FactoryId);
+                    string autoDetail = site.IsAutomated
+                        ? Loc.Bi($" · Oto Harcama: {Loc.FormatCash(site.AutomationSpentThisPeriod)}/{Loc.FormatCash(site.AutomationSpendCap)}", $" · Auto Spend: {Loc.FormatCash(site.AutomationSpentThisPeriod)}/{Loc.FormatCash(site.AutomationSpendCap)}")
+                        : string.Empty;
+                    var subLbl = new Label(Loc.Bi(
+                        $"Bina: {metrics.buildings} · Kadro: {metrics.staff} · Moral: %{metrics.avgHappiness}{autoDetail}",
+                        $"Buildings: {metrics.buildings} · Staff: {metrics.staff} · Morale: {metrics.avgHappiness}%{autoDetail}")) { pickingMode = PickingMode.Ignore };
+                    subLbl.AddToClassList("factory-site-sub");
+                    card.Add(subLbl);
+
+                    _factorySitesList.Add(card);
+                }
+            }
+
+            int[] distOpts = { 20, 40, 60 };
+            for (int i = 0; i < 3; i++)
+            {
+                if (_factoryDistBtns[i] != null)
+                {
+                    int km = distOpts[i];
+                    int c = mf.CalculateIndependentFactoryLandCost(km, _session.Hr.AnnualPriceIndex);
+                    _factoryDistBtns[i].text = $"{km}km ({c / 1000}k)";
+                    _factoryDistBtns[i].EnableInClassList("staff-filter-btn--active", _selectedNewFactoryDistanceKm == km);
                 }
             }
 
             if (_buyFactory2Btn != null)
             {
-                int landCost = mf.CalculateIndependentFactoryLandCost(40, _session.Hr.AnnualPriceIndex);
-                _buyFactory2Btn.text = Loc.Bi($"2. Fabrika ({Loc.FormatCash(landCost)})", $"2nd Factory ({Loc.FormatCash(landCost)})");
+                int landCost = mf.CalculateIndependentFactoryLandCost(_selectedNewFactoryDistanceKm, _session.Hr.AnnualPriceIndex);
+                _buyFactory2Btn.text = Loc.Bi($"Fabrika #{mf.Factories.Count + 1} ({Loc.FormatCash(landCost)})", $"Factory #{mf.Factories.Count + 1} ({Loc.FormatCash(landCost)})");
             }
 
             if (_toggleAutomationBtn != null)
