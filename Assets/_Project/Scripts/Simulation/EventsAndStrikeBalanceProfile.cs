@@ -44,6 +44,35 @@ namespace FactoryTycoon.Simulation
         public string ProfileId => _profileId;
         public string DisplayName => _displayName;
 
+        public void ConfigureFromConfig(string profileId, string displayName, EventsAndStrikeBalanceConfig cfg)
+        {
+            if (cfg == null) return;
+            _profileId = profileId;
+            _displayName = displayName;
+            _initialGracePeriodDays = cfg.InitialGracePeriodDays;
+            _minDaysBetweenRandomEvents = cfg.MinDaysBetweenRandomEvents;
+            _dailyRandomEventBaseChance = (float)cfg.DailyRandomEventBaseChance;
+            _machineBreakdownRepairCost = cfg.MachineBreakdownRepairCost;
+            _workplaceAccidentCost = cfg.WorkplaceAccidentCost;
+            _workplaceAccidentHappinessDelta = cfg.WorkplaceAccidentHappinessDelta;
+            _oshaAccidentMitigationFactor = (float)cfg.OshaAccidentMitigationFactor;
+            _powerOutageGeneratorFuelCost = cfg.PowerOutageGeneratorFuelCost;
+            _theftBaseLoss = cfg.TheftBaseLoss;
+            _securityPreventionMinInstinct = cfg.SecurityPreventionMinInstinct;
+            _naturalDisasterBaseDamage = cfg.NaturalDisasterBaseDamage;
+            _insuranceCoverageRate = (float)cfg.InsuranceCoverageRate;
+            _strikeTriggerHappinessThreshold = cfg.StrikeTriggerHappinessThreshold;
+            _strikeTriggerConsecutiveLowDays = cfg.StrikeTriggerConsecutiveLowDays;
+            _strikeNaturalEndHappinessThreshold = cfg.StrikeNaturalEndHappinessThreshold;
+            _strikeDeadlineDays = cfg.StrikeDeadlineDays;
+            _strikeDemandRaisePercent = (float)cfg.StrikeDemandRaisePercent;
+            _strikeAcceptHappinessBoost = cfg.StrikeAcceptHappinessBoost;
+            _strikeFulfillHappinessBoost = cfg.StrikeFulfillHappinessBoost;
+            _strikeRejectHappinessPenalty = cfg.StrikeRejectHappinessPenalty;
+            _strikeBreachHappinessPenalty = cfg.StrikeBreachHappinessPenalty;
+            _strikePostResolutionCooldownDays = cfg.StrikePostResolutionCooldownDays;
+        }
+
         public EventsAndStrikeBalanceConfig ToConfig()
         {
             return new EventsAndStrikeBalanceConfig

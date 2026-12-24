@@ -16,6 +16,7 @@ namespace FactoryTycoon.Simulation
         public string SavedAtUtc;
         public string CompanyName;
         public int ActiveSector;
+        public int ActiveDifficulty = 1;
         public bool IsSessionStarted;
 
         // Clock & Finances

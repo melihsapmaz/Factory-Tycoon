@@ -43,6 +43,7 @@ namespace FactoryTycoon.Grid
         [SerializeField] private HrAndResearchBalanceProfile _hrBalanceProfile;
         [SerializeField] private ScalingAndLifecycleBalanceProfile _scalingBalanceProfile;
         [SerializeField] private EventsAndStrikeBalanceProfile _eventsBalanceProfile;
+        [SerializeField] private GameDifficultyPreset[] _difficultyPresets;
 
         [Header("Scene References")]
         [SerializeField] private TimeController _timeController;
@@ -58,6 +59,7 @@ namespace FactoryTycoon.Grid
         public event Action OnRawMaterialsDepleted;
         public event Action<string> OnSupplyTruckDispatched;
         public event Action<string> OnShippingTruckDispatched;
+        public event Action OnSubsystemsRebuilt;
 
         public SimulationCatalog Catalog { get; private set; }
         public EconomyBalanceConfig Balance { get; private set; }
@@ -81,7 +83,33 @@ namespace FactoryTycoon.Grid
 
         public string CompanyName { get; private set; } = "Karo Sanayi A.Ş.";
         public SectorType ActiveSector { get; private set; } = SectorType.HomeAppliances;
+        public DifficultyTier ActiveDifficulty { get; private set; } = DifficultyTier.Normal;
         public bool IsSessionStarted { get; private set; }
+
+        public GameDifficultyPreset GetDifficultyPreset(DifficultyTier tier)
+        {
+            if (_difficultyPresets != null)
+            {
+                for (int i = 0; i < _difficultyPresets.Length; i++)
+                {
+                    if (_difficultyPresets[i] != null && _difficultyPresets[i].Tier == tier)
+                    {
+                        return _difficultyPresets[i];
+                    }
+                }
+            }
+            return null;
+        }
+
+        public static string GetDifficultyDisplayNameTr(DifficultyTier tier)
+        {
+            return tier switch
+            {
+                DifficultyTier.Easy => "Kolay",
+                DifficultyTier.Hard => "Zor",
+                _ => "Normal"
+            };
+        }
 
         public int Prestige => Progression != null ? Progression.Prestige : 0;
         public int CompanyValue => CalculateCurrentCompanyValue();
@@ -294,6 +322,7 @@ namespace FactoryTycoon.Grid
             Strike.OnStrikePromiseBreached += HandleStrikeBreached;
             Strike.OnStrikeEndedNaturally += HandleStrikeEndedNaturally;
             UnusualEvents.OnEventTriggered += HandleUnusualEventTriggered;
+            OnSubsystemsRebuilt?.Invoke();
         }
 
         private void OnDisable()
@@ -349,15 +378,75 @@ namespace FactoryTycoon.Grid
             UnusualEvents.OnEventTriggered -= HandleUnusualEventTriggered;
         }
 
-        public void StartNewSession(string companyName, SectorType sector)
+        public void StartNewSession(string companyName, SectorType sector, DifficultyTier difficulty = DifficultyTier.Normal)
         {
             CompanyName = string.IsNullOrWhiteSpace(companyName) ? "Karo Sanayi A.Ş." : companyName.Trim();
             ActiveSector = sector;
+            ApplyDifficultyProfile(difficulty, resetCashToStarting: true);
             _selectedProductId = ActiveStarterProductId;
             IsSessionStarted = true;
-            LogTelemetry("Oturum", $"Yeni oyun başladı: '{CompanyName}' | Sektör: {sector} | Başlangıç Nakit: {Finances.Cash:N0} $");
+            LogTelemetry("Oturum", $"Yeni oyun başladı: '{CompanyName}' | Sektör: {sector} | Zorluk: {GetDifficultyDisplayNameTr(difficulty)} | Başlangıç Nakit: {Finances.Cash:N0} $");
             NotifyChanged();
-            OnNotification?.Invoke($"{CompanyName} kuruldu! İlk olarak 4 zorunlu binayı 4×4 arsaya yerleştir.");
+            OnNotification?.Invoke($"{CompanyName} ({GetDifficultyDisplayNameTr(difficulty)}) kuruldu! İlk olarak 4 zorunlu binayı 4×4 arsaya yerleştir.");
+        }
+
+        private void ApplyDifficultyProfile(DifficultyTier difficulty, bool resetCashToStarting)
+        {
+            ActiveDifficulty = difficulty;
+            var preset = GetDifficultyPreset(difficulty);
+            Balance = preset != null
+                ? preset.BuildEconomyConfig()
+                : (difficulty == DifficultyTier.Normal && _catalogAsset != null
+                    ? _catalogAsset.BuildBalanceConfig()
+                    : GameDifficultyPreset.CreateFallbackEconomyConfig(difficulty));
+
+            EventsBalance = preset != null
+                ? preset.BuildEventsConfig()
+                : (difficulty == DifficultyTier.Normal && _eventsBalanceProfile != null
+                    ? _eventsBalanceProfile.ToConfig()
+                    : GameDifficultyPreset.CreateFallbackEventsConfig(difficulty));
+
+            if (resetCashToStarting && Finances != null)
+            {
+                Finances.RestoreCash(Balance.StartingCash);
+            }
+
+            // Re-wire difficulty-dependent subsystems cleanly (preserving event subscriptions)
+            if (Production != null)
+            {
+                Production.OnUnitProduced -= HandleUnitProduced;
+                Production.OnOrderCompleted -= HandleOrderCompleted;
+            }
+            if (Strike != null)
+            {
+                Strike.OnStrikeStarted -= HandleStrikeStarted;
+                Strike.OnStrikeAccepted -= HandleStrikeAcceptedLog;
+                Strike.OnStrikeRejected -= HandleStrikeRejectedLog;
+                Strike.OnStrikeFulfilled -= HandleStrikeFulfilled;
+                Strike.OnStrikePromiseBreached -= HandleStrikeBreached;
+                Strike.OnStrikeEndedNaturally -= HandleStrikeEndedNaturally;
+            }
+            if (UnusualEvents != null)
+            {
+                UnusualEvents.OnEventTriggered -= HandleUnusualEventTriggered;
+            }
+
+            Production = new ProductionEngine(Catalog, RawWarehouse, ShippingWarehouse, randomSeed: 2026, useDeterministicExpectedDefects: false, balance: Balance);
+            Contracts = new ContractManager(Catalog, Balance);
+            Ledger = new PeriodFinanceLedger(Balance);
+            Strike = new StrikeSystem(EventsBalance);
+            UnusualEvents = new UnusualEventSystem(EventsBalance, randomSeed: 2026);
+
+            Production.OnUnitProduced += HandleUnitProduced;
+            Production.OnOrderCompleted += HandleOrderCompleted;
+            Strike.OnStrikeStarted += HandleStrikeStarted;
+            Strike.OnStrikeAccepted += HandleStrikeAcceptedLog;
+            Strike.OnStrikeRejected += HandleStrikeRejectedLog;
+            Strike.OnStrikeFulfilled += HandleStrikeFulfilled;
+            Strike.OnStrikePromiseBreached += HandleStrikeBreached;
+            Strike.OnStrikeEndedNaturally += HandleStrikeEndedNaturally;
+            UnusualEvents.OnEventTriggered += HandleUnusualEventTriggered;
+            OnSubsystemsRebuilt?.Invoke();
         }
 
         // ==================== HR ACTIONS ====================
@@ -1476,6 +1565,7 @@ namespace FactoryTycoon.Grid
             {
                 CompanyName = CompanyName,
                 ActiveSector = (int)ActiveSector,
+                ActiveDifficulty = (int)ActiveDifficulty,
                 IsSessionStarted = IsSessionStarted,
                 TotalDaysElapsed = date.TotalDaysElapsed,
                 CurrentHour = date.Hour,
@@ -1632,6 +1722,7 @@ namespace FactoryTycoon.Grid
             if (snap == null) return;
             CompanyName = string.IsNullOrWhiteSpace(snap.CompanyName) ? "Karo Sanayi A.Ş." : snap.CompanyName;
             ActiveSector = (SectorType)snap.ActiveSector;
+            ApplyDifficultyProfile((DifficultyTier)Math.Clamp(snap.ActiveDifficulty, 0, 2), resetCashToStarting: false);
             IsSessionStarted = snap.IsSessionStarted;
             _parcelExpansionIndex = Math.Max(0, snap.ParcelExpansionCount);
             HasExpandedParcel = _parcelExpansionIndex > 0;

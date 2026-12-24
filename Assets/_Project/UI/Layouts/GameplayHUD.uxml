@@ -46,9 +46,9 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <!-- Right Actions: Audio Settings & Build Mode Toggle -->
+            <!-- Right Actions: Settings (Audio & Graphics) & Build Mode Toggle -->
             <ui:VisualElement class="top-right-actions" picking-mode="Ignore">
-                <ui:Button name="BtnAudioToggle" text="SES" class="audio-toggle-btn" />
+                <ui:Button name="BtnAudioToggle" text="AYARLAR" class="audio-toggle-btn" />
                 <ui:Button name="BtnBuildToggle" text="İNŞAAT [B]" class="build-toggle-btn" />
             </ui:VisualElement>
         </ui:VisualElement>
@@ -364,38 +364,6 @@
             </ui:VisualElement>
 
             <ui:VisualElement class="right-column" picking-mode="Ignore">
-                <ui:VisualElement name="AudioSettingsCard" class="audio-settings-card audio-settings-card--hidden">
-                    <ui:VisualElement class="inspector-header" picking-mode="Ignore">
-                        <ui:Label text="SES &amp; MÜZİK AYARLARI" class="inspector-title" picking-mode="Ignore" />
-                        <ui:Button name="BtnAudioClose" text="X" class="inspector-close-btn" />
-                    </ui:VisualElement>
-
-                    <ui:VisualElement class="audio-slider-row">
-                        <ui:Label name="LblAudioMaster" text="Genel Ses: %85" class="audio-slider-label" picking-mode="Ignore" />
-                        <ui:Slider name="SldAudioMaster" low-value="0" high-value="100" value="85" class="audio-slider" />
-                    </ui:VisualElement>
-
-                    <ui:VisualElement class="audio-slider-row">
-                        <ui:Label name="LblAudioMusic" text="Müzik: %35" class="audio-slider-label" picking-mode="Ignore" />
-                        <ui:Slider name="SldAudioMusic" low-value="0" high-value="100" value="35" class="audio-slider" />
-                    </ui:VisualElement>
-
-                    <ui:VisualElement class="audio-slider-row">
-                        <ui:Label name="LblAudioSfx" text="Efektler (SFX): %75" class="audio-slider-label" picking-mode="Ignore" />
-                        <ui:Slider name="SldAudioSfx" low-value="0" high-value="100" value="75" class="audio-slider" />
-                    </ui:VisualElement>
-
-                    <ui:VisualElement class="audio-slider-row">
-                        <ui:Label name="LblAudioAmbient" text="Fabrika Ortamı: %45" class="audio-slider-label" picking-mode="Ignore" />
-                        <ui:Slider name="SldAudioAmbient" low-value="0" high-value="100" value="45" class="audio-slider" />
-                    </ui:VisualElement>
-
-                    <ui:VisualElement class="ops-btn-row" style="margin-top: 6px;">
-                        <ui:Button name="BtnAudioMute" text="Tümünü Sustur" class="ops-action-btn" />
-                        <ui:Button name="BtnAudioTest" text="Test Sesi" class="ops-action-btn ops-action-btn--primary" />
-                    </ui:VisualElement>
-                </ui:VisualElement>
-
                 <ui:VisualElement name="ToastStack" class="toast-stack" picking-mode="Ignore" />
 
                 <ui:VisualElement name="InspectorCard" class="inspector-card inspector-card--hidden">
@@ -535,6 +503,7 @@
 
                 <ui:Button name="BtnMenuNewGame" text="YENİ OYUN (New Game)" class="menu-btn menu-btn--success" />
                 <ui:Button name="BtnMenuLoadToggle" text="KAYIT YÜKLE (Load Game)" class="menu-btn" />
+                <ui:Button name="BtnMenuSettings" text="AYARLAR (Ses &amp; Görüntü)" class="menu-btn" />
 
                 <ui:VisualElement name="MenuLoadSlotsPanel" class="menu-load-panel menu-load-panel--hidden">
                     <ui:Button name="BtnLoadSlotQuick" text="Hızlı Kayıt — Boş" class="menu-slot-btn" />
@@ -570,6 +539,22 @@
                     </ui:Button>
                 </ui:VisualElement>
 
+                <ui:Label text="ZORLUK PROFİLİ" class="startup-field-label" picking-mode="Ignore" />
+                <ui:VisualElement class="difficulty-row">
+                    <ui:Button name="BtnDiffEasy" class="diff-card">
+                        <ui:Label text="Kolay" class="diff-card-title" picking-mode="Ignore" />
+                        <ui:Label text="220k $ · %7 vergi · Rahat" class="diff-card-stat" picking-mode="Ignore" />
+                    </ui:Button>
+                    <ui:Button name="BtnDiffNormal" class="diff-card diff-card--selected">
+                        <ui:Label text="Normal" class="diff-card-title" picking-mode="Ignore" />
+                        <ui:Label text="150k $ · %10 vergi · Dengeli" class="diff-card-stat" picking-mode="Ignore" />
+                    </ui:Button>
+                    <ui:Button name="BtnDiffHard" class="diff-card">
+                        <ui:Label text="Zor" class="diff-card-title" picking-mode="Ignore" />
+                        <ui:Label text="120k $ · %14 vergi · Sert" class="diff-card-stat" picking-mode="Ignore" />
+                    </ui:Button>
+                </ui:VisualElement>
+
                 <ui:VisualElement class="ops-btn-row" style="margin-top: 12px;">
                     <ui:Button name="BtnStartupBack" text="Geri" class="ops-action-btn" style="height: 44px; flex-grow: 0; width: 100px;" />
                     <ui:Button name="BtnStartFactory" text="FABRİKAYI KUR" class="startup-confirm-btn" style="margin-top: 0; flex-grow: 1;" />
@@ -599,6 +584,57 @@
                     <ui:Button name="BtnStrikeAccept" text="TALEPLERİ KABUL ET" class="ops-action-btn ops-action-btn--success" style="height: 40px; font-size: 13px;" />
                     <ui:Button name="BtnStrikeReject" text="REDDET" class="ops-action-btn ops-action-btn--danger" style="height: 40px; font-size: 13px;" />
                 </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- FLOATING UNIFIED SETTINGS PANEL (ALWAYS ON TOP — MAIN MENU & GAMEPLAY) -->
+        <ui:VisualElement name="AudioSettingsCard" class="audio-settings-card audio-settings-card--floating audio-settings-card--hidden">
+            <ui:VisualElement class="inspector-header" picking-mode="Ignore">
+                <ui:Label text="AYARLAR · SES &amp; GÖRÜNTÜ" class="inspector-title" picking-mode="Ignore" />
+                <ui:Button name="BtnAudioClose" text="X" class="inspector-close-btn" />
+            </ui:VisualElement>
+
+            <ui:Label text="SES &amp; MÜZİK" class="settings-section-kicker" picking-mode="Ignore" />
+            <ui:VisualElement class="audio-slider-row">
+                <ui:Label name="LblAudioMaster" text="Genel Ses: %85" class="audio-slider-label" picking-mode="Ignore" />
+                <ui:Slider name="SldAudioMaster" low-value="0" high-value="100" value="85" class="audio-slider" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="audio-slider-row">
+                <ui:Label name="LblAudioMusic" text="Müzik: %35" class="audio-slider-label" picking-mode="Ignore" />
+                <ui:Slider name="SldAudioMusic" low-value="0" high-value="100" value="35" class="audio-slider" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="audio-slider-row">
+                <ui:Label name="LblAudioSfx" text="Efektler (SFX): %75" class="audio-slider-label" picking-mode="Ignore" />
+                <ui:Slider name="SldAudioSfx" low-value="0" high-value="100" value="75" class="audio-slider" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="audio-slider-row">
+                <ui:Label name="LblAudioAmbient" text="Fabrika Ortamı: %45" class="audio-slider-label" picking-mode="Ignore" />
+                <ui:Slider name="SldAudioAmbient" low-value="0" high-value="100" value="45" class="audio-slider" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="ops-btn-row" style="margin-top: 6px;">
+                <ui:Button name="BtnAudioMute" text="Tümünü Sustur" class="ops-action-btn" />
+                <ui:Button name="BtnAudioTest" text="Test Sesi" class="ops-action-btn ops-action-btn--primary" />
+            </ui:VisualElement>
+
+            <ui:Label text="GÖRÜNTÜ &amp; PERFORMANS" class="settings-section-kicker" style="margin-top: 10px;" picking-mode="Ignore" />
+            <ui:VisualElement class="ops-btn-row" style="margin-top: 4px;">
+                <ui:Button name="BtnGfxRes0" text="720p" class="ops-action-btn" />
+                <ui:Button name="BtnGfxRes1" text="900p" class="ops-action-btn" />
+                <ui:Button name="BtnGfxRes2" text="1080p" class="ops-action-btn ops-action-btn--primary" />
+            </ui:VisualElement>
+            <ui:VisualElement class="ops-btn-row" style="margin-top: 4px;">
+                <ui:Button name="BtnGfxQual0" text="Düşük" class="ops-action-btn" />
+                <ui:Button name="BtnGfxQual1" text="Orta" class="ops-action-btn" />
+                <ui:Button name="BtnGfxQual2" text="Yüksek" class="ops-action-btn ops-action-btn--primary" />
+            </ui:VisualElement>
+            <ui:VisualElement class="ops-btn-row" style="margin-top: 4px;">
+                <ui:Button name="BtnGfxScreenMode" text="Tam Ekran" class="ops-action-btn" />
+                <ui:Button name="BtnGfxVSync" text="VSync: Açık" class="ops-action-btn" />
+                <ui:Button name="BtnGfxFps" text="FPS: 60" class="ops-action-btn" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

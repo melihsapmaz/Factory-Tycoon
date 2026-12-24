@@ -44,6 +44,33 @@ namespace FactoryTycoon.Simulation
         [SerializeField, Range(1.05f, 2.5f)] private float _excessiveOfferRatio = 1.25f;
         [SerializeField, Range(0f, 0.5f)] private float _seasonalDemandSwing = 0.15f;
 
+        public void ConfigureFromConfig(EconomyBalanceConfig cfg)
+        {
+            if (cfg == null) return;
+            _startingCash = cfg.StartingCash;
+            _recommendedMachineReserve = cfg.RecommendedMachineReserve;
+            _starterKettleInquiryQty = cfg.StarterKettleInquiryQty;
+            _starterTableInquiryQty = cfg.StarterTableInquiryQty;
+            _starterInquiryDeadlineDays = cfg.StarterInquiryDeadlineDays;
+            _starterInquiryMinQuality = cfg.StarterInquiryMinQuality;
+            _starterInquiryPatience = cfg.StarterInquiryPatience;
+            _rawWarehouseBaseCapacity = cfg.RawWarehouseBaseCapacity;
+            _shippingWarehouseBaseCapacity = cfg.ShippingWarehouseBaseCapacity;
+            _deliveryVehicleCapacity = cfg.DeliveryVehicleCapacity;
+            _partQualityWeight = (float)cfg.PartQualityWeight;
+            _operatorQualityWeight = (float)cfg.OperatorQualityWeight;
+            _machineQualityWeight = (float)cfg.MachineQualityWeight;
+            _shiftHoursPerDay = cfg.ShiftHoursPerDay;
+            _hourlyElectricityPerOperatorSlot = cfg.HourlyElectricityPerOperatorSlot;
+            _defaultStarterPayroll = cfg.DefaultStarterPayroll;
+            _baseOtherFixedExpenses = cfg.BaseOtherFixedExpenses;
+            _baseGameTaxRate = (float)cfg.BaseGameTaxRate;
+            _maxTaxIncentiveDiscount = (float)cfg.MaxTaxIncentiveDiscount;
+            _maxSalesSkillPriceStretch = (float)cfg.MaxSalesSkillPriceStretch;
+            _excessiveOfferRatio = (float)cfg.ExcessiveOfferRatio;
+            _seasonalDemandSwing = (float)cfg.SeasonalDemandSwing;
+        }
+
         public EconomyBalanceConfig ToConfig()
         {
             return new EconomyBalanceConfig

@@ -1526,7 +1526,7 @@
 
 .audio-settings-card {
     flex-direction: column;
-    width: 272px;
+    width: 292px;
     background-color: var(--bg-dark);
     border-width: 1px;
     border-top-width: 3px;
@@ -1537,6 +1537,12 @@
     border-radius: var(--radius-md);
     padding: 10px 12px;
     margin-bottom: 8px;
+}
+
+.audio-settings-card--floating {
+    position: absolute;
+    top: 66px;
+    right: 16px;
 }
 
 .audio-settings-card--hidden {
@@ -1558,6 +1564,64 @@
 
 .audio-slider {
     margin: 0;
+    padding: 0;
+}
+
+.settings-section-kicker {
+    font-size: 10px;
+    color: var(--safety-yellow);
+    -unity-font-style: bold;
+    letter-spacing: 0.6px;
+    margin: 6px 0 2px 0;
+    padding: 0;
+}
+
+.difficulty-row {
+    flex-direction: row;
+    justify-content: space-between;
+    margin-bottom: 4px;
+}
+
+.diff-card {
+    flex-direction: column;
+    align-items: flex-start;
+    flex-grow: 1;
+    flex-basis: 0;
+    margin: 0 3px;
+    padding: 8px 10px;
+    background-color: var(--bg-surface);
+    border-width: 1px;
+    border-bottom-width: 3px;
+    border-color: var(--border-subtle);
+    border-bottom-color: var(--border-bottom-depth);
+    border-radius: var(--radius-sm);
+}
+
+.diff-card:hover {
+    background-color: var(--bg-hover);
+    border-color: var(--text-secondary);
+}
+
+.diff-card--selected {
+    background-color: rgba(232, 117, 34, 0.28);
+    border-width: 2px;
+    border-bottom-width: 3px;
+    border-color: var(--industrial-orange);
+    border-bottom-color: var(--safety-yellow);
+}
+
+.diff-card-title {
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: var(--text-primary);
+    margin: 0;
+    padding: 0;
+}
+
+.diff-card-stat {
+    font-size: 10px;
+    color: var(--text-secondary);
+    margin: 2px 0 0 0;
     padding: 0;
 }
 

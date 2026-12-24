@@ -58,6 +58,12 @@ namespace FactoryTycoon.UI
         private Slider _sldAudioSfx;
         private Slider _sldAudioAmbient;
         private Button _btnAudioMute;
+        private readonly Button[] _gfxResBtns = new Button[3];
+        private readonly Button[] _gfxQualBtns = new Button[3];
+        private Button _gfxScreenModeBtn;
+        private Button _gfxVSyncBtn;
+        private Button _gfxFpsBtn;
+        private readonly DisplaySettingsManager _displaySettings = new DisplaySettingsManager();
         private bool _isAudioPanelOpen;
 
         // Toast Stack & Inspector
@@ -205,6 +211,8 @@ namespace FactoryTycoon.UI
         private Button _sectorAppliancesBtn;
         private Button _sectorFurnitureBtn;
         private SectorType _pendingSector = SectorType.HomeAppliances;
+        private readonly Button[] _difficultyBtns = new Button[3];
+        private DifficultyTier _pendingDifficulty = DifficultyTier.Normal;
 
         private readonly (GameSpeed Speed, Button Btn)[] _speedButtons = new (GameSpeed, Button)[7];
         private readonly Button[] _buildCards = new Button[11];
@@ -222,6 +230,7 @@ namespace FactoryTycoon.UI
             if (!_session) _session = FindAnyObjectByType<FactorySessionController>();
             if (!_cameraController) _cameraController = FindAnyObjectByType<IsometricCameraController>();
             if (!_audioManager) _audioManager = FindAnyObjectByType<FactoryAudioManager>();
+            _displaySettings.LoadAndApply();
         }
 
         private void OnEnable()
@@ -390,6 +399,42 @@ namespace FactoryTycoon.UI
             });
             BindButton("BtnAudioTest", () => _audioManager?.PlaySfx(SoundEffectId.CashRegister, 1.0f, 0f));
 
+            // Graphics & Display Settings
+            for (int i = 0; i < 3; i++)
+            {
+                int resIdx = i;
+                _gfxResBtns[i] = Root.Q<Button>($"BtnGfxRes{i}");
+                if (_gfxResBtns[i] != null)
+                {
+                    _gfxResBtns[i].clicked += () =>
+                    {
+                        OnUiClickSfx?.Invoke();
+                        _displaySettings.SetResolutionIndex(resIdx);
+                        RefreshDisplayControls();
+                    };
+                }
+
+                int qualIdx = i;
+                _gfxQualBtns[i] = Root.Q<Button>($"BtnGfxQual{i}");
+                if (_gfxQualBtns[i] != null)
+                {
+                    _gfxQualBtns[i].clicked += () =>
+                    {
+                        OnUiClickSfx?.Invoke();
+                        _displaySettings.SetQualityTier(qualIdx);
+                        RefreshDisplayControls();
+                    };
+                }
+            }
+
+            _gfxScreenModeBtn = Root.Q<Button>("BtnGfxScreenMode");
+            _gfxVSyncBtn = Root.Q<Button>("BtnGfxVSync");
+            _gfxFpsBtn = Root.Q<Button>("BtnGfxFps");
+            BindButton("BtnGfxScreenMode", () => { _displaySettings.ToggleFullScreen(); RefreshDisplayControls(); });
+            BindButton("BtnGfxVSync", () => { _displaySettings.ToggleVSync(); RefreshDisplayControls(); });
+            BindButton("BtnGfxFps", () => { _displaySettings.CycleFpsCap(); RefreshDisplayControls(); });
+            RefreshDisplayControls();
+
             _sldAudioMaster?.RegisterValueChangedCallback(evt =>
             {
                 _audioManager?.SetMasterVolume(evt.newValue / 100f);
@@ -448,9 +493,32 @@ namespace FactoryTycoon.UI
             }
             if (_audioToggleBtn != null)
             {
-                _audioToggleBtn.text = s.IsMuted ? "SESSİZ" : "SES";
+                _audioToggleBtn.text = s.IsMuted ? "SESSİZ" : "AYARLAR";
                 _audioToggleBtn.EnableInClassList("audio-toggle-btn--muted", s.IsMuted);
                 _audioToggleBtn.EnableInClassList("audio-toggle-btn--active", _isAudioPanelOpen && !s.IsMuted);
+            }
+        }
+
+        private void RefreshDisplayControls()
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                _gfxResBtns[i]?.EnableInClassList("ops-action-btn--primary", _displaySettings.ResolutionIndex == i);
+                _gfxQualBtns[i]?.EnableInClassList("ops-action-btn--primary", _displaySettings.QualityTier == i);
+            }
+
+            if (_gfxScreenModeBtn != null)
+            {
+                _gfxScreenModeBtn.text = _displaySettings.IsFullScreen ? "Tam Ekran" : "Pencere";
+            }
+            if (_gfxVSyncBtn != null)
+            {
+                _gfxVSyncBtn.text = _displaySettings.VSyncEnabled ? "VSync: Açık" : "VSync: Kapalı";
+                _gfxVSyncBtn.EnableInClassList("ops-action-btn--success", _displaySettings.VSyncEnabled);
+            }
+            if (_gfxFpsBtn != null)
+            {
+                _gfxFpsBtn.text = $"FPS: {_displaySettings.CurrentFpsLabel}";
             }
         }
 
@@ -741,6 +809,11 @@ namespace FactoryTycoon.UI
                 RefreshStartupModal();
             });
 
+            BindButton("BtnMenuSettings", () =>
+            {
+                SetAudioPanelOpen(!_isAudioPanelOpen);
+            });
+
             BindButton("BtnLoadSlotQuick", () =>
             {
                 if (_session != null && _session.LoadQuickGame("quicksave"))
@@ -775,6 +848,19 @@ namespace FactoryTycoon.UI
             _sectorAppliancesBtn = Root.Q<Button>("BtnSectorAppliances");
             _sectorFurnitureBtn = Root.Q<Button>("BtnSectorFurniture");
 
+            _difficultyBtns[0] = Root.Q<Button>("BtnDiffEasy");
+            _difficultyBtns[1] = Root.Q<Button>("BtnDiffNormal");
+            _difficultyBtns[2] = Root.Q<Button>("BtnDiffHard");
+            for (int i = 0; i < 3; i++)
+            {
+                var tier = (DifficultyTier)i;
+                if (_difficultyBtns[i] != null)
+                {
+                    _difficultyBtns[i].clicked += () => { OnUiClickSfx?.Invoke(); SelectPendingDifficulty(tier); };
+                }
+            }
+            SelectPendingDifficulty(_pendingDifficulty);
+
             if (_sectorAppliancesBtn != null)
             {
                 _sectorAppliancesBtn.clicked += () => { OnUiClickSfx?.Invoke(); SelectPendingSector(SectorType.HomeAppliances); };
@@ -795,9 +881,18 @@ namespace FactoryTycoon.UI
             {
                 string companyName = _companyNameField != null ? _companyNameField.value : "Karo Sanayi A.Ş.";
                 _isShowingNewGameSetup = false;
-                _session?.StartNewSession(companyName, _pendingSector);
+                _session?.StartNewSession(companyName, _pendingSector, _pendingDifficulty);
                 RefreshStartupModal();
             });
+        }
+
+        private void SelectPendingDifficulty(DifficultyTier tier)
+        {
+            _pendingDifficulty = tier;
+            for (int i = 0; i < _difficultyBtns.Length; i++)
+            {
+                _difficultyBtns[i]?.EnableInClassList("diff-card--selected", i == (int)tier);
+            }
         }
 
         private void SelectPendingSector(SectorType sector)

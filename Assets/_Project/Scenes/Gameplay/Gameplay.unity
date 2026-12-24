@@ -518,6 +518,10 @@ MonoBehaviour:
   _hrBalanceProfile: {fileID: 11400000, guid: 6de095c9ab9d0d54c8607aac7c7d38fc, type: 2}
   _scalingBalanceProfile: {fileID: 11400000, guid: 09c878ec769c869469e6aa99656a3568, type: 2}
   _eventsBalanceProfile: {fileID: 11400000, guid: e5b3ad87a615d6f44adeeae4ce6f9740, type: 2}
+  _difficultyPresets:
+  - {fileID: 11400000, guid: 055883da77b307d47848621e4da76e20, type: 2}
+  - {fileID: 11400000, guid: 8bf207a53ba94454494dc9b0d992fb91, type: 2}
+  - {fileID: 11400000, guid: b42215fb0cbcc7646a015b1fbcc71435, type: 2}
   _timeController: {fileID: 1367538013}
   _gridSystemView: {fileID: 734217123}
   _logEventsToConsole: 1

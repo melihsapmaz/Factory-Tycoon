@@ -72,6 +72,7 @@ namespace FactoryTycoon.UI
 
             if (_session != null)
             {
+                _session.OnSubsystemsRebuilt += HandleSubsystemsRebuilt;
                 _session.OnShippingTruckDispatched += HandleShippingDispatched;
                 _session.OnRawMaterialsDepleted += HandleWarning;
                 if (_session.Production != null) _session.Production.OnOrderCompleted += HandleOrderCompleted;
@@ -106,6 +107,7 @@ namespace FactoryTycoon.UI
 
             if (_session != null)
             {
+                _session.OnSubsystemsRebuilt -= HandleSubsystemsRebuilt;
                 _session.OnShippingTruckDispatched -= HandleShippingDispatched;
                 _session.OnRawMaterialsDepleted -= HandleWarning;
                 if (_session.Production != null) _session.Production.OnOrderCompleted -= HandleOrderCompleted;
@@ -120,6 +122,12 @@ namespace FactoryTycoon.UI
                 if (_session.Strike != null) _session.Strike.OnStrikeStarted -= HandleStrikeStarted;
                 if (_session.UnusualEvents != null) _session.UnusualEvents.OnEventTriggered -= HandleUnusualEvent;
             }
+        }
+
+        private void HandleSubsystemsRebuilt()
+        {
+            Unsubscribe();
+            Subscribe();
         }
 
         private void HandleUiClick() => _audio?.PlaySfx(SoundEffectId.UiClick, 0.85f, 0.04f);
