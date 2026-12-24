@@ -58,6 +58,10 @@ namespace FactoryTycoon.UI
         private Slider _sldAudioSfx;
         private Slider _sldAudioAmbient;
         private Button _btnAudioMute;
+        private Button _btnMenuLangTr;
+        private Button _btnMenuLangEn;
+        private Button _btnSetLangTr;
+        private Button _btnSetLangEn;
         private readonly Button[] _gfxResBtns = new Button[3];
         private readonly Button[] _gfxQualBtns = new Button[3];
         private Button _gfxScreenModeBtn;
@@ -224,6 +228,7 @@ namespace FactoryTycoon.UI
 
         private void Awake()
         {
+            Loc.EnsureInitialized();
             if (!_panelRenderer) _panelRenderer = GetComponent<PanelRenderer>();
             if (!_timeController) _timeController = FindAnyObjectByType<TimeController>();
             if (!_gridSystemView) _gridSystemView = FindAnyObjectByType<GridSystemView>();
@@ -235,6 +240,7 @@ namespace FactoryTycoon.UI
 
         private void OnEnable()
         {
+            Loc.OnLanguageChanged += HandleLanguageChanged;
             SubscribeSystems();
             if (_panelRenderer)
             {
@@ -244,6 +250,7 @@ namespace FactoryTycoon.UI
 
         private void OnDisable()
         {
+            Loc.OnLanguageChanged -= HandleLanguageChanged;
             if (_panelRenderer)
             {
                 _panelRenderer.UnregisterUIReloadCallback(HandleUiReloaded);
@@ -296,8 +303,165 @@ namespace FactoryTycoon.UI
             RegisterHoverBlocking(Root.Q<VisualElement>("LeftNav"));
             RegisterHoverBlocking(_opsDrawer);
 
+            ApplyStaticLocalization();
             PopulateBuildingCardLabels();
             RefreshAll();
+        }
+
+        private void HandleLanguageChanged(GameLanguage _)
+        {
+            ApplyStaticLocalization();
+            PopulateBuildingCardLabels();
+            RefreshAudioLabelsOnly();
+            RefreshDisplayControls();
+            RefreshAll();
+        }
+
+        private void SetText(string elementName, string locKey)
+        {
+            var el = Root?.Q<TextElement>(elementName);
+            if (el != null) el.text = Loc.Get(locKey);
+        }
+
+        private void ApplyStaticLocalization()
+        {
+            if (Root == null) return;
+
+            // Top KPIs & Actions
+            SetText("LblKpiCash", "kpi.cash");
+            SetText("LblKpiPrestige", "kpi.prestige");
+            SetText("LblKpiHappiness", "kpi.happiness");
+            SetText("LblKpiStaff", "kpi.staff");
+            SetText("LblKpiWarehouse", "kpi.warehouse");
+            SetText("BtnBuildToggle", "top.build");
+
+            // Left Navigation
+            SetText("BtnNavProduction", "nav.production");
+            SetText("BtnNavSupply", "nav.supply");
+            SetText("BtnNavContracts", "nav.contracts");
+            SetText("BtnNavHr", "nav.hr");
+            SetText("BtnNavResearch", "nav.research");
+            SetText("BtnNavCompany", "nav.company");
+            SetText("BtnNavFinance", "nav.finance");
+
+            // Tab Section Headers & Buttons
+            SetText("LblSecProdLine", "prod.section_line");
+            SetText("BtnHireStarterCrew", "prod.hire_starter");
+            SetText("BtnHireOperator", "prod.hire_operator");
+
+            SetText("LblSecSupplyWh", "supply.section_warehouses");
+            SetText("LblSecSupplyQuick", "supply.section_quick");
+            SetText("BtnBuyParts50", "supply.buy_50");
+            SetText("BtnBuyParts100", "supply.buy_100");
+            SetText("BtnBuyParts200", "supply.buy_200");
+
+            SetText("LblSecInquiry", "contracts.section_inquiry");
+            SetText("BtnSearchCustomer", "contracts.search");
+
+            SetText("LblSecHrSummary", "hr.section_summary");
+            SetText("BtnHrSubRecruit", "hr.sub_recruit");
+            SetText("BtnFilterAll", "hr.filter_all");
+            SetText("BtnFilterOffice", "hr.filter_office");
+            SetText("BtnFilterProd", "hr.filter_prod");
+            SetText("BtnFilterWarehouse", "hr.filter_warehouse");
+            SetText("BtnFilterEng", "hr.filter_eng");
+            SetText("LblSecHrScout", "hr.section_scout");
+            SetText("BtnScoutOp", "hr.scout_op");
+            SetText("BtnScoutAcc", "hr.scout_acc");
+            SetText("BtnScoutSales", "hr.scout_sales");
+            SetText("BtnScoutRnd", "hr.scout_rnd");
+            SetText("BtnHireTopCandidate", "hr.hire_top");
+            SetText("LblSecHrRaises", "hr.section_raises");
+            SetText("BtnRaise0", "hr.raise_0");
+            SetText("BtnRaise3", "hr.raise_3");
+            SetText("BtnRaise5", "hr.raise_5");
+            SetText("BtnSvcCleaning", "svc.Cleaning");
+            SetText("BtnSvcOsha", "svc.Osha");
+            SetText("BtnSvcCafeteria", "svc.Cafeteria");
+            SetText("BtnSvcTraining", "svc.StaffTraining");
+            SetText("BtnSvcInsurance", "svc.DisasterInsurance");
+
+            SetText("LblSecResLabs", "research.section_labs");
+            SetText("BtnBuyParcel2x4", "research.buy_parcel");
+            SetText("LblSecResRnd", "research.section_rnd");
+            SetText("BtnStartRnd", "research.start_rnd");
+            SetText("LblSecResUrge", "research.section_urge");
+
+            SetText("LblSecCompVal", "company.section_val");
+            SetText("LblSecCompRivals", "company.section_rivals");
+            SetText("LblSecCompRoadmap", "company.section_roadmap");
+            SetText("BtnBuyFactory2", "company.buy_factory2");
+            SetText("LblSecCompEvents", "company.section_events");
+
+            SetText("LblSecFinCurrent", "finance.section_current");
+            SetText("LblSecFinLast", "finance.section_last");
+            SetText("LblSecFinLoans", "finance.section_loans");
+            SetText("BtnLoanSmall", "finance.loan_small");
+            SetText("BtnLoanMedium", "finance.loan_medium");
+            SetText("BtnLoanLarge", "finance.loan_large");
+            SetText("LblSecFinSave", "finance.section_save");
+            SetText("BtnQuickSave", "finance.quick_save");
+            SetText("BtnQuickLoad", "finance.quick_load");
+
+            // Build Drawer & Inspector
+            SetText("LblBuildHints", "build.hints");
+            SetText("BtnInspectorMove", "inspector.move_free");
+
+            // Main Menu & Startup Modal
+            SetText("LblMenuSubtitle", "menu.subtitle");
+            SetText("BtnMenuContinue", "menu.continue");
+            SetText("BtnMenuNewGame", "menu.new_game");
+            SetText("BtnMenuLoadToggle", "menu.load_game");
+            SetText("BtnMenuSettings", "menu.settings");
+            SetText("BtnMenuQuit", "menu.quit");
+
+            SetText("LblStartupTitle", "startup.title");
+            SetText("LblStartupSubtitle", "startup.subtitle");
+            SetText("LblStartupCompany", "startup.field_company");
+            SetText("LblStartupSector", "startup.field_sector");
+            SetText("LblSectorAppTitle", "startup.sector_app_title");
+            SetText("LblSectorAppDesc", "startup.sector_app_desc");
+            SetText("LblSectorAppStat", "startup.sector_app_stat");
+            SetText("LblSectorFurTitle", "startup.sector_fur_title");
+            SetText("LblSectorFurDesc", "startup.sector_fur_desc");
+            SetText("LblSectorFurStat", "startup.sector_fur_stat");
+            SetText("LblStartupDiff", "startup.field_diff");
+            SetText("LblDiffEasyTitle", "startup.diff_easy_title");
+            SetText("LblDiffEasyStat", "startup.diff_easy_stat");
+            SetText("LblDiffNormTitle", "startup.diff_norm_title");
+            SetText("LblDiffNormStat", "startup.diff_norm_stat");
+            SetText("LblDiffHardTitle", "startup.diff_hard_title");
+            SetText("LblDiffHardStat", "startup.diff_hard_stat");
+            SetText("BtnStartupBack", "startup.back");
+            SetText("BtnStartFactory", "startup.confirm");
+
+            // Strike Modal
+            SetText("LblStrikeKicker", "strike.kicker");
+            SetText("LblStrikeDemandsHeader", "strike.demands_header");
+            SetText("LblStrikeNote", "strike.note");
+            SetText("BtnStrikeAccept", "strike.accept");
+            SetText("BtnStrikeReject", "strike.reject");
+
+            // Settings Panel
+            SetText("LblSettingsTitle", "settings.title");
+            SetText("LblSettingsSecLang", "settings.sec_lang");
+            SetText("LblSettingsSecAudio", "settings.sec_audio");
+            SetText("LblSettingsSecGfx", "settings.sec_gfx");
+            SetText("BtnAudioTest", "settings.test_sfx");
+            SetText("BtnGfxQual0", "settings.qual_low");
+            SetText("BtnGfxQual1", "settings.qual_med");
+            SetText("BtnGfxQual2", "settings.qual_high");
+
+            RefreshLanguageButtons();
+        }
+
+        private void RefreshLanguageButtons()
+        {
+            bool isTr = Loc.CurrentLanguage == GameLanguage.Turkish;
+            _btnMenuLangTr?.EnableInClassList("ops-action-btn--primary", isTr);
+            _btnMenuLangEn?.EnableInClassList("ops-action-btn--primary", !isTr);
+            _btnSetLangTr?.EnableInClassList("ops-action-btn--primary", isTr);
+            _btnSetLangEn?.EnableInClassList("ops-action-btn--primary", !isTr);
         }
 
         private void QueryTopBar()
@@ -381,6 +545,15 @@ namespace FactoryTycoon.UI
             _sldAudioSfx = Root.Q<Slider>("SldAudioSfx");
             _sldAudioAmbient = Root.Q<Slider>("SldAudioAmbient");
             _btnAudioMute = Root.Q<Button>("BtnAudioMute");
+            _btnSetLangTr = Root.Q<Button>("BtnSetLangTr");
+            _btnSetLangEn = Root.Q<Button>("BtnSetLangEn");
+            _btnMenuLangTr = Root.Q<Button>("BtnMenuLangTr");
+            _btnMenuLangEn = Root.Q<Button>("BtnMenuLangEn");
+
+            BindButton("BtnSetLangTr", () => Loc.SetLanguage(GameLanguage.Turkish));
+            BindButton("BtnSetLangEn", () => Loc.SetLanguage(GameLanguage.English));
+            BindButton("BtnMenuLangTr", () => Loc.SetLanguage(GameLanguage.Turkish));
+            BindButton("BtnMenuLangEn", () => Loc.SetLanguage(GameLanguage.English));
 
             if (_audioToggleBtn != null)
             {
@@ -482,18 +655,18 @@ namespace FactoryTycoon.UI
         {
             if (_audioManager == null) return;
             var s = _audioManager.Settings;
-            if (_lblAudioMaster != null) _lblAudioMaster.text = $"Genel Ses: %{Mathf.RoundToInt(s.MasterVolume * 100f)}";
-            if (_lblAudioMusic != null) _lblAudioMusic.text = $"Müzik: %{Mathf.RoundToInt(s.MusicVolume * 100f)}";
-            if (_lblAudioSfx != null) _lblAudioSfx.text = $"Efektler (SFX): %{Mathf.RoundToInt(s.SfxVolume * 100f)}";
-            if (_lblAudioAmbient != null) _lblAudioAmbient.text = $"Fabrika Ortamı: %{Mathf.RoundToInt(s.AmbientVolume * 100f)}";
+            if (_lblAudioMaster != null) _lblAudioMaster.text = Loc.Bi($"Genel Ses: %{Mathf.RoundToInt(s.MasterVolume * 100f)}", $"Master Volume: {Mathf.RoundToInt(s.MasterVolume * 100f)}%");
+            if (_lblAudioMusic != null) _lblAudioMusic.text = Loc.Bi($"Müzik: %{Mathf.RoundToInt(s.MusicVolume * 100f)}", $"Music: {Mathf.RoundToInt(s.MusicVolume * 100f)}%");
+            if (_lblAudioSfx != null) _lblAudioSfx.text = Loc.Bi($"Efektler (SFX): %{Mathf.RoundToInt(s.SfxVolume * 100f)}", $"Effects (SFX): {Mathf.RoundToInt(s.SfxVolume * 100f)}%");
+            if (_lblAudioAmbient != null) _lblAudioAmbient.text = Loc.Bi($"Fabrika Ortamı: %{Mathf.RoundToInt(s.AmbientVolume * 100f)}", $"Factory Ambient: {Mathf.RoundToInt(s.AmbientVolume * 100f)}%");
             if (_btnAudioMute != null)
             {
-                _btnAudioMute.text = s.IsMuted ? "Sesi Aç" : "Tümünü Sustur";
+                _btnAudioMute.text = s.IsMuted ? Loc.Get("settings.unmute") : Loc.Get("settings.mute");
                 _btnAudioMute.EnableInClassList("ops-action-btn--danger", s.IsMuted);
             }
             if (_audioToggleBtn != null)
             {
-                _audioToggleBtn.text = s.IsMuted ? "SESSİZ" : "AYARLAR";
+                _audioToggleBtn.text = s.IsMuted ? Loc.Get("top.muted") : Loc.Get("top.settings");
                 _audioToggleBtn.EnableInClassList("audio-toggle-btn--muted", s.IsMuted);
                 _audioToggleBtn.EnableInClassList("audio-toggle-btn--active", _isAudioPanelOpen && !s.IsMuted);
             }
@@ -509,11 +682,11 @@ namespace FactoryTycoon.UI
 
             if (_gfxScreenModeBtn != null)
             {
-                _gfxScreenModeBtn.text = _displaySettings.IsFullScreen ? "Tam Ekran" : "Pencere";
+                _gfxScreenModeBtn.text = _displaySettings.IsFullScreen ? Loc.Get("settings.fullscreen") : Loc.Get("settings.windowed");
             }
             if (_gfxVSyncBtn != null)
             {
-                _gfxVSyncBtn.text = _displaySettings.VSyncEnabled ? "VSync: Açık" : "VSync: Kapalı";
+                _gfxVSyncBtn.text = _displaySettings.VSyncEnabled ? Loc.Get("settings.vsync_on") : Loc.Get("settings.vsync_off");
                 _gfxVSyncBtn.EnableInClassList("ops-action-btn--success", _displaySettings.VSyncEnabled);
             }
             if (_gfxFpsBtn != null)
@@ -983,13 +1156,13 @@ namespace FactoryTycoon.UI
             {
                 _opsDrawerTitle.text = tab switch
                 {
-                    OpsTab.Production => "Üretim & Makineler",
-                    OpsTab.Supply => "Parça Tedariki & Depolar",
-                    OpsTab.Contracts => "Sözleşmeler & Pazarlık",
-                    OpsTab.Hr => "İnsan Kaynakları & Hizmetler",
-                    OpsTab.Research => "AR-GE & ÜR-GE (Şirket Ortak)",
-                    OpsTab.Company => "Şirket, Prestij & Büyüme",
-                    OpsTab.Finance => "Finans, Krediler & Kayıt",
+                    OpsTab.Production => Loc.Get("drawer.production"),
+                    OpsTab.Supply => Loc.Get("drawer.supply"),
+                    OpsTab.Contracts => Loc.Get("drawer.contracts"),
+                    OpsTab.Hr => Loc.Get("drawer.hr"),
+                    OpsTab.Research => Loc.Get("drawer.research"),
+                    OpsTab.Company => Loc.Get("drawer.company"),
+                    OpsTab.Finance => Loc.Get("drawer.finance"),
                     _ => string.Empty
                 };
             }
@@ -1104,8 +1277,10 @@ namespace FactoryTycoon.UI
                 if (_menuContinueMeta != null)
                 {
                     _menuContinueMeta.text = hasLatest
-                        ? $"{latestSnap.CompanyName} · Gün {latestSnap.TotalDaysElapsed + 1} · {latestSnap.Cash:N0} $"
-                        : "Henüz kayıtlı oyun bulunmuyor.";
+                        ? Loc.Bi(
+                            $"{latestSnap.CompanyName} · Gün {latestSnap.TotalDaysElapsed + 1} · {Loc.FormatCash(latestSnap.Cash)}",
+                            $"{latestSnap.CompanyName} · Day {latestSnap.TotalDaysElapsed + 1} · {Loc.FormatCash(latestSnap.Cash)}")
+                        : Loc.Get("menu.no_save");
                 }
 
                 _menuLoadSlotsPanel?.EnableInClassList("menu-load-panel--hidden", !_isLoadPanelExpanded);
@@ -1116,16 +1291,20 @@ namespace FactoryTycoon.UI
                         bool hasQuick = FactorySessionController.TryPeekSaveSlot("quicksave", out var qSnap);
                         _loadSlotQuickBtn.SetEnabled(hasQuick);
                         _loadSlotQuickBtn.text = hasQuick
-                            ? $"Hızlı Kayıt — {qSnap.CompanyName} (Gün {qSnap.TotalDaysElapsed + 1} · {qSnap.Cash:N0} $)"
-                            : "Hızlı Kayıt — Boş";
+                            ? Loc.Bi(
+                                $"Hızlı Kayıt — {qSnap.CompanyName} (Gün {qSnap.TotalDaysElapsed + 1} · {Loc.FormatCash(qSnap.Cash)})",
+                                $"Quick Save — {qSnap.CompanyName} (Day {qSnap.TotalDaysElapsed + 1} · {Loc.FormatCash(qSnap.Cash)})")
+                            : Loc.Get("menu.slot_quick_empty");
                     }
                     if (_loadSlotAutoBtn != null)
                     {
                         bool hasAuto = FactorySessionController.TryPeekSaveSlot("autosave", out var aSnap);
                         _loadSlotAutoBtn.SetEnabled(hasAuto);
                         _loadSlotAutoBtn.text = hasAuto
-                            ? $"Otomatik Kayıt — {aSnap.CompanyName} (Gün {aSnap.TotalDaysElapsed + 1} · {aSnap.Cash:N0} $)"
-                            : "Otomatik Kayıt — Boş";
+                            ? Loc.Bi(
+                                $"Otomatik Kayıt — {aSnap.CompanyName} (Gün {aSnap.TotalDaysElapsed + 1} · {Loc.FormatCash(aSnap.Cash)})",
+                                $"Auto Save — {aSnap.CompanyName} (Day {aSnap.TotalDaysElapsed + 1} · {Loc.FormatCash(aSnap.Cash)})")
+                            : Loc.Get("menu.slot_auto_empty");
                     }
                 }
             }
@@ -1168,7 +1347,7 @@ namespace FactoryTycoon.UI
             int selLvl = Math.Max(1, _session.Research.GetProductLevel(selId));
             if (_productSelectorTitle != null)
             {
-                _productSelectorTitle.text = $"AKTİF ÜRÜN: {FactorySessionController.GetProductDisplayNameTr(selId)} (Sv.{selLvl})";
+                _productSelectorTitle.text = Loc.Format("prod.active_product_fmt", FactorySessionController.GetProductDisplayNameTr(selId), selLvl);
             }
 
             var unlocked = _session.GetUnlockedSectorProducts();
@@ -1177,6 +1356,7 @@ namespace FactoryTycoon.UI
             {
                 var p = unlocked[i];
                 _seenProductIdsScratch.Add(p.Id);
+                string locProdName = FactorySessionController.GetProductDisplayNameTr(p.Id);
                 if (!_productPillButtons.TryGetValue(p.Id, out var btn))
                 {
                     string capturedId = p.Id;
@@ -1185,13 +1365,13 @@ namespace FactoryTycoon.UI
                         OnUiClickSfx?.Invoke();
                         _session?.SetSelectedProduct(capturedId);
                     })
-                    { text = p.DisplayName };
+                    { text = locProdName };
                     btn.AddToClassList("product-pill");
                     _productPillButtons[p.Id] = btn;
                     _productPillsWrap.Add(btn);
                 }
 
-                btn.text = p.DisplayName;
+                btn.text = locProdName;
                 btn.EnableInClassList("product-pill--active", p.Id == selId);
             }
 
@@ -1211,12 +1391,15 @@ namespace FactoryTycoon.UI
         private void RefreshProductionAndSupply()
         {
             var prod = _session.Catalog.Products[_session.SelectedProductId];
+            string prodName = FactorySessionController.GetProductDisplayNameTr(prod.Id);
 
             if (_prodSummaryLabel != null)
             {
                 if (!_session.HasProductionReady)
                 {
-                    _prodSummaryLabel.text = "Önce Üretim Binası (2×4) inşaatı tamamlanmalı.";
+                    _prodSummaryLabel.text = Loc.Bi(
+                        "Önce Üretim Binası (2×4) inşaatı tamamlanmalı.",
+                        "Complete a Production Hall (2×4) first.");
                 }
                 else
                 {
@@ -1228,18 +1411,20 @@ namespace FactoryTycoon.UI
                         if (m.AssignedOperators > 0) running++;
                         if (m.Spec.ProductId == prod.Id) forSelected++;
                     }
-                    _prodSummaryLabel.text = $"Makine: {_session.Production.Machines.Count}/{_session.MachineSlotCapacity} ({prod.DisplayName}: {forSelected} · Aktif: {running}) · Operatör: {_session.OperatorStaffCount}";
+                    _prodSummaryLabel.text = Loc.Bi(
+                        $"Makine: {_session.Production.Machines.Count}/{_session.MachineSlotCapacity} ({prodName}: {forSelected} · Aktif: {running}) · Operatör: {_session.OperatorStaffCount}",
+                        $"Machines: {_session.Production.Machines.Count}/{_session.MachineSlotCapacity} ({prodName}: {forSelected} · Active: {running}) · Ops: {_session.OperatorStaffCount}");
                 }
             }
 
             var ecoSpec = _session.Catalog.FindMachineSpec(prod.Id, MachineTier.Economic);
             var stdSpec = _session.Catalog.FindMachineSpec(prod.Id, MachineTier.Standard);
             var advSpec = _session.Catalog.FindMachineSpec(prod.Id, MachineTier.Advanced);
-            if (_buyEcoMachineBtn != null && ecoSpec != null) _buyEcoMachineBtn.text = $"Eko {ecoSpec.PurchaseCost / 1000}k ({ecoSpec.DailyOutputAtFullStaff}/g)";
-            if (_buyStdMachineBtn != null && stdSpec != null) _buyStdMachineBtn.text = $"Std {stdSpec.PurchaseCost / 1000}k ({stdSpec.DailyOutputAtFullStaff}/g)";
-            if (_buyAdvMachineBtn != null && advSpec != null) _buyAdvMachineBtn.text = $"Gel {advSpec.PurchaseCost / 1000}k ({advSpec.DailyOutputAtFullStaff}/g)";
-            if (_stockOrderBtn != null) _stockOrderBtn.text = $"+50 Adet {prod.DisplayName} Stoğa Üret";
-            if (_searchCustomerBtn != null) _searchCustomerBtn.text = $"Yeni Müşteri Ara ({prod.DisplayName})";
+            if (_buyEcoMachineBtn != null && ecoSpec != null) _buyEcoMachineBtn.text = Loc.Bi($"Eko {ecoSpec.PurchaseCost / 1000}k ({ecoSpec.DailyOutputAtFullStaff}/g)", $"Eco ${ecoSpec.PurchaseCost / 1000}k ({ecoSpec.DailyOutputAtFullStaff}/d)");
+            if (_buyStdMachineBtn != null && stdSpec != null) _buyStdMachineBtn.text = Loc.Bi($"Std {stdSpec.PurchaseCost / 1000}k ({stdSpec.DailyOutputAtFullStaff}/g)", $"Std ${stdSpec.PurchaseCost / 1000}k ({stdSpec.DailyOutputAtFullStaff}/d)");
+            if (_buyAdvMachineBtn != null && advSpec != null) _buyAdvMachineBtn.text = Loc.Bi($"Gel {advSpec.PurchaseCost / 1000}k ({advSpec.DailyOutputAtFullStaff}/g)", $"Adv ${advSpec.PurchaseCost / 1000}k ({advSpec.DailyOutputAtFullStaff}/d)");
+            if (_stockOrderBtn != null) _stockOrderBtn.text = Loc.Bi($"+50 Adet {prodName} Stoğa Üret", $"+50 {prodName} Stock Order");
+            if (_searchCustomerBtn != null) _searchCustomerBtn.text = Loc.Bi($"Yeni Müşteri Ara ({prodName})", $"Find Customer ({prodName})");
 
             if (_prodQueueLabel != null)
             {
@@ -1251,26 +1436,34 @@ namespace FactoryTycoon.UI
                     goodDone += o.ProducedGoodCount;
                     defects += o.DefectiveCount;
                 }
-                _prodQueueLabel.text = $"Aktif Emir: {pending} · Üretilen: {goodDone} sağlam / {defects} hurda";
+                _prodQueueLabel.text = Loc.Bi(
+                    $"Aktif Emir: {pending} · Üretilen: {goodDone} sağlam / {defects} hurda",
+                    $"Active Orders: {pending} · Produced: {goodDone} good / {defects} scrap");
             }
 
             if (_supplyRawLabel != null)
             {
-                _supplyRawLabel.text = $"Parça Deposu: {_session.RawWarehouse.UsedVolume:N0} / {_session.RawWarehouse.TotalCapacity:N0} (%{_session.RawWarehouse.FillPercent})";
+                _supplyRawLabel.text = Loc.Bi(
+                    $"Parça Deposu: {_session.RawWarehouse.UsedVolume:N0} / {_session.RawWarehouse.TotalCapacity:N0} (%{_session.RawWarehouse.FillPercent})",
+                    $"Parts Warehouse: {_session.RawWarehouse.UsedVolume:N0} / {_session.RawWarehouse.TotalCapacity:N0} ({_session.RawWarehouse.FillPercent}%)");
             }
 
             if (_supplyShipLabel != null)
             {
                 int finishedQty = _session.ShippingWarehouse.GetTotalQuantity(prod.Id);
-                string fleetNote = _session.HasVehicleGarageReady ? " · Filo -%35" : "";
-                _supplyShipLabel.text = $"Sevkiyat Deposu: {_session.ShippingWarehouse.UsedVolume:N0} / {_session.ShippingWarehouse.TotalCapacity:N0} · {finishedQty} {prod.DisplayName}{fleetNote}";
+                string fleetNote = _session.HasVehicleGarageReady ? Loc.Bi(" · Filo -%35", " · Fleet -35%") : "";
+                _supplyShipLabel.text = Loc.Bi(
+                    $"Sevkiyat Deposu: {_session.ShippingWarehouse.UsedVolume:N0} / {_session.ShippingWarehouse.TotalCapacity:N0} · {finishedQty} {prodName}{fleetNote}",
+                    $"Shipping Depot: {_session.ShippingWarehouse.UsedVolume:N0} / {_session.ShippingWarehouse.TotalCapacity:N0} · {finishedQty} {prodName}{fleetNote}");
             }
 
             if (_supplyRecipeLabel != null)
             {
                 int baseCost = (int)Math.Round(prod.CalculateBasePartsCost(_session.Catalog.Parts) * _session.Hr.AnnualPriceIndex);
                 int shipCost = (int)Math.Round(prod.ShippingCostPerUnit * (1.0 - _session.ActiveShippingDiscountRatio));
-                _supplyRecipeLabel.text = $"{prod.DisplayName} parça: {baseCost} $/adet · Nakliye: {shipCost} $ · Hacim: {prod.VolumePerUnit}";
+                _supplyRecipeLabel.text = Loc.Bi(
+                    $"{prodName} parça: {baseCost} $/adet · Nakliye: {shipCost} $ · Hacim: {prod.VolumePerUnit}",
+                    $"{prodName} parts: ${baseCost}/unit · Ship: ${shipCost} · Vol: {prod.VolumePerUnit}");
             }
         }
 
@@ -1282,17 +1475,21 @@ namespace FactoryTycoon.UI
                 if (inq == null || inq.IsClosed)
                 {
                     _inquiryInfoLabel.text = _session.HasAdminOfficeReady
-                        ? "Aktif müşteri talebi yok. 'Yeni Müşteri Ara' ile yeni teklif alabilirsin."
-                        : "Müşteri teklifleri için önce İdari Ofis tamamlanmalı.";
+                        ? Loc.Bi("Aktif müşteri talebi yok. 'Yeni Müşteri Ara' ile yeni teklif alabilirsin.", "No active inquiry. Click 'Find New Customer' to get an offer.")
+                        : Loc.Bi("Müşteri teklifleri için önce İdari Ofis tamamlanmalı.", "Complete an Admin Office first to receive customer inquiries.");
                     _inquiryCostHintLabel.text = string.Empty;
                     _inquiryOfferRow?.SetEnabled(false);
                 }
                 else
                 {
-                    var inqProd = _session.Catalog.Products[inq.ProductId];
+                    string inqProdName = FactorySessionController.GetProductDisplayNameTr(inq.ProductId);
                     int estCost = _session.EstimateFullUnitCost(inq.ProductId);
-                    _inquiryInfoLabel.text = $"{inq.CustomerName}: {inq.Quantity}× {inqProd.DisplayName} (Sv.{inq.ProductLevel}, Kalite ≥{inq.MinQuality}, {inq.DeadlineDays} gün)";
-                    _inquiryCostHintLabel.text = $"Tahmini birim maliyet: {estCost} $ · Kalan sabır: {inq.RemainingPatience}";
+                    _inquiryInfoLabel.text = Loc.Bi(
+                        $"{inq.CustomerName}: {inq.Quantity}× {inqProdName} (Sv.{inq.ProductLevel}, Kalite ≥{inq.MinQuality}, {inq.DeadlineDays} gün)",
+                        $"{inq.CustomerName}: {inq.Quantity}× {inqProdName} (Lv.{inq.ProductLevel}, Qual ≥{inq.MinQuality}, {inq.DeadlineDays}d)");
+                    _inquiryCostHintLabel.text = Loc.Bi(
+                        $"Tahmini birim maliyet: {estCost} $ · Kalan sabır: {inq.RemainingPatience}",
+                        $"Est. unit cost: ${estCost} · Patience left: {inq.RemainingPatience}");
                     _inquiryOfferRow?.SetEnabled(true);
                 }
             }
@@ -1354,7 +1551,9 @@ namespace FactoryTycoon.UI
 
             if (_activeContractsTitle != null)
             {
-                _activeContractsTitle.text = $"AKTİF SÖZLEŞMELER ({activeCount}) · Teslim: {_session.Contracts.CompletedDeliveriesCount}";
+                _activeContractsTitle.text = Loc.Bi(
+                    $"AKTİF SÖZLEŞMELER ({activeCount}) · Teslim: {_session.Contracts.CompletedDeliveriesCount}",
+                    $"ACTIVE CONTRACTS ({activeCount}) · Delivered: {_session.Contracts.CompletedDeliveriesCount}");
             }
 
             if (activeCount == 0)
@@ -1590,15 +1789,17 @@ namespace FactoryTycoon.UI
 
             if (_staffDetailMeta != null)
             {
-                string extraBadge = emp.HasFiveYearProtection(_session.HrBalance) ? " · 5Y Koruma" : string.Empty;
-                if (emp.AgeYears >= _session.HrBalance.RetirementNoticeAge) extraBadge += " · Emeklilik Yakın";
-                _staffDetailMeta.text = $"{emp.AgeYears} yaş · Kıdem: {emp.ServiceYears:0.0} yıl ({emp.ActiveWorkedHours:0} sa)\nMutluluk: %{emp.Happiness} (x{emp.EfficiencyMultiplier:0.00}) · Maaş: {emp.PeriodSalary:N0} $/dönem{extraBadge}";
+                string extraBadge = emp.HasFiveYearProtection(_session.HrBalance) ? Loc.Bi(" · 5Y Koruma", " · 5Y Protected") : string.Empty;
+                if (emp.AgeYears >= _session.HrBalance.RetirementNoticeAge) extraBadge += Loc.Bi(" · Emeklilik Yakın", " · Near Retirement");
+                _staffDetailMeta.text = Loc.Bi(
+                    $"{emp.AgeYears} yaş · Kıdem: {emp.ServiceYears:0.0} yıl ({emp.ActiveWorkedHours:0} sa)\nMutluluk: %{emp.Happiness} (x{emp.EfficiencyMultiplier:0.00}) · Maaş: {emp.PeriodSalary:N0} $/dönem{extraBadge}",
+                    $"Age {emp.AgeYears} · Tenure: {emp.ServiceYears:0.0}y ({emp.ActiveWorkedHours:0}h)\nMorale: {emp.Happiness}% (x{emp.EfficiencyMultiplier:0.00}) · Wage: {Loc.FormatCash(emp.PeriodSalary)}/per{extraBadge}");
             }
 
             var axis = EmployeeRadarStats.GetRoleAxisLabelsTr(emp.Role);
-            SetStaffRadarRow(0, "Bağlılık", emp.Stats.Loyalty);
-            SetStaffRadarRow(1, "Dayanıklılık", emp.Stats.Resilience);
-            SetStaffRadarRow(2, "Zekâ (Potansiyel)", emp.Stats.Intelligence);
+            SetStaffRadarRow(0, Loc.Bi("Bağlılık", "Loyalty"), emp.Stats.Loyalty);
+            SetStaffRadarRow(1, Loc.Bi("Dayanıklılık", "Resilience"), emp.Stats.Resilience);
+            SetStaffRadarRow(2, Loc.Bi("Zekâ (Potansiyel)", "Intelligence"), emp.Stats.Intelligence);
             SetStaffRadarRow(3, axis.Primary, emp.Stats.PrimarySkill);
             SetStaffRadarRow(4, axis.Secondary, emp.Stats.SecondarySkill);
             SetStaffRadarRow(5, axis.Tertiary, emp.Stats.TertiarySkill);
@@ -1606,7 +1807,7 @@ namespace FactoryTycoon.UI
             if (_fireEmployeeBtn != null)
             {
                 int sev = emp.CalculateSeverancePay(isVoluntaryResignation: false);
-                _fireEmployeeBtn.text = $"İşten Çıkar ({sev:N0} $ tazminat)";
+                _fireEmployeeBtn.text = Loc.Bi($"İşten Çıkar ({sev:N0} $ tazminat)", $"Dismiss ({Loc.FormatCash(sev)} severance)");
                 _fireEmployeeBtn.SetEnabled(true);
             }
         }
@@ -1629,7 +1830,9 @@ namespace FactoryTycoon.UI
         {
             if (_researchLabsLabel != null)
             {
-                _researchLabsLabel.text = $"AR-GE Lab: {_session.ActiveRndLabCount} · ÜR-GE Lab: {_session.ActiveProductLabCount} · Açık Ürün: {_session.Research.UnlockedProducts.Count}";
+                _researchLabsLabel.text = Loc.Bi(
+                    $"AR-GE Lab: {_session.ActiveRndLabCount} · ÜR-GE Lab: {_session.ActiveProductLabCount} · Açık Ürün: {_session.Research.UnlockedProducts.Count}",
+                    $"R&D Labs: {_session.ActiveRndLabCount} · Product Labs: {_session.ActiveProductLabCount} · Unlocked: {_session.Research.UnlockedProducts.Count}");
             }
 
             ResearchProject activeRnd = null;
@@ -1698,12 +1901,16 @@ namespace FactoryTycoon.UI
 
                 if (strike.State == StrikeState.ActiveStrike)
                 {
-                    _strikeBannerBtn.text = "GREV VAR! ÜRETİM DURDU — TALEPLERİ GÖR & PAZARLIK ET";
+                    _strikeBannerBtn.text = Loc.Bi(
+                        "GREV VAR! ÜRETİM DURDU — TALEPLERİ GÖR & PAZARLIK ET",
+                        "STRIKE ACTIVE! PRODUCTION HALTED — VIEW DEMANDS & NEGOTIATE");
                 }
                 else if (strike.State == StrikeState.PromiseDeadlineActive && strike.CurrentDemand != null)
                 {
                     int remDays = Mathf.Max(0, strike.CurrentDemand.DeadlineDay - currentDay);
-                    _strikeBannerBtn.text = $"GREV TAAHHÜDÜ AKTİF · Kalan Süre: {remDays} gün — Talepleri Gör";
+                    _strikeBannerBtn.text = Loc.Bi(
+                        $"GREV TAAHHÜDÜ AKTİF · Kalan Süre: {remDays} gün — Talepleri Gör",
+                        $"STRIKE COMMITMENT ACTIVE · {remDays}d Left — View Demands");
                 }
             }
 
@@ -1719,7 +1926,7 @@ namespace FactoryTycoon.UI
                 bool isActive = strike.State == StrikeState.ActiveStrike;
                 if (_strikeModalTitle != null)
                 {
-                    _strikeModalTitle.text = isActive ? "Çalışanlar Üretimi Durdurdu!" : "Aktif Grev Taahhüdü";
+                    _strikeModalTitle.text = isActive ? Loc.Get("strike.title_active") : Loc.Get("strike.title_promise");
                 }
                 if (_strikeReasonLabel != null) _strikeReasonLabel.text = d.ReasonSummary;
                 if (_strikeDemandBodyLabel != null) _strikeDemandBodyLabel.text = d.BuildDemandSummaryTr();
@@ -1907,9 +2114,9 @@ namespace FactoryTycoon.UI
                 var title = Root.Q<Label>($"BuildTitle{i}");
                 var size = Root.Q<Label>($"BuildSize{i}");
                 var cost = Root.Q<Label>($"BuildCost{i}");
-                if (title != null) title.text = def.DisplayName;
-                if (size != null) size.text = $"{def.Footprint} · {def.BuildDurationDays} gün";
-                if (cost != null) cost.text = $"{def.Cost.ToString("N0", TrCulture)} $";
+                if (title != null) title.text = FactorySessionController.GetBuildingDisplayName(def.Id, def.DisplayName);
+                if (size != null) size.text = Loc.Bi($"{def.Footprint} · {def.BuildDurationDays} gün", $"{def.Footprint} · {def.BuildDurationDays}d");
+                if (cost != null) cost.text = Loc.FormatCash(def.Cost);
             }
         }
 
@@ -2041,7 +2248,7 @@ namespace FactoryTycoon.UI
                 if (showRoofBtn)
                 {
                     bool isOpen = _gridSystemView.IsBuildingRoofOpen(placed.InstanceId);
-                    _inspectorRoofBtn.text = isOpen ? "Çatıyı Kapat" : "Çatıyı Aç (İç Mekan · Çift Tık)";
+                    _inspectorRoofBtn.text = isOpen ? Loc.Bi("Çatıyı Kapat", "Close Roof") : Loc.Bi("Çatıyı Aç (İç Mekan · Çift Tık)", "Open Roof (Interior · Double-Click)");
                 }
             }
 
@@ -2054,7 +2261,9 @@ namespace FactoryTycoon.UI
                 {
                     int nextLvl = _session.BuildingUpgrades.GetLevel(placed.InstanceId) + 1;
                     int nextCost = _session.BuildingUpgrades.GetNextUpgradeCost(placed.InstanceId, _session.Hr.AnnualPriceIndex);
-                    _inspectorUpgradeBtn.text = $"Seviye Yükselt (Sv.{nextLvl} · {nextCost:N0} $ · 3 gün)";
+                    _inspectorUpgradeBtn.text = Loc.Bi(
+                        $"Seviye Yükselt (Sv.{nextLvl} · {nextCost:N0} $ · 3 gün)",
+                        $"Upgrade Building (Lv.{nextLvl} · {Loc.FormatCash(nextCost)} · 3d)");
                 }
             }
 
@@ -2089,19 +2298,19 @@ namespace FactoryTycoon.UI
         {
             if (_dateMainLabel != null)
             {
-                _dateMainLabel.text = $"Y{date.Year} · D{date.Period:D2} · G{date.DayOfPeriod:D2}";
+                _dateMainLabel.text = Loc.Format("cal.date_fmt", date.Year, date.Period, date.DayOfPeriod);
             }
 
             if (_dateSubLabel != null)
             {
-                string dayName = DayShortNames[(int)date.DayOfWeek];
+                string dayName = Loc.Get($"day.{(int)date.DayOfWeek}");
                 string status;
                 bool activeShift = false;
 
-                if (speed == GameSpeed.Paused) status = "DURAKLATILDI";
-                else if (date.IsShiftActive) { status = "VARDİYA"; activeShift = true; }
-                else if (date.IsWorkday) status = "MESAİ DIŞI";
-                else status = "HAFTA SONU";
+                if (speed == GameSpeed.Paused) status = Loc.Get("cal.paused");
+                else if (date.IsShiftActive) { status = Loc.Get("cal.shift"); activeShift = true; }
+                else if (date.IsWorkday) status = Loc.Get("cal.off_shift");
+                else status = Loc.Get("cal.weekend");
 
                 _dateSubLabel.text = $"{dayName} {date.Hour:D2}:{date.Minute:D2} · {status}";
                 _dateSubLabel.EnableInClassList("date-sub--shift", activeShift);
@@ -2142,7 +2351,7 @@ namespace FactoryTycoon.UI
         public void SetCash(int amount)
         {
             if (_cashLabel == null) return;
-            _cashLabel.text = $"{amount.ToString("N0", TrCulture)} $";
+            _cashLabel.text = Loc.FormatCash(amount);
             _cashLabel.EnableInClassList("kpi-value--cash", amount >= 0);
             _cashLabel.EnableInClassList("kpi-value--cash-negative", amount < 0);
         }
@@ -2166,7 +2375,7 @@ namespace FactoryTycoon.UI
         {
             if (_warehouseLabel != null)
             {
-                _warehouseLabel.text = $"HM {Mathf.Clamp(rawPercent, 0, 100)}% · SV {Mathf.Clamp(shippingPercent, 0, 100)}%";
+                _warehouseLabel.text = Loc.Format("kpi.warehouse_fmt", Mathf.Clamp(rawPercent, 0, 100), Mathf.Clamp(shippingPercent, 0, 100));
             }
         }
     }

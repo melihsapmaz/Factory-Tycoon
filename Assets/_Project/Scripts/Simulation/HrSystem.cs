@@ -84,19 +84,19 @@ namespace FactoryTycoon.Simulation
         {
             return role switch
             {
-                StaffRole.Hr => ("Keşfedicilik", "İkna Kabiliyeti", "Takım Çalışması"),
-                StaffRole.Accounting => ("Teşvik Bilgisi", "Hesaplama Yeteneği", "Takım Çalışması"),
-                StaffRole.Purchasing => ("Pazarlık Becerisi", "Keşfedicilik", "Takım Çalışması"),
-                StaffRole.SalesMarketing => ("Pazarlık Becerisi", "Keşfedicilik", "Takım Çalışması"),
-                StaffRole.ProductionOperator => ("Üretim Kalitesi", "Çalışma Hızı", "Dikkat"),
-                StaffRole.RawWarehouse => ("Alan Yönetimi", "Çalışma Hızı", "Dikkat"),
-                StaffRole.ShippingWarehouse => ("Alan Yönetimi", "Çalışma Hızı", "Dikkat"),
-                StaffRole.Driver => ("Sevkiyat Hızı", "Araç Bakımı", "Dikkat"),
-                StaffRole.RndEngineer => ("Araştırma Yeteneği", "Araştırma Hızı", "Takım Çalışması"),
-                StaffRole.ProductEngineer => ("Geliştirme Yeteneği", "Geliştirme Hızı", "Takım Çalışması"),
-                StaffRole.Security => ("İçgüdü", "Prestij Etkisi", "Takım Çalışması"),
-                StaffRole.RetailSales => ("Çalışma Hızı", "Prestij Etkisi", "Alan Yönetimi"),
-                _ => ("Ana Yetenek", "İkincil Yetenek", "Uyum")
+                StaffRole.Hr => (Loc.Bi("Keşfedicilik", "Scouting"), Loc.Bi("İkna Kabiliyeti", "Persuasion"), Loc.Bi("Takım Çalışması", "Teamwork")),
+                StaffRole.Accounting => (Loc.Bi("Teşvik Bilgisi", "Tax Incentives"), Loc.Bi("Hesaplama Yeteneği", "Accounting"), Loc.Bi("Takım Çalışması", "Teamwork")),
+                StaffRole.Purchasing => (Loc.Bi("Pazarlık Becerisi", "Negotiation"), Loc.Bi("Keşfedicilik", "Sourcing"), Loc.Bi("Takım Çalışması", "Teamwork")),
+                StaffRole.SalesMarketing => (Loc.Bi("Pazarlık Becerisi", "Negotiation"), Loc.Bi("Keşfedicilik", "Lead Gen"), Loc.Bi("Takım Çalışması", "Teamwork")),
+                StaffRole.ProductionOperator => (Loc.Bi("Üretim Kalitesi", "Build Quality"), Loc.Bi("Çalışma Hızı", "Work Speed"), Loc.Bi("Dikkat", "Focus")),
+                StaffRole.RawWarehouse => (Loc.Bi("Alan Yönetimi", "Space Mgmt"), Loc.Bi("Çalışma Hızı", "Work Speed"), Loc.Bi("Dikkat", "Focus")),
+                StaffRole.ShippingWarehouse => (Loc.Bi("Alan Yönetimi", "Space Mgmt"), Loc.Bi("Çalışma Hızı", "Work Speed"), Loc.Bi("Dikkat", "Focus")),
+                StaffRole.Driver => (Loc.Bi("Sevkiyat Hızı", "Driving Speed"), Loc.Bi("Araç Bakımı", "Maintenance"), Loc.Bi("Dikkat", "Focus")),
+                StaffRole.RndEngineer => (Loc.Bi("Araştırma Yeteneği", "Research Skill"), Loc.Bi("Araştırma Hızı", "Research Speed"), Loc.Bi("Takım Çalışması", "Teamwork")),
+                StaffRole.ProductEngineer => (Loc.Bi("Geliştirme Yeteneği", "Dev Skill"), Loc.Bi("Geliştirme Hızı", "Dev Speed"), Loc.Bi("Takım Çalışması", "Teamwork")),
+                StaffRole.Security => (Loc.Bi("İçgüdü", "Instinct"), Loc.Bi("Prestij Etkisi", "Prestige Impact"), Loc.Bi("Takım Çalışması", "Teamwork")),
+                StaffRole.RetailSales => (Loc.Bi("Çalışma Hızı", "Sales Speed"), Loc.Bi("Prestij Etkisi", "Prestige Impact"), Loc.Bi("Alan Yönetimi", "Store Mgmt")),
+                _ => (Loc.Bi("Ana Yetenek", "Primary Skill"), Loc.Bi("İkincil Yetenek", "Secondary Skill"), Loc.Bi("Uyum", "Cooperation"))
             };
         }
 
@@ -192,11 +192,11 @@ namespace FactoryTycoon.Simulation
         {
             return title switch
             {
-                OperatorTitle.ProductionChief => "Üretim Şefi",
-                OperatorTitle.Foreman => "Ustabaşı",
-                OperatorTitle.SeniorOperator => "Kıdemli Operatör",
-                OperatorTitle.Operator => "Üretim Operatörü",
-                _ => "Çırak"
+                OperatorTitle.ProductionChief => Loc.Bi("Üretim Şefi", "Production Chief"),
+                OperatorTitle.Foreman => Loc.Bi("Ustabaşı", "Foreman"),
+                OperatorTitle.SeniorOperator => Loc.Bi("Kıdemli Operatör", "Senior Operator"),
+                OperatorTitle.Operator => Loc.Bi("Üretim Operatörü", "Machine Operator"),
+                _ => Loc.Bi("Çırak", "Apprentice")
             };
         }
 

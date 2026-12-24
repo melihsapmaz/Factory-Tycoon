@@ -1,3 +1,4 @@
+using FactoryTycoon.Core;
 using UnityEngine;
 
 namespace FactoryTycoon.UI
@@ -31,7 +32,7 @@ namespace FactoryTycoon.UI
 
         public string CurrentResolutionLabel => ResolutionPresets[Mathf.Clamp(ResolutionIndex, 0, ResolutionPresets.Length - 1)].Label;
         public string CurrentFpsLabel => FpsPresets[Mathf.Clamp(FpsCapIndex, 0, FpsPresets.Length - 1)] < 0
-            ? "Sınırsız"
+            ? Loc.Get("settings.fps_unlimited")
             : FpsPresets[Mathf.Clamp(FpsCapIndex, 0, FpsPresets.Length - 1)].ToString();
 
         public void LoadAndApply()

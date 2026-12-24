@@ -105,10 +105,18 @@ namespace FactoryTycoon.Grid
         {
             return tier switch
             {
-                DifficultyTier.Easy => "Kolay",
-                DifficultyTier.Hard => "Zor",
-                _ => "Normal"
+                DifficultyTier.Easy => Loc.Get("startup.diff_easy_title"),
+                DifficultyTier.Hard => Loc.Get("startup.diff_hard_title"),
+                _ => Loc.Get("startup.diff_norm_title")
             };
+        }
+
+        public static string GetBuildingDisplayName(string definitionId, string fallback = null)
+        {
+            if (string.IsNullOrEmpty(definitionId)) return fallback ?? string.Empty;
+            string key = $"bld.{definitionId}";
+            string loc = Loc.Get(key);
+            return loc != key ? loc : (fallback ?? definitionId);
         }
 
         public int Prestige => Progression != null ? Progression.Prestige : 0;
@@ -387,7 +395,9 @@ namespace FactoryTycoon.Grid
             IsSessionStarted = true;
             LogTelemetry("Oturum", $"Yeni oyun başladı: '{CompanyName}' | Sektör: {sector} | Zorluk: {GetDifficultyDisplayNameTr(difficulty)} | Başlangıç Nakit: {Finances.Cash:N0} $");
             NotifyChanged();
-            OnNotification?.Invoke($"{CompanyName} ({GetDifficultyDisplayNameTr(difficulty)}) kuruldu! İlk olarak 4 zorunlu binayı 4×4 arsaya yerleştir.");
+            OnNotification?.Invoke(Loc.Bi(
+                $"{CompanyName} ({GetDifficultyDisplayNameTr(difficulty)}) kuruldu! İlk olarak 4 zorunlu binayı 4×4 arsaya yerleştir.",
+                $"{CompanyName} ({GetDifficultyDisplayNameTr(difficulty)}) founded! Place the 4 starter buildings on your 4×4 plot."));
         }
 
         private void ApplyDifficultyProfile(DifficultyTier difficulty, bool resetCashToStarting)
@@ -1990,63 +2000,24 @@ namespace FactoryTycoon.Grid
 
         public static string GetStaffRoleDisplayNameTr(StaffRole role)
         {
-            return role switch
-            {
-                StaffRole.Hr => "İK Uzmanı",
-                StaffRole.Accounting => "Muhasebe",
-                StaffRole.Purchasing => "Satın Alma",
-                StaffRole.SalesMarketing => "Satış & Pazarlama",
-                StaffRole.ProductionOperator => "Üretim Operatörü",
-                StaffRole.RawWarehouse => "Parça Depo",
-                StaffRole.ShippingWarehouse => "Sevkiyat Depo",
-                StaffRole.Driver => "Şoför",
-                StaffRole.RndEngineer => "AR-GE Mühendisi",
-                StaffRole.ProductEngineer => "ÜR-GE Mühendisi",
-                StaffRole.Security => "Güvenlik",
-                StaffRole.RetailSales => "Mağaza Satış",
-                _ => role.ToString()
-            };
+            string key = $"role.{role}";
+            string loc = Loc.Get(key);
+            return loc != key ? loc : role.ToString();
         }
 
         public static string GetServiceDisplayNameTr(BusinessServiceType service)
         {
-            return service switch
-            {
-                BusinessServiceType.Cafeteria => "Yemekhane",
-                BusinessServiceType.Cleaning => "Temizlik",
-                BusinessServiceType.Osha => "İSG",
-                BusinessServiceType.StaffTraining => "Eğitim",
-                BusinessServiceType.DisasterInsurance => "Afet Sigortası",
-                _ => service.ToString()
-            };
+            string key = $"svc.{service}";
+            string loc = Loc.Get(key);
+            return loc != key ? loc : service.ToString();
         }
 
         public static string GetProductDisplayNameTr(string productId)
         {
-            return productId switch
-            {
-                SimulationCatalog.ProductKettle => "Su Isıtıcısı",
-                SimulationCatalog.ProductIron => "Ütü",
-                SimulationCatalog.ProductFan => "Vantilatör",
-                SimulationCatalog.ProductHairDryer => "Saç Kurutma Makinesi",
-                SimulationCatalog.ProductVacuum => "Elektrikli Süpürge",
-                SimulationCatalog.ProductMicrowave => "Mikrodalga Fırın",
-                SimulationCatalog.ProductCooktop => "Ocak",
-                SimulationCatalog.ProductOven => "Fırın",
-                SimulationCatalog.ProductDishwasher => "Bulaşık Makinesi",
-                SimulationCatalog.ProductWasher => "Çamaşır Makinesi",
-                SimulationCatalog.ProductDryer => "Kurutma Makinesi",
-                SimulationCatalog.ProductFreezer => "Derin Dondurucu",
-                SimulationCatalog.ProductFridge => "Buzdolabı",
-                SimulationCatalog.ProductAc => "Klima",
-                SimulationCatalog.ProductTable => "Masa",
-                SimulationCatalog.ProductChair => "Sandalye",
-                SimulationCatalog.ProductBookshelf => "Kitaplık",
-                SimulationCatalog.ProductWardrobe => "Dolap",
-                SimulationCatalog.ProductBed => "Yatak",
-                SimulationCatalog.ProductSofa => "Koltuk",
-                _ => productId
-            };
+            if (string.IsNullOrEmpty(productId)) return string.Empty;
+            string key = $"prod.{productId}";
+            string loc = Loc.Get(key);
+            return loc != key ? loc : productId;
         }
     }
 }

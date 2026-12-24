@@ -1,4 +1,5 @@
 using System;
+using FactoryTycoon.Core;
 
 namespace FactoryTycoon.Simulation
 {
@@ -39,10 +40,12 @@ namespace FactoryTycoon.Simulation
 
         public string BuildDemandSummaryTr()
         {
-            string text = $"• Tüm kadroya en az %{RequiredRaisePercent:0.#} yıllık zam";
-            if (RequiresCleaningService) text += "\n• Temizlik hizmetini aktif et";
-            if (RequiresOshaService) text += "\n• İSG (İş Sağlığı & Güvenliği) hizmetini aktif et";
-            if (RequiresCafeteriaService) text += "\n• Yemekhane hizmetini aktif et";
+            string text = Loc.Bi(
+                $"• Tüm kadroya en az %{RequiredRaisePercent:0.#} yıllık zam",
+                $"• Give all staff at least a {RequiredRaisePercent:0.#}% annual raise");
+            if (RequiresCleaningService) text += Loc.Bi("\n• Temizlik hizmetini aktif et", "\n• Activate Cleaning service");
+            if (RequiresOshaService) text += Loc.Bi("\n• İSG (İş Sağlığı & Güvenliği) hizmetini aktif et", "\n• Activate OSHA Safety service");
+            if (RequiresCafeteriaService) text += Loc.Bi("\n• Yemekhane hizmetini aktif et", "\n• Activate Cafeteria service");
             return text;
         }
     }

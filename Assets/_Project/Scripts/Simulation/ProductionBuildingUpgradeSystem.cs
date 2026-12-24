@@ -186,11 +186,11 @@ namespace FactoryTycoon.Simulation
         {
             return level switch
             {
-                1 => "Küçük Sanayi Atölyesi",
-                2 => "Modern Üretim Atölyesi",
-                3 => "Orta Ölçekli Fabrika",
-                4 => "Büyük Endüstriyel Tesis",
-                _ => "Gelişmiş Üretim Kompleksi"
+                1 => Loc.Bi("Küçük Sanayi Atölyesi", "Small Industrial Workshop"),
+                2 => Loc.Bi("Modern Üretim Atölyesi", "Modern Production Workshop"),
+                3 => Loc.Bi("Orta Ölçekli Fabrika", "Mid-Scale Factory"),
+                4 => Loc.Bi("Büyük Endüstriyel Tesis", "Large Industrial Plant"),
+                _ => Loc.Bi("Gelişmiş Üretim Kompleksi", "Advanced Manufacturing Complex")
             };
         }
     }

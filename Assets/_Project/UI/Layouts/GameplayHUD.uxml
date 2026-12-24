@@ -25,23 +25,23 @@
             <!-- KPIs -->
             <ui:VisualElement name="KpiPanel" class="hud-panel kpi-strip">
                 <ui:VisualElement class="kpi-item" picking-mode="Ignore">
-                    <ui:Label text="NAKİT" class="kpi-label" picking-mode="Ignore" />
+                    <ui:Label name="LblKpiCash" text="NAKİT" class="kpi-label" picking-mode="Ignore" />
                     <ui:Label name="CashValueLabel" text="150.000 $" class="kpi-value kpi-value--cash" picking-mode="Ignore" />
                 </ui:VisualElement>
                 <ui:VisualElement class="kpi-item" picking-mode="Ignore">
-                    <ui:Label text="PRESTİJ" class="kpi-label" picking-mode="Ignore" />
+                    <ui:Label name="LblKpiPrestige" text="PRESTİJ" class="kpi-label" picking-mode="Ignore" />
                     <ui:Label name="PrestigeValueLabel" text="0" class="kpi-value kpi-value--prestige" picking-mode="Ignore" />
                 </ui:VisualElement>
                 <ui:VisualElement class="kpi-item" picking-mode="Ignore">
-                    <ui:Label text="MUTLULUK" class="kpi-label" picking-mode="Ignore" />
+                    <ui:Label name="LblKpiHappiness" text="MUTLULUK" class="kpi-label" picking-mode="Ignore" />
                     <ui:Label name="HappinessValueLabel" text="80%" class="kpi-value kpi-value--happiness" picking-mode="Ignore" />
                 </ui:VisualElement>
                 <ui:VisualElement class="kpi-item" picking-mode="Ignore">
-                    <ui:Label text="PERSONEL" class="kpi-label" picking-mode="Ignore" />
+                    <ui:Label name="LblKpiStaff" text="PERSONEL" class="kpi-label" picking-mode="Ignore" />
                     <ui:Label name="StaffValueLabel" text="1" class="kpi-value kpi-value--staff" picking-mode="Ignore" />
                 </ui:VisualElement>
                 <ui:VisualElement class="kpi-item kpi-item--last" picking-mode="Ignore">
-                    <ui:Label text="DEPO" class="kpi-label" picking-mode="Ignore" />
+                    <ui:Label name="LblKpiWarehouse" text="DEPO" class="kpi-label" picking-mode="Ignore" />
                     <ui:Label name="WarehouseValueLabel" text="HM 0% · SV 0%" class="kpi-value kpi-value--warehouse" picking-mode="Ignore" />
                 </ui:VisualElement>
             </ui:VisualElement>
@@ -86,7 +86,7 @@
                     <!-- TAB 1: PRODUCTION & MACHINES -->
                     <ui:VisualElement name="TabProduction" class="ops-section">
                         <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
-                            <ui:Label text="ÜRETİM HATTI &amp; KADRO" class="ops-info-title" picking-mode="Ignore" />
+                            <ui:Label name="LblSecProdLine" text="ÜRETİM HATTI &amp; KADRO" class="ops-info-title" picking-mode="Ignore" />
                             <ui:Label name="ProdSummaryLabel" text="Üretim Binası bekleniyor..." class="ops-info-text" picking-mode="Ignore" />
                             <ui:Label name="ProdQueueLabel" text="Kuyrukta aktif emir yok." class="ops-info-muted" picking-mode="Ignore" />
                         </ui:VisualElement>
@@ -108,13 +108,13 @@
                     <!-- TAB 2: SUPPLY & WAREHOUSES -->
                     <ui:VisualElement name="TabSupply" class="ops-section ops-section--hidden">
                         <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
-                            <ui:Label text="DEPO DURUMU (HACİM)" class="ops-info-title" picking-mode="Ignore" />
+                            <ui:Label name="LblSecSupplyWh" text="DEPO DURUMU (HACİM)" class="ops-info-title" picking-mode="Ignore" />
                             <ui:Label name="SupplyRawLabel" text="Parça Deposu: 0 / 1.200 (%0)" class="ops-info-text" picking-mode="Ignore" />
                             <ui:Label name="SupplyShipLabel" text="Sevkiyat Deposu: 0 / 600 (%0)" class="ops-info-muted" picking-mode="Ignore" />
                         </ui:VisualElement>
 
                         <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
-                            <ui:Label text="HIZLI PARÇA TEDARİKİ" class="ops-info-title" picking-mode="Ignore" />
+                            <ui:Label name="LblSecSupplyQuick" text="HIZLI PARÇA TEDARİKİ" class="ops-info-title" picking-mode="Ignore" />
                             <ui:Label name="SupplyRecipeLabel" text="Reçete: 1x Elektronik + 2x Mekanik (48 $/adet)" class="ops-info-muted" picking-mode="Ignore" />
                             <ui:VisualElement class="ops-btn-row">
                                 <ui:Button name="BtnBuyParts50" text="50 Ürünlük" class="ops-action-btn" />
@@ -127,7 +127,7 @@
                     <!-- TAB 3: CONTRACTS & NEGOTIATION -->
                     <ui:VisualElement name="TabContracts" class="ops-section ops-section--hidden">
                         <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
-                            <ui:Label text="GELEN MÜŞTERİ TALEBİ &amp; PAZARLIK" class="ops-info-title" picking-mode="Ignore" />
+                            <ui:Label name="LblSecInquiry" text="GELEN MÜŞTERİ TALEBİ &amp; PAZARLIK" class="ops-info-title" picking-mode="Ignore" />
                             <ui:Label name="InquiryInfoLabel" text="Aktif teklif yok. Müşteri arayın." class="ops-info-text" picking-mode="Ignore" />
                             <ui:Label name="InquiryCostHintLabel" text="" class="ops-info-muted" picking-mode="Ignore" />
                             <ui:Label name="InquiryFeedbackLabel" text="" class="inquiry-feedback" picking-mode="Ignore" />
@@ -149,7 +149,7 @@
                     <!-- TAB 4: HR, STAFF ROSTER, RADAR SCOUTING, RAISES & SERVICES -->
                     <ui:VisualElement name="TabHr" class="ops-section ops-section--hidden">
                         <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
-                            <ui:Label text="KADRO, KIDEM &amp; VERGİ TEŞVİKİ" class="ops-info-title" picking-mode="Ignore" />
+                            <ui:Label name="LblSecHrSummary" text="KADRO, KIDEM &amp; VERGİ TEŞVİKİ" class="ops-info-title" picking-mode="Ignore" />
                             <ui:Label name="HrSummaryLabel" text="Personel: 1 · Maaş: 1.800 $/dönem" class="ops-info-text" picking-mode="Ignore" />
                             <ui:Label name="HrSeveranceLabel" text="Kıdem Yükü: 0 $ · Vergi İndirimi: %0 · Endeks: 1,00x" class="ops-info-muted" picking-mode="Ignore" />
                         </ui:VisualElement>
@@ -214,7 +214,7 @@
                         <!-- HR SUB-TAB B: CANDIDATE SCOUTING, RAISES & SERVICES -->
                         <ui:VisualElement name="HrPanelRecruit" class="ops-section ops-section--hidden" style="margin-top: 0;">
                             <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
-                                <ui:Label text="ADAY KEŞFİ (1–100 POZİTİF RADAR)" class="ops-info-title" picking-mode="Ignore" />
+                                <ui:Label name="LblSecHrScout" text="ADAY KEŞFİ (1–100 POZİTİF RADAR)" class="ops-info-title" picking-mode="Ignore" />
                                 <ui:VisualElement class="ops-btn-row">
                                     <ui:Button name="BtnScoutOp" text="Operatör" class="ops-action-btn" />
                                     <ui:Button name="BtnScoutAcc" text="Muhasebe" class="ops-action-btn" />
@@ -258,7 +258,7 @@
                             </ui:VisualElement>
 
                             <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
-                                <ui:Label text="YILLIK ZAM (MAKS. %5) &amp; HİZMETLER" class="ops-info-title" picking-mode="Ignore" />
+                                <ui:Label name="LblSecHrRaises" text="YILLIK ZAM (MAKS. %5) &amp; HİZMETLER" class="ops-info-title" picking-mode="Ignore" />
                                 <ui:VisualElement class="ops-btn-row">
                                     <ui:Button name="BtnRaise0" text="Zam %0" class="ops-action-btn" />
                                     <ui:Button name="BtnRaise3" text="Zam %3" class="ops-action-btn ops-action-btn--primary" />
@@ -278,13 +278,13 @@
                     <!-- TAB 5: SHARED R&D & PRODUCT RESEARCH -->
                     <ui:VisualElement name="TabResearch" class="ops-section ops-section--hidden">
                         <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
-                            <ui:Label text="ARAZİ GENİŞLEME &amp; LABORATUVARLAR" class="ops-info-title" picking-mode="Ignore" />
+                            <ui:Label name="LblSecResLabs" text="ARAZİ GENİŞLEME &amp; LABORATUVARLAR" class="ops-info-title" picking-mode="Ignore" />
                             <ui:Label name="ResearchLabsLabel" text="AR-GE Lab: 0 · ÜR-GE Lab: 0" class="ops-info-text" picking-mode="Ignore" />
                             <ui:Button name="BtnBuyParcel2x4" text="Bitişik 2×4 Ek Parsel Al (24.000 $)" class="ops-action-btn ops-action-btn--primary ops-action-btn--full" />
                         </ui:VisualElement>
 
                         <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
-                            <ui:Label text="ŞİRKET GENELİ AR-GE (YENİ ÜRÜN)" class="ops-info-title" picking-mode="Ignore" />
+                            <ui:Label name="LblSecResRnd" text="ŞİRKET GENELİ AR-GE (YENİ ÜRÜN)" class="ops-info-title" picking-mode="Ignore" />
                             <ui:Label name="RndStatusLabel" text="Aktif AR-GE projesi yok." class="ops-info-text" picking-mode="Ignore" />
                             <ui:VisualElement class="progress-track" style="margin-top: 6px;" picking-mode="Ignore">
                                 <ui:VisualElement name="RndProgressFill" class="progress-fill" picking-mode="Ignore" />
@@ -293,7 +293,7 @@
                         </ui:VisualElement>
 
                         <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
-                            <ui:Label text="ŞİRKET GENELİ ÜR-GE (SEVİYE 1 → 5)" class="ops-info-title" picking-mode="Ignore" />
+                            <ui:Label name="LblSecResUrge" text="ŞİRKET GENELİ ÜR-GE (SEVİYE 1 → 5)" class="ops-info-title" picking-mode="Ignore" />
                             <ui:Label name="UrgeStatusLabel" text="Başlangıç ürünü: Seviye 1 / 5" class="ops-info-text" picking-mode="Ignore" />
                             <ui:VisualElement class="progress-track" style="margin-top: 6px;" picking-mode="Ignore">
                                 <ui:VisualElement name="UrgeProgressFill" class="progress-fill" picking-mode="Ignore" />
@@ -305,18 +305,18 @@
                     <!-- TAB 6: COMPANY PRESTIGE, COMPETITORS, UNLOCKS & MULTI-FACTORY -->
                     <ui:VisualElement name="TabCompany" class="ops-section ops-section--hidden">
                         <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
-                            <ui:Label text="PRESTİJ &amp; ŞİRKET DEĞERİ" class="ops-info-title" picking-mode="Ignore" />
+                            <ui:Label name="LblSecCompVal" text="PRESTİJ &amp; ŞİRKET DEĞERİ" class="ops-info-title" picking-mode="Ignore" />
                             <ui:Label name="CompanyValuationLabel" text="Şirket Değeri: 150.000 $ · Sıralama: #5 / 5" class="ops-info-text" picking-mode="Ignore" />
                             <ui:Label name="PrestigeBreakdownLabel" text="Teslimat 50 · Kalite 55 · Müşteri 65 · Finans 95 · İK 80 · Altyapı 25" class="ops-info-muted" picking-mode="Ignore" />
                         </ui:VisualElement>
 
                         <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
-                            <ui:Label text="RAKİP SIRALAMASI (LİDERLİK TABLOSU)" class="ops-info-title" picking-mode="Ignore" />
+                            <ui:Label name="LblSecCompRivals" text="RAKİP SIRALAMASI (LİDERLİK TABLOSU)" class="ops-info-title" picking-mode="Ignore" />
                             <ui:VisualElement name="LeaderboardList" class="leaderboard-list" picking-mode="Ignore" />
                         </ui:VisualElement>
 
                         <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
-                            <ui:Label text="KİLİT AÇMA YOLU &amp; ÇOKLU FABRİKA" class="ops-info-title" picking-mode="Ignore" />
+                            <ui:Label name="LblSecCompRoadmap" text="KİLİT AÇMA YOLU &amp; ÇOKLU FABRİKA" class="ops-info-title" picking-mode="Ignore" />
                             <ui:Label name="UnlockRoadmapLabel" text="Başarım: 0/7 · Tesis: 1 · Mağaza Satışı: 0 adet" class="ops-info-text" picking-mode="Ignore" />
                             <ui:Label name="UnlockStatusLabel" text="Ek Parsel: 3 teslimat · 2. Fabrika: Prestij 35 + 10 teslimat" class="ops-info-muted" picking-mode="Ignore" />
                             <ui:VisualElement name="FactorySitesList" class="factory-sites-list" />
@@ -327,7 +327,7 @@
                         </ui:VisualElement>
 
                         <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
-                            <ui:Label text="OLAĞANDIŞI OLAYLAR &amp; GREV DURUMU" class="ops-info-title" picking-mode="Ignore" />
+                            <ui:Label name="LblSecCompEvents" text="OLAĞANDIŞI OLAYLAR &amp; GREV DURUMU" class="ops-info-title" picking-mode="Ignore" />
                             <ui:Label name="EventsStatusLabel" text="İlk 4 hafta koruma aktif · Aktif grev yok." class="ops-info-muted" style="margin-top: 0;" picking-mode="Ignore" />
                         </ui:VisualElement>
                     </ui:VisualElement>
@@ -335,16 +335,16 @@
                     <!-- TAB 7: PERIOD FINANCE, BANK LOANS & SAVE/LOAD -->
                     <ui:VisualElement name="TabFinance" class="ops-section ops-section--hidden">
                         <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
-                            <ui:Label text="AKTİF 28 GÜNLÜK DÖNEM" class="ops-info-title" picking-mode="Ignore" />
+                            <ui:Label name="LblSecFinCurrent" text="AKTİF 28 GÜNLÜK DÖNEM" class="ops-info-title" picking-mode="Ignore" />
                             <ui:Label name="FinanceCurrentLabel" text="Gelir: 0 $ · Parça: 0 $ · Elektrik: 0 $" class="ops-info-text" picking-mode="Ignore" />
                             <ui:Label name="FinanceFixedLabel" text="Tahmini Sabit Gider: 3.600 $/dönem" class="ops-info-muted" picking-mode="Ignore" />
                         </ui:VisualElement>
                         <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
-                            <ui:Label text="SON KAPANAN DÖNEM" class="ops-info-title" picking-mode="Ignore" />
+                            <ui:Label name="LblSecFinLast" text="SON KAPANAN DÖNEM" class="ops-info-title" picking-mode="Ignore" />
                             <ui:Label name="FinanceLastPeriodLabel" text="Henüz dönem kapanışı gerçekleşmedi." class="ops-info-muted" picking-mode="Ignore" />
                         </ui:VisualElement>
                         <ui:VisualElement class="ops-info-box">
-                            <ui:Label text="BANKA KREDİSİ (TEK AKTİF KREDİ)" class="ops-info-title" picking-mode="Ignore" />
+                            <ui:Label name="LblSecFinLoans" text="BANKA KREDİSİ (TEK AKTİF KREDİ)" class="ops-info-title" picking-mode="Ignore" />
                             <ui:Label name="LoanStatusLabel" text="Aktif kredi yok · Şirket Değeri: 150.000 $" class="ops-info-text" picking-mode="Ignore" />
                             <ui:VisualElement class="ops-btn-row">
                                 <ui:Button name="BtnLoanSmall" text="Küçük 10k" class="ops-action-btn" />
@@ -353,7 +353,7 @@
                             </ui:VisualElement>
                         </ui:VisualElement>
                         <ui:VisualElement class="ops-info-box">
-                            <ui:Label text="KAYIT SİSTEMİ (SAVE / LOAD)" class="ops-info-title" picking-mode="Ignore" />
+                            <ui:Label name="LblSecFinSave" text="KAYIT SİSTEMİ (SAVE / LOAD)" class="ops-info-title" picking-mode="Ignore" />
                             <ui:VisualElement class="ops-btn-row">
                                 <ui:Button name="BtnQuickSave" text="Hızlı Kaydet" class="ops-action-btn ops-action-btn--success" />
                                 <ui:Button name="BtnQuickLoad" text="Son Kaydı Yükle" class="ops-action-btn" />
@@ -487,7 +487,7 @@
                     </ui:Button>
                 </ui:VisualElement>
 
-                <ui:Label text="Sol Tık: Yerleştir  ·  R: 90° Döndür  ·  M: Taşı  ·  X / Del: Kaldır  ·  Esc: Çıkış" class="build-hints" picking-mode="Ignore" />
+                <ui:Label name="LblBuildHints" text="Sol Tık: Yerleştir  ·  R: 90° Döndür  ·  M: Taşı  ·  X / Del: Kaldır  ·  Esc: Çıkış" class="build-hints" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
 
@@ -496,21 +496,26 @@
             <ui:VisualElement class="main-menu-card">
                 <ui:Label text="KARO GAMES" class="startup-kicker" picking-mode="Ignore" />
                 <ui:Label text="FACTORY TYCOON" class="main-menu-title" picking-mode="Ignore" />
-                <ui:Label text="3D Endüstriyel Üretim &amp; Şirket Yönetimi Simülasyonu" class="startup-subtitle" style="margin-bottom: 18px;" picking-mode="Ignore" />
+                <ui:Label name="LblMenuSubtitle" text="3D Endüstriyel Üretim &amp; Şirket Yönetimi Simülasyonu" class="startup-subtitle" style="margin-bottom: 14px;" picking-mode="Ignore" />
 
-                <ui:Button name="BtnMenuContinue" text="DEVAM ET (Continue Game)" class="menu-btn menu-btn--primary" />
+                <ui:VisualElement class="ops-btn-row" style="margin-bottom: 12px;">
+                    <ui:Button name="BtnMenuLangTr" text="Türkçe" class="ops-action-btn ops-action-btn--primary" />
+                    <ui:Button name="BtnMenuLangEn" text="English" class="ops-action-btn" />
+                </ui:VisualElement>
+
+                <ui:Button name="BtnMenuContinue" text="DEVAM ET" class="menu-btn menu-btn--primary" />
                 <ui:Label name="MenuContinueMeta" text="Henüz kayıtlı oyun bulunmuyor." class="menu-meta" picking-mode="Ignore" />
 
-                <ui:Button name="BtnMenuNewGame" text="YENİ OYUN (New Game)" class="menu-btn menu-btn--success" />
-                <ui:Button name="BtnMenuLoadToggle" text="KAYIT YÜKLE (Load Game)" class="menu-btn" />
-                <ui:Button name="BtnMenuSettings" text="AYARLAR (Ses &amp; Görüntü)" class="menu-btn" />
+                <ui:Button name="BtnMenuNewGame" text="YENİ OYUN" class="menu-btn menu-btn--success" />
+                <ui:Button name="BtnMenuLoadToggle" text="KAYIT YÜKLE" class="menu-btn" />
+                <ui:Button name="BtnMenuSettings" text="AYARLAR (Ses, Görüntü &amp; Dil)" class="menu-btn" />
 
                 <ui:VisualElement name="MenuLoadSlotsPanel" class="menu-load-panel menu-load-panel--hidden">
                     <ui:Button name="BtnLoadSlotQuick" text="Hızlı Kayıt — Boş" class="menu-slot-btn" />
                     <ui:Button name="BtnLoadSlotAuto" text="Otomatik Kayıt — Boş" class="menu-slot-btn" />
                 </ui:VisualElement>
 
-                <ui:Button name="BtnMenuQuit" text="ÇIKIŞ (Quit)" class="menu-btn menu-btn--danger" />
+                <ui:Button name="BtnMenuQuit" text="ÇIKIŞ" class="menu-btn menu-btn--danger" />
             </ui:VisualElement>
         </ui:VisualElement>
 
@@ -518,40 +523,40 @@
         <ui:VisualElement name="StartupOverlay" class="startup-overlay startup-overlay--hidden">
             <ui:VisualElement name="StartupModal" class="startup-modal">
                 <ui:Label text="KARO GAMES · FACTORY TYCOON" class="startup-kicker" picking-mode="Ignore" />
-                <ui:Label text="Şirketini Kur" class="startup-title" picking-mode="Ignore" />
-                <ui:Label text="150.000 $ başlangıç sermayesi, ücretsiz 4×4 sanayi arsası ve 1 İK personeli ile başlıyorsun. İlk üretim sektörünü seç:" class="startup-subtitle" picking-mode="Ignore" />
+                <ui:Label name="LblStartupTitle" text="Şirketini Kur" class="startup-title" picking-mode="Ignore" />
+                <ui:Label name="LblStartupSubtitle" text="Ücretsiz 4×4 sanayi arsası ve 1 İK personeli ile başlıyorsun. Şirket adını, ilk sektörünü ve zorluk profilini seç:" class="startup-subtitle" picking-mode="Ignore" />
 
-                <ui:Label text="ŞİRKET ADI" class="startup-field-label" picking-mode="Ignore" />
+                <ui:Label name="LblStartupCompany" text="ŞİRKET ADI" class="startup-field-label" picking-mode="Ignore" />
                 <ui:TextField name="CompanyNameField" value="Karo Sanayi A.Ş." class="startup-name-field" />
 
-                <ui:Label text="BAŞLANGIÇ SEKTÖRÜ" class="startup-field-label" picking-mode="Ignore" />
+                <ui:Label name="LblStartupSector" text="BAŞLANGIÇ SEKTÖRÜ" class="startup-field-label" picking-mode="Ignore" />
                 <ui:VisualElement class="sector-row">
                     <ui:Button name="BtnSectorAppliances" class="sector-card sector-card--selected">
-                        <ui:Label text="Beyaz Eşya" class="sector-card-title" picking-mode="Ignore" />
-                        <ui:Label text="Teknoloji ve yüksek kalite odaklı başlangıç hattı." class="sector-card-desc" picking-mode="Ignore" />
-                        <ui:Label text="Su Isıtıcısı · 40/gün · 100 $" class="sector-card-stat" picking-mode="Ignore" />
+                        <ui:Label name="LblSectorAppTitle" text="Beyaz Eşya" class="sector-card-title" picking-mode="Ignore" />
+                        <ui:Label name="LblSectorAppDesc" text="Teknoloji ve yüksek kalite odaklı başlangıç hattı." class="sector-card-desc" picking-mode="Ignore" />
+                        <ui:Label name="LblSectorAppStat" text="Su Isıtıcısı · 40/gün · 100 $" class="sector-card-stat" picking-mode="Ignore" />
                     </ui:Button>
 
                     <ui:Button name="BtnSectorFurniture" class="sector-card">
-                        <ui:Label text="Mobilya &amp; Dekorasyon" class="sector-card-title" picking-mode="Ignore" />
-                        <ui:Label text="Yüksek birim kâr ve malzeme verimliliği odaklı hat." class="sector-card-desc" picking-mode="Ignore" />
-                        <ui:Label text="Masa · 20/gün · 200 $" class="sector-card-stat" picking-mode="Ignore" />
+                        <ui:Label name="LblSectorFurTitle" text="Mobilya &amp; Dekorasyon" class="sector-card-title" picking-mode="Ignore" />
+                        <ui:Label name="LblSectorFurDesc" text="Yüksek birim kâr ve malzeme verimliliği odaklı hat." class="sector-card-desc" picking-mode="Ignore" />
+                        <ui:Label name="LblSectorFurStat" text="Masa · 20/gün · 200 $" class="sector-card-stat" picking-mode="Ignore" />
                     </ui:Button>
                 </ui:VisualElement>
 
-                <ui:Label text="ZORLUK PROFİLİ" class="startup-field-label" picking-mode="Ignore" />
+                <ui:Label name="LblStartupDiff" text="ZORLUK PROFİLİ" class="startup-field-label" picking-mode="Ignore" />
                 <ui:VisualElement class="difficulty-row">
                     <ui:Button name="BtnDiffEasy" class="diff-card">
-                        <ui:Label text="Kolay" class="diff-card-title" picking-mode="Ignore" />
-                        <ui:Label text="220k $ · %7 vergi · Rahat" class="diff-card-stat" picking-mode="Ignore" />
+                        <ui:Label name="LblDiffEasyTitle" text="Kolay" class="diff-card-title" picking-mode="Ignore" />
+                        <ui:Label name="LblDiffEasyStat" text="220k $ · %7 vergi · Rahat" class="diff-card-stat" picking-mode="Ignore" />
                     </ui:Button>
                     <ui:Button name="BtnDiffNormal" class="diff-card diff-card--selected">
-                        <ui:Label text="Normal" class="diff-card-title" picking-mode="Ignore" />
-                        <ui:Label text="150k $ · %10 vergi · Dengeli" class="diff-card-stat" picking-mode="Ignore" />
+                        <ui:Label name="LblDiffNormTitle" text="Normal" class="diff-card-title" picking-mode="Ignore" />
+                        <ui:Label name="LblDiffNormStat" text="150k $ · %10 vergi · Dengeli" class="diff-card-stat" picking-mode="Ignore" />
                     </ui:Button>
                     <ui:Button name="BtnDiffHard" class="diff-card">
-                        <ui:Label text="Zor" class="diff-card-title" picking-mode="Ignore" />
-                        <ui:Label text="120k $ · %14 vergi · Sert" class="diff-card-stat" picking-mode="Ignore" />
+                        <ui:Label name="LblDiffHardTitle" text="Zor" class="diff-card-title" picking-mode="Ignore" />
+                        <ui:Label name="LblDiffHardStat" text="120k $ · %14 vergi · Sert" class="diff-card-stat" picking-mode="Ignore" />
                     </ui:Button>
                 </ui:VisualElement>
 
@@ -566,19 +571,19 @@
         <ui:VisualElement name="StrikeModalOverlay" class="startup-overlay startup-overlay--hidden">
             <ui:VisualElement class="strike-modal">
                 <ui:VisualElement class="inspector-header" picking-mode="Ignore">
-                    <ui:Label text="FABRİKA GENELİ GREV · PAZARLIK PENCERESİ" class="strike-kicker" picking-mode="Ignore" />
+                    <ui:Label name="LblStrikeKicker" text="FABRİKA GENELİ GREV · PAZARLIK PENCERESİ" class="strike-kicker" picking-mode="Ignore" />
                     <ui:Button name="BtnStrikeClose" text="X" class="inspector-close-btn" />
                 </ui:VisualElement>
                 <ui:Label name="StrikeModalTitle" text="Çalışanlar Üretimi Durdurdu!" class="strike-title" picking-mode="Ignore" />
                 <ui:Label name="StrikeReasonLabel" text="Kritik çalışan memnuniyeti nedeniyle üretim durdu." class="startup-subtitle" style="margin-bottom: 10px;" picking-mode="Ignore" />
 
                 <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
-                    <ui:Label text="ÇALIŞAN TALEPLERİ &amp; TERMİN TARİHİ" class="ops-info-title" picking-mode="Ignore" />
+                    <ui:Label name="LblStrikeDemandsHeader" text="ÇALIŞAN TALEPLERİ &amp; TERMİN TARİHİ" class="ops-info-title" picking-mode="Ignore" />
                     <ui:Label name="StrikeDemandBodyLabel" text="• Tüm kadroya en az %4 zam" class="ops-info-text" picking-mode="Ignore" />
                     <ui:Label name="StrikeDeadlineLabel" text="Termin: 14 gün içinde yerine getirilmeli" class="strike-deadline" picking-mode="Ignore" />
                 </ui:VisualElement>
 
-                <ui:Label text="Taleplerin kapsamı pazarlık edilemez. Kabul edersen üretim derhal başlar; termin tarihinde söz tutulmazsa grev yeniden patlar." class="ops-info-muted" style="margin-bottom: 12px;" picking-mode="Ignore" />
+                <ui:Label name="LblStrikeNote" text="Taleplerin kapsamı pazarlık edilemez. Kabul edersen üretim derhal başlar; termin tarihinde söz tutulmazsa grev yeniden patlar." class="ops-info-muted" style="margin-bottom: 12px;" picking-mode="Ignore" />
 
                 <ui:VisualElement class="ops-btn-row">
                     <ui:Button name="BtnStrikeAccept" text="TALEPLERİ KABUL ET" class="ops-action-btn ops-action-btn--success" style="height: 40px; font-size: 13px;" />
@@ -590,11 +595,17 @@
         <!-- FLOATING UNIFIED SETTINGS PANEL (ALWAYS ON TOP — MAIN MENU & GAMEPLAY) -->
         <ui:VisualElement name="AudioSettingsCard" class="audio-settings-card audio-settings-card--floating audio-settings-card--hidden">
             <ui:VisualElement class="inspector-header" picking-mode="Ignore">
-                <ui:Label text="AYARLAR · SES &amp; GÖRÜNTÜ" class="inspector-title" picking-mode="Ignore" />
+                <ui:Label name="LblSettingsTitle" text="AYARLAR · SES, GÖRÜNTÜ &amp; DİL" class="inspector-title" picking-mode="Ignore" />
                 <ui:Button name="BtnAudioClose" text="X" class="inspector-close-btn" />
             </ui:VisualElement>
 
-            <ui:Label text="SES &amp; MÜZİK" class="settings-section-kicker" picking-mode="Ignore" />
+            <ui:Label name="LblSettingsSecLang" text="DİL / LANGUAGE" class="settings-section-kicker" picking-mode="Ignore" />
+            <ui:VisualElement class="ops-btn-row" style="margin-top: 2px; margin-bottom: 4px;">
+                <ui:Button name="BtnSetLangTr" text="Türkçe" class="ops-action-btn ops-action-btn--primary" />
+                <ui:Button name="BtnSetLangEn" text="English" class="ops-action-btn" />
+            </ui:VisualElement>
+
+            <ui:Label name="LblSettingsSecAudio" text="SES &amp; MÜZİK" class="settings-section-kicker" picking-mode="Ignore" />
             <ui:VisualElement class="audio-slider-row">
                 <ui:Label name="LblAudioMaster" text="Genel Ses: %85" class="audio-slider-label" picking-mode="Ignore" />
                 <ui:Slider name="SldAudioMaster" low-value="0" high-value="100" value="85" class="audio-slider" />
@@ -620,7 +631,7 @@
                 <ui:Button name="BtnAudioTest" text="Test Sesi" class="ops-action-btn ops-action-btn--primary" />
             </ui:VisualElement>
 
-            <ui:Label text="GÖRÜNTÜ &amp; PERFORMANS" class="settings-section-kicker" style="margin-top: 10px;" picking-mode="Ignore" />
+            <ui:Label name="LblSettingsSecGfx" text="GÖRÜNTÜ &amp; PERFORMANS" class="settings-section-kicker" style="margin-top: 10px;" picking-mode="Ignore" />
             <ui:VisualElement class="ops-btn-row" style="margin-top: 4px;">
                 <ui:Button name="BtnGfxRes0" text="720p" class="ops-action-btn" />
                 <ui:Button name="BtnGfxRes1" text="900p" class="ops-action-btn" />

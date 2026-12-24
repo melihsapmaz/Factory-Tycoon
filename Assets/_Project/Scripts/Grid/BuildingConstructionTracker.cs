@@ -81,14 +81,14 @@ namespace FactoryTycoon.Grid
         {
             return stage switch
             {
-                ConstructionStage.Barriers => "Şantiye Bariyerleri",
-                ConstructionStage.Foundation => "Zemin ve Temel",
-                ConstructionStage.SteelColumns => "Çelik Kolonlar",
-                ConstructionStage.Walls => "Dış Duvarlar",
-                ConstructionStage.RoofAndWindows => "Çatı ve Camlar",
-                ConstructionStage.IndustrialDetails => "Havalandırma ve Detaylar",
-                ConstructionStage.ScaffoldingRemoval => "İskele Sökümü",
-                ConstructionStage.Completed => "Faaliyette",
+                ConstructionStage.Barriers => Loc.Bi("Şantiye Bariyerleri", "Site Barriers"),
+                ConstructionStage.Foundation => Loc.Bi("Zemin ve Temel", "Foundation"),
+                ConstructionStage.SteelColumns => Loc.Bi("Çelik Kolonlar", "Steel Columns"),
+                ConstructionStage.Walls => Loc.Bi("Dış Duvarlar", "Exterior Walls"),
+                ConstructionStage.RoofAndWindows => Loc.Bi("Çatı ve Camlar", "Roof & Windows"),
+                ConstructionStage.IndustrialDetails => Loc.Bi("Havalandırma ve Detaylar", "Industrial Details"),
+                ConstructionStage.ScaffoldingRemoval => Loc.Bi("İskele Sökümü", "Scaffolding Removal"),
+                ConstructionStage.Completed => Loc.Bi("Faaliyette", "Operational"),
                 _ => string.Empty
             };
         }
