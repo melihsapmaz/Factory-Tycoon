@@ -334,9 +334,11 @@
                             </ui:VisualElement>
                         </ui:VisualElement>
 
-                        <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
-                            <ui:Label name="LblSecCompEvents" text="OLAĞANDIŞI OLAYLAR &amp; GREV DURUMU" class="ops-info-title" picking-mode="Ignore" />
+                        <ui:VisualElement class="ops-info-box">
+                            <ui:Label name="LblSecCompEvents" text="SENARYO, BAŞARIMLAR &amp; OLAYLAR" class="ops-info-title" picking-mode="Ignore" />
+                            <ui:Label name="ScenarioProgressLabel" text="Hedef: Liderlik Sırası #1" class="ops-info-text" style="margin-bottom: 4px;" picking-mode="Ignore" />
                             <ui:Label name="EventsStatusLabel" text="İlk 4 hafta koruma aktif · Aktif grev yok." class="ops-info-muted" style="margin-top: 0;" picking-mode="Ignore" />
+                            <ui:Button name="BtnOpenAchievements" text="★ Başarımlar (0/12)" class="ops-action-btn ops-action-btn--primary ops-action-btn--full" />
                         </ui:VisualElement>
                     </ui:VisualElement>
 
@@ -528,6 +530,7 @@
 
                 <ui:Button name="BtnMenuNewGame" text="YENİ OYUN" class="menu-btn menu-btn--success" />
                 <ui:Button name="BtnMenuLoadToggle" text="KAYIT YÜKLE" class="menu-btn" />
+                <ui:Button name="BtnMenuAchievements" text="★ BAŞARIMLAR (0/12)" class="menu-btn" />
                 <ui:Button name="BtnMenuSettings" text="AYARLAR (Ses, Görüntü &amp; Dil)" class="menu-btn" />
 
                 <ui:VisualElement name="MenuLoadSlotsPanel" class="menu-load-panel menu-load-panel--hidden">
@@ -578,6 +581,15 @@
                         <ui:Label name="LblDiffHardStat" text="120k $ · %14 vergi · Sert" class="diff-card-stat" picking-mode="Ignore" />
                     </ui:Button>
                 </ui:VisualElement>
+
+                <ui:Label name="LblStartupScenario" text="OYUN MODU / SENARYO" class="startup-field-label" picking-mode="Ignore" />
+                <ui:VisualElement class="scenario-row">
+                    <ui:Button name="BtnScen0" text="Serbest Mod" class="scen-pill scen-pill--selected" />
+                    <ui:Button name="BtnScen1" text="Krizden Kurtuluş" class="scen-pill" />
+                    <ui:Button name="BtnScen2" text="1 Yılda 500k $" class="scen-pill" />
+                    <ui:Button name="BtnScen3" text="Kusursuz Kalite" class="scen-pill" />
+                </ui:VisualElement>
+                <ui:Label name="ScenarioGoalPreview" text="Hedef: Rakip liderlik tablosunda #1 ol." class="scenario-preview-hint" picking-mode="Ignore" />
 
                 <ui:VisualElement class="ops-btn-row" style="margin-top: 12px;">
                     <ui:Button name="BtnStartupBack" text="Geri" class="ops-action-btn" style="height: 44px; flex-grow: 0; width: 100px;" />
@@ -630,6 +642,38 @@
                 <ui:Button name="BtnPauseQuit" text="ÇIKIŞ" class="menu-btn menu-btn--danger" />
 
                 <ui:Label name="LblPauseShortcuts" text="Space: Duraklat · +/-: Hız · B: İnşaat · R: Döndür · F1–F7: Sekmeler · F9: Hızlı Kayıt · Home: Fabrika" class="pause-shortcuts-hint" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- ACHIEVEMENTS SHOWCASE MODAL (STEAM-READY) -->
+        <ui:VisualElement name="AchievementsOverlay" class="startup-overlay startup-overlay--hidden">
+            <ui:VisualElement class="achievements-modal">
+                <ui:VisualElement class="inspector-header" picking-mode="Ignore">
+                    <ui:Label name="LblAchievementsTitle" text="★ BAŞARIMLAR (0 / 12)" class="pause-menu-title" style="font-size: 20px; margin: 0;" picking-mode="Ignore" />
+                    <ui:Button name="BtnAchievementsClose" text="X" class="inspector-close-btn" />
+                </ui:VisualElement>
+                <ui:Label name="LblAchievementsSub" text="Kilidi açılan başarımlar tüm kayıtlarında kalıcı olarak saklanır." class="pause-menu-meta" style="margin-top: 4px;" picking-mode="Ignore" />
+                <ui:ScrollView name="AchievementsScroll" class="achievements-scroll" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- VICTORY / SCENARIO COMPLETE / BANKRUPTCY ENDGAME SCORECARD -->
+        <ui:VisualElement name="EndgameOverlay" class="startup-overlay startup-overlay--hidden">
+            <ui:VisualElement name="EndgameModalCard" class="endgame-modal">
+                <ui:Label name="EndgameKicker" text="KARO GAMES · ŞİRKET KARNESİ" class="startup-kicker" picking-mode="Ignore" />
+                <ui:Label name="EndgameTitle" text="ZAFER! SEKTÖR LİDERİSİN!" class="endgame-title" picking-mode="Ignore" />
+                <ui:Label name="EndgameSubtitle" text="Rakip liderlik tablosunda 1. sıraya yükseldin." class="startup-subtitle" style="margin-bottom: 12px;" picking-mode="Ignore" />
+
+                <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
+                    <ui:Label name="LblEndgameSummaryHeader" text="ŞİRKET PERFORMANS ÖZETİ" class="ops-info-title" picking-mode="Ignore" />
+                    <ui:Label name="EndgameStatsLabel" text="" class="ops-info-text" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+                <ui:VisualElement class="ops-btn-row" style="margin-top: 10px;">
+                    <ui:Button name="BtnEndgameEndless" text="SONSUZ MODDA DEVAM ET" class="ops-action-btn ops-action-btn--success" style="height: 40px; font-size: 13px;" />
+                    <ui:Button name="BtnEndgameLoad" text="SON KAYDI YÜKLE" class="ops-action-btn ops-action-btn--primary" style="height: 40px; font-size: 13px;" />
+                    <ui:Button name="BtnEndgameMainMenu" text="ANA MENÜ" class="ops-action-btn" style="height: 40px; font-size: 13px;" />
+                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
 

@@ -1967,6 +1967,155 @@
     border-top-color: var(--border-subtle);
 }
 
+/* ==================== SCENARIOS, ACHIEVEMENTS & ENDGAME ==================== */
+
+.scenario-row {
+    flex-direction: row;
+    justify-content: space-between;
+    margin-bottom: 4px;
+}
+
+.scen-pill {
+    flex-grow: 1;
+    height: 30px;
+    margin: 0 2px;
+    padding: 0 6px;
+    background-color: var(--bg-surface);
+    border-width: 1px;
+    border-bottom-width: 2px;
+    border-color: var(--border-subtle);
+    border-bottom-color: var(--border-bottom-depth);
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    font-size: 11px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.scen-pill:hover {
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.scen-pill--selected {
+    background-color: rgba(232, 117, 34, 0.28);
+    border-color: var(--industrial-orange);
+    border-bottom-color: var(--safety-yellow);
+    color: var(--text-primary);
+}
+
+.scenario-preview-hint {
+    font-size: 11px;
+    color: var(--safety-yellow);
+    margin: 0 0 4px 2px;
+    padding: 0;
+    white-space: normal;
+}
+
+.achievements-modal {
+    flex-direction: column;
+    width: 560px;
+    max-height: 600px;
+    background-color: rgba(18, 24, 30, 0.98);
+    border-width: 1px;
+    border-top-width: 4px;
+    border-bottom-width: 3px;
+    border-color: var(--border-subtle);
+    border-top-color: var(--safety-yellow);
+    border-bottom-color: var(--border-bottom-depth);
+    border-radius: var(--radius-md);
+    padding: 18px 22px;
+}
+
+.achievements-scroll {
+    max-height: 440px;
+    margin-top: 6px;
+}
+
+.ach-row {
+    flex-direction: row;
+    align-items: center;
+    background-color: rgba(12, 16, 20, 0.62);
+    border-width: 1px;
+    border-left-width: 4px;
+    border-color: var(--border-subtle);
+    border-left-color: rgba(255, 255, 255, 0.16);
+    border-radius: 4px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+}
+
+.ach-row--unlocked {
+    background-color: rgba(118, 185, 71, 0.14);
+    border-color: rgba(242, 193, 46, 0.45);
+    border-left-color: var(--safety-yellow);
+}
+
+.ach-badge {
+    width: 28px;
+    font-size: 18px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: var(--text-secondary);
+    margin: 0 8px 0 0;
+    padding: 0;
+}
+
+.ach-badge--unlocked {
+    color: var(--safety-yellow);
+}
+
+.ach-text-col {
+    flex-direction: column;
+    flex-grow: 1;
+}
+
+.ach-title {
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: var(--text-primary);
+    margin: 0;
+    padding: 0;
+}
+
+.ach-desc {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin: 2px 0 0 0;
+    padding: 0;
+    white-space: normal;
+}
+
+.endgame-modal {
+    flex-direction: column;
+    width: 530px;
+    background-color: rgba(18, 24, 30, 0.98);
+    border-width: 2px;
+    border-top-width: 5px;
+    border-color: var(--safety-yellow);
+    border-top-color: var(--safety-yellow);
+    border-radius: var(--radius-md);
+    padding: 22px 26px;
+}
+
+.endgame-modal--defeat {
+    border-color: var(--alert-red);
+    border-top-color: var(--alert-red);
+}
+
+.endgame-title {
+    font-size: 26px;
+    -unity-font-style: bold;
+    color: var(--safety-yellow);
+    margin: 6px 0 6px 0;
+    padding: 0;
+}
+
+.endgame-title--defeat {
+    color: #FF8278;
+}
+
+
 
 
 

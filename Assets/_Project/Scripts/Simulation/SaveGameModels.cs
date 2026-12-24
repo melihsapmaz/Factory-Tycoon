@@ -17,6 +17,9 @@ namespace FactoryTycoon.Simulation
         public string CompanyName;
         public int ActiveSector;
         public int ActiveDifficulty = 1;
+        public int ActiveScenario;
+        public bool IsEndlessMode;
+        public int ConsecutiveInsolventDays;
         public bool IsSessionStarted;
 
         // Clock & Finances

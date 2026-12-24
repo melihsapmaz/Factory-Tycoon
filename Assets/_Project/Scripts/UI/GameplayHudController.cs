@@ -39,6 +39,8 @@ namespace FactoryTycoon.UI
             (_session != null && !_session.IsSessionStarted)
             || _isShowingNewGameSetup
             || _isPauseMenuOpen
+            || _isAchievementsModalOpen
+            || _isEndgameModalOpen
             || _isStrikeModalOpen;
 
         public bool IsPointerOverHud => _pointerHoverDepth > 0 || IsModalBlockingWorld;
@@ -284,6 +286,33 @@ namespace FactoryTycoon.UI
         private SectorType _pendingSector = SectorType.HomeAppliances;
         private readonly Button[] _difficultyBtns = new Button[3];
         private DifficultyTier _pendingDifficulty = DifficultyTier.Normal;
+        private readonly Button[] _scenarioBtns = new Button[4];
+        private Label _lblStartupScenario;
+        private Label _scenarioGoalPreview;
+        private GameScenarioId _pendingScenario = GameScenarioId.Sandbox;
+
+        // Achievements & Endgame Modals
+        private Button _menuAchievementsBtn;
+        private Button _openAchievementsBtn;
+        private Label _scenarioProgressLabel;
+        private VisualElement _achievementsOverlay;
+        private Label _achievementsTitleLabel;
+        private Label _achievementsSubLabel;
+        private ScrollView _achievementsScroll;
+        private bool _isAchievementsModalOpen;
+
+        private VisualElement _endgameOverlay;
+        private VisualElement _endgameModalCard;
+        private Label _endgameKickerLabel;
+        private Label _endgameTitleLabel;
+        private Label _endgameSubtitleLabel;
+        private Label _endgameSummaryHeaderLabel;
+        private Label _endgameStatsLabel;
+        private Button _endgameEndlessBtn;
+        private Button _endgameLoadBtn;
+        private Button _endgameMainMenuBtn;
+        private bool _isEndgameModalOpen;
+        private EndgameOutcome _displayedEndgameOutcome = EndgameOutcome.None;
 
         private readonly (GameSpeed Speed, Button Btn)[] _speedButtons = new (GameSpeed, Button)[7];
         private readonly Button[] _buildCards = new Button[11];
@@ -1132,6 +1161,58 @@ namespace FactoryTycoon.UI
                 SetAudioPanelOpen(!_isAudioPanelOpen);
             });
 
+            _menuAchievementsBtn = Root.Q<Button>("BtnMenuAchievements");
+            BindButton("BtnMenuAchievements", () => OpenAchievementsModal(true));
+
+            _openAchievementsBtn = Root.Q<Button>("BtnOpenAchievements");
+            _scenarioProgressLabel = Root.Q<Label>("ScenarioProgressLabel");
+            BindButton("BtnOpenAchievements", () => OpenAchievementsModal(true));
+
+            _achievementsOverlay = Root.Q<VisualElement>("AchievementsOverlay");
+            _achievementsTitleLabel = Root.Q<Label>("LblAchievementsTitle");
+            _achievementsSubLabel = Root.Q<Label>("LblAchievementsSub");
+            _achievementsScroll = Root.Q<ScrollView>("AchievementsScroll");
+            BindButton("BtnAchievementsClose", () => OpenAchievementsModal(false));
+
+            _endgameOverlay = Root.Q<VisualElement>("EndgameOverlay");
+            _endgameModalCard = Root.Q<VisualElement>("EndgameModalCard");
+            _endgameKickerLabel = Root.Q<Label>("EndgameKicker");
+            _endgameTitleLabel = Root.Q<Label>("EndgameTitle");
+            _endgameSubtitleLabel = Root.Q<Label>("EndgameSubtitle");
+            _endgameSummaryHeaderLabel = Root.Q<Label>("LblEndgameSummaryHeader");
+            _endgameStatsLabel = Root.Q<Label>("EndgameStatsLabel");
+            _endgameEndlessBtn = Root.Q<Button>("BtnEndgameEndless");
+            _endgameLoadBtn = Root.Q<Button>("BtnEndgameLoad");
+            _endgameMainMenuBtn = Root.Q<Button>("BtnEndgameMainMenu");
+
+            BindButton("BtnEndgameEndless", () =>
+            {
+                _isEndgameModalOpen = false;
+                _displayedEndgameOutcome = EndgameOutcome.None;
+                _endgameOverlay?.AddToClassList("startup-overlay--hidden");
+                _session?.ContinueInEndlessMode();
+            });
+            BindButton("BtnEndgameLoad", () =>
+            {
+                if (FactorySessionController.TryGetLatestSaveSlot(out string latest, out _) && _session != null && _session.LoadQuickGame(latest))
+                {
+                    _isEndgameModalOpen = false;
+                    _displayedEndgameOutcome = EndgameOutcome.None;
+                    _endgameOverlay?.AddToClassList("startup-overlay--hidden");
+                    RefreshStartupModal();
+                }
+            });
+            BindButton("BtnEndgameMainMenu", () =>
+            {
+                _isEndgameModalOpen = false;
+                _displayedEndgameOutcome = EndgameOutcome.None;
+                _endgameOverlay?.AddToClassList("startup-overlay--hidden");
+                SetOpsTab(OpsTab.None);
+                _isShowingNewGameSetup = false;
+                _session?.ReturnToMainMenu(autoSaveBeforeExit: false);
+                RefreshStartupModal();
+            });
+
             BindButton("BtnMenuQuit", QuitApplication);
 
             _startupOverlay = Root.Q<VisualElement>("StartupOverlay");
@@ -1151,6 +1232,19 @@ namespace FactoryTycoon.UI
                 }
             }
             SelectPendingDifficulty(_pendingDifficulty);
+
+            _lblStartupScenario = Root.Q<Label>("LblStartupScenario");
+            _scenarioGoalPreview = Root.Q<Label>("ScenarioGoalPreview");
+            for (int i = 0; i < 4; i++)
+            {
+                var sc = (GameScenarioId)i;
+                _scenarioBtns[i] = Root.Q<Button>($"BtnScen{i}");
+                if (_scenarioBtns[i] != null)
+                {
+                    _scenarioBtns[i].clicked += () => { OnUiClickSfx?.Invoke(); SelectPendingScenario(sc); };
+                }
+            }
+            SelectPendingScenario(_pendingScenario);
 
             if (_sectorAppliancesBtn != null)
             {
@@ -1172,9 +1266,36 @@ namespace FactoryTycoon.UI
             {
                 string companyName = _companyNameField != null ? _companyNameField.value : "Karo Sanayi A.Ş.";
                 _isShowingNewGameSetup = false;
-                _session?.StartNewSession(companyName, _pendingSector, _pendingDifficulty);
+                _session?.StartNewSession(companyName, _pendingSector, _pendingDifficulty, _pendingScenario);
                 RefreshStartupModal();
             });
+        }
+
+        private void SelectPendingScenario(GameScenarioId scenario)
+        {
+            _pendingScenario = scenario;
+            if (_lblStartupScenario != null)
+            {
+                _lblStartupScenario.text = Loc.Bi("OYUN MODU / SENARYO", "GAME MODE / SCENARIO");
+            }
+
+            for (int i = 0; i < _scenarioBtns.Length; i++)
+            {
+                var spec = ScenarioCatalog.Get((GameScenarioId)i);
+                if (_scenarioBtns[i] != null)
+                {
+                    _scenarioBtns[i].text = spec.Title;
+                    _scenarioBtns[i].EnableInClassList("scen-pill--selected", i == (int)scenario);
+                }
+            }
+
+            if (_scenarioGoalPreview != null)
+            {
+                var chosen = ScenarioCatalog.Get(scenario);
+                _scenarioGoalPreview.text = Loc.Bi(
+                    $"Hedef: {chosen.GoalSummary}",
+                    $"Goal: {chosen.GoalSummary}");
+            }
         }
 
         private void SelectPendingDifficulty(DifficultyTier tier)
@@ -1217,6 +1338,14 @@ namespace FactoryTycoon.UI
         public void HandleEscapeKey()
         {
             HideTooltip();
+
+            if (_isEndgameModalOpen) return;
+
+            if (_isAchievementsModalOpen)
+            {
+                OpenAchievementsModal(false);
+                return;
+            }
 
             if (_isAudioPanelOpen)
             {
@@ -1431,6 +1560,8 @@ namespace FactoryTycoon.UI
                 _session.OnCameraFocusRequested += HandleCameraFocusRequested;
                 _session.OnRawMaterialsDepleted += HandleRawMaterialsDepleted;
                 _session.Tutorial.OnStepCompleted += HandleTutorialStepCompleted;
+                _session.OnEndgameTriggered += HandleEndgameTriggered;
+                _session.OnAchievementUnlocked += HandleAchievementUnlockedSfx;
             }
         }
 
@@ -1465,6 +1596,8 @@ namespace FactoryTycoon.UI
                 _session.OnCameraFocusRequested -= HandleCameraFocusRequested;
                 _session.OnRawMaterialsDepleted -= HandleRawMaterialsDepleted;
                 _session.Tutorial.OnStepCompleted -= HandleTutorialStepCompleted;
+                _session.OnEndgameTriggered -= HandleEndgameTriggered;
+                _session.OnAchievementUnlocked -= HandleAchievementUnlockedSfx;
             }
         }
 
@@ -1539,6 +1672,186 @@ namespace FactoryTycoon.UI
 
             RefreshPauseMenu();
             SelectPendingSector(_pendingSector);
+            SelectPendingScenario(_pendingScenario);
+
+            int achUnlocked = _session?.Achievements != null ? _session.Achievements.UnlockedCount : 0;
+            int achTotal = _session?.Achievements != null ? _session.Achievements.TotalCount : 12;
+            if (_menuAchievementsBtn != null)
+            {
+                _menuAchievementsBtn.text = Loc.Bi($"★ BAŞARIMLAR ({achUnlocked}/{achTotal})", $"★ ACHIEVEMENTS ({achUnlocked}/{achTotal})");
+            }
+            if (_isAchievementsModalOpen) RefreshAchievementsModal();
+            if (_isEndgameModalOpen) RefreshEndgameModal();
+        }
+
+        public void OpenAchievementsModal(bool open)
+        {
+            _isAchievementsModalOpen = open;
+            _achievementsOverlay?.EnableInClassList("startup-overlay--hidden", !open);
+            if (open) RefreshAchievementsModal();
+            else _pointerHoverDepth = 0;
+        }
+
+        private void RefreshAchievementsModal()
+        {
+            if (_achievementsScroll == null || _session == null) return;
+            var tracker = _session.Achievements;
+            if (_achievementsTitleLabel != null)
+            {
+                _achievementsTitleLabel.text = Loc.Bi(
+                    $"★ BAŞARIMLAR ({tracker.UnlockedCount} / {tracker.TotalCount})",
+                    $"★ ACHIEVEMENTS ({tracker.UnlockedCount} / {tracker.TotalCount})");
+            }
+            if (_achievementsSubLabel != null)
+            {
+                _achievementsSubLabel.text = Loc.Bi(
+                    "Kilidi açılan başarımlar tüm oyun kayıtlarında kalıcı olarak saklanır.",
+                    "Unlocked achievements persist permanently across all saves.");
+            }
+
+            _achievementsScroll.Clear();
+            var list = tracker.All;
+            for (int i = 0; i < list.Count; i++)
+            {
+                var def = list[i];
+                bool unlocked = tracker.IsUnlocked(def.Id);
+
+                var row = new VisualElement();
+                row.AddToClassList("ach-row");
+                if (unlocked) row.AddToClassList("ach-row--unlocked");
+
+                var badge = new Label(unlocked ? "★" : "○") { pickingMode = PickingMode.Ignore };
+                badge.AddToClassList("ach-badge");
+                if (unlocked) badge.AddToClassList("ach-badge--unlocked");
+
+                var col = new VisualElement { pickingMode = PickingMode.Ignore };
+                col.AddToClassList("ach-text-col");
+
+                var title = new Label(def.Title) { pickingMode = PickingMode.Ignore };
+                title.AddToClassList("ach-title");
+                var desc = new Label(def.Description) { pickingMode = PickingMode.Ignore };
+                desc.AddToClassList("ach-desc");
+
+                col.Add(title);
+                col.Add(desc);
+                row.Add(badge);
+                row.Add(col);
+                _achievementsScroll.Add(row);
+            }
+        }
+
+        private void HandleAchievementUnlockedSfx(AchievementDefinition _)
+        {
+            _audioManager?.PlaySfx(SoundEffectId.MilestoneFanfare);
+        }
+
+        private void HandleEndgameTriggered(EndgameOutcome outcome)
+        {
+            ShowEndgameOutcome(outcome);
+        }
+
+        public void ShowEndgameOutcome(EndgameOutcome outcome)
+        {
+            if (outcome == EndgameOutcome.None) return;
+            _displayedEndgameOutcome = outcome;
+            _isEndgameModalOpen = true;
+            ClosePauseMenu(restoreSpeed: false);
+            OpenAchievementsModal(false);
+            bool isVictory = outcome == EndgameOutcome.VictorySandboxLeader || outcome == EndgameOutcome.VictoryScenarioComplete;
+            _audioManager?.PlaySfx(isVictory ? SoundEffectId.MilestoneFanfare : SoundEffectId.WarningAlert);
+            RefreshEndgameModal();
+        }
+
+        private void RefreshEndgameModal()
+        {
+            if (_endgameOverlay == null || _session == null) return;
+            _endgameOverlay.EnableInClassList("startup-overlay--hidden", !_isEndgameModalOpen);
+            if (!_isEndgameModalOpen) return;
+
+            bool isVictory = _displayedEndgameOutcome == EndgameOutcome.VictorySandboxLeader
+                || _displayedEndgameOutcome == EndgameOutcome.VictoryScenarioComplete;
+
+            _endgameModalCard?.EnableInClassList("endgame-modal--defeat", !isVictory);
+            _endgameTitleLabel?.EnableInClassList("endgame-title--defeat", !isVictory);
+
+            if (_endgameKickerLabel != null)
+            {
+                _endgameKickerLabel.text = isVictory
+                    ? Loc.Bi("KARO GAMES · SANAYİ ZAFERİ", "KARO GAMES · INDUSTRIAL VICTORY")
+                    : Loc.Bi("KARO GAMES · ŞİRKET KARNESİ", "KARO GAMES · COMPANY REPORT");
+            }
+
+            var scSpec = ScenarioCatalog.Get(_session.ActiveScenario);
+            if (_endgameTitleLabel != null)
+            {
+                _endgameTitleLabel.text = _displayedEndgameOutcome switch
+                {
+                    EndgameOutcome.VictorySandboxLeader => Loc.Bi("ZAFER! SEKTÖR LİDERİSİN!", "VICTORY! INDUSTRY LEADER!"),
+                    EndgameOutcome.VictoryScenarioComplete => Loc.Bi($"SENARYO TAMAMLANDI: {scSpec.Title}", $"SCENARIO CLEARED: {scSpec.Title}"),
+                    EndgameOutcome.DefeatBankruptcy => Loc.Bi("İFLAS — ŞİRKET KAPANDI", "BANKRUPTCY — COMPANY INSOLVENT"),
+                    _ => Loc.Bi("SENARYO SÜRESİ DOLDU", "SCENARIO DEADLINE EXPIRED")
+                };
+            }
+
+            if (_endgameSubtitleLabel != null)
+            {
+                _endgameSubtitleLabel.text = _displayedEndgameOutcome switch
+                {
+                    EndgameOutcome.VictorySandboxLeader => Loc.Bi(
+                        $"{_session.CompanyName}, tüm rakipleri geride bırakarak sektörün zirvesine yerleşti!",
+                        $"{_session.CompanyName} surpassed every rival to claim #1 in the industry!"),
+                    EndgameOutcome.VictoryScenarioComplete => Loc.Bi(
+                        $"Hedef başarıyla tamamlandı: {scSpec.GoalSummary}",
+                        $"Objective completed: {scSpec.GoalSummary}"),
+                    EndgameOutcome.DefeatBankruptcy => Loc.Bi(
+                        "Sürdürülemez nakit krizi ve ödenemeyen borçlar nedeniyle şirket tasfiye edildi.",
+                        "Sustained insolvency and unpaid debt forced company liquidation."),
+                    _ => Loc.Bi(
+                        $"Belirlenen sürede hedefe ulaşılamadı: {scSpec.GoalSummary}",
+                        $"Goal was not reached before the deadline: {scSpec.GoalSummary}")
+                };
+            }
+
+            if (_endgameSummaryHeaderLabel != null)
+            {
+                _endgameSummaryHeaderLabel.text = Loc.Bi("ŞİRKET PERFORMANS ÖZETİ", "COMPANY PERFORMANCE REPORT");
+            }
+
+            if (_endgameStatsLabel != null)
+            {
+                var input = _session.BuildScenarioEvaluationInput();
+                string diff = FactorySessionController.GetDifficultyDisplayNameTr(_session.ActiveDifficulty);
+                int achU = _session.Achievements != null ? _session.Achievements.UnlockedCount : 0;
+                int achT = _session.Achievements != null ? _session.Achievements.TotalCount : 12;
+                _endgameStatsLabel.text = Loc.Bi(
+                    $"Şirket: {_session.CompanyName} ({scSpec.Title} · {diff})\n" +
+                    $"Geçen Süre: {input.CurrentDay + 1} gün · Liderlik Sırası: #{input.PlayerRank}\n" +
+                    $"Nakit: {Loc.FormatCash(input.Cash)} · Şirket Değeri: {Loc.FormatCash(input.CompanyValue)}\n" +
+                    $"Prestij: {input.Prestige}/100 · Teslimat: {input.TotalDeliveries} · Üretim: {_session.Progression.TotalUnitsProduced:N0} adet (Ort. Kalite: {input.AverageQuality})\n" +
+                    $"Açılan Başarımlar: {achU} / {achT}",
+                    $"Company: {_session.CompanyName} ({scSpec.Title} · {diff})\n" +
+                    $"Elapsed: {input.CurrentDay + 1} days · Leaderboard Rank: #{input.PlayerRank}\n" +
+                    $"Cash: {Loc.FormatCash(input.Cash)} · Company Valuation: {Loc.FormatCash(input.CompanyValue)}\n" +
+                    $"Prestige: {input.Prestige}/100 · Deliveries: {input.TotalDeliveries} · Output: {_session.Progression.TotalUnitsProduced:N0} pcs (Avg Qual: {input.AverageQuality})\n" +
+                    $"Achievements Unlocked: {achU} / {achT}");
+            }
+
+            if (_endgameEndlessBtn != null)
+            {
+                _endgameEndlessBtn.style.display = isVictory ? DisplayStyle.Flex : DisplayStyle.None;
+                _endgameEndlessBtn.text = Loc.Bi("SONSUZ MODDA DEVAM ET", "CONTINUE ENDLESS MODE");
+            }
+            if (_endgameLoadBtn != null)
+            {
+                bool hasSave = FactorySessionController.TryGetLatestSaveSlot(out _, out _);
+                _endgameLoadBtn.style.display = !isVictory ? DisplayStyle.Flex : DisplayStyle.None;
+                _endgameLoadBtn.SetEnabled(hasSave);
+                _endgameLoadBtn.text = Loc.Bi("SON KAYDI YÜKLE", "LOAD LAST SAVE");
+            }
+            if (_endgameMainMenuBtn != null)
+            {
+                _endgameMainMenuBtn.text = Loc.Bi("ANA MENÜ", "MAIN MENU");
+            }
         }
 
         private void RefreshPauseMenu()
@@ -2530,6 +2843,20 @@ namespace FactoryTycoon.UI
                 _companyValuationLabel.text = Loc.Bi(
                     $"Şirket Değeri: {Loc.FormatCash(val)} · Sıralama: #{rank} / {prog.Rivals.Count + 1}",
                     $"Valuation: {Loc.FormatCash(val)} · Rank: #{rank} / {prog.Rivals.Count + 1}");
+            }
+
+            if (_scenarioProgressLabel != null)
+            {
+                var scSpec = ScenarioCatalog.Get(_session.ActiveScenario);
+                string progText = ScenarioEndgameEvaluator.BuildLiveProgressText(_session.BuildScenarioEvaluationInput());
+                _scenarioProgressLabel.text = $"{scSpec.Title} · {progText}";
+            }
+
+            if (_openAchievementsBtn != null)
+            {
+                _openAchievementsBtn.text = Loc.Bi(
+                    $"★ Başarımlar ({_session.Achievements.UnlockedCount}/{_session.Achievements.TotalCount})",
+                    $"★ Achievements ({_session.Achievements.UnlockedCount}/{_session.Achievements.TotalCount})");
             }
 
             if (_prestigeBreakdownLabel != null)

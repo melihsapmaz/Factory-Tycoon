@@ -60,6 +60,8 @@ namespace FactoryTycoon.Grid
         public event Action<string> OnSupplyTruckDispatched;
         public event Action<string> OnShippingTruckDispatched;
         public event Action OnSubsystemsRebuilt;
+        public event Action<EndgameOutcome> OnEndgameTriggered;
+        public event Action<AchievementDefinition> OnAchievementUnlocked;
 
         public SimulationCatalog Catalog { get; private set; }
         public EconomyBalanceConfig Balance { get; private set; }
@@ -82,10 +84,15 @@ namespace FactoryTycoon.Grid
         public UnusualEventSystem UnusualEvents { get; private set; }
         public OnboardingTutorialTracker Tutorial { get; } = new OnboardingTutorialTracker();
         public SimulationHistoryTracker History { get; } = new SimulationHistoryTracker();
+        public AchievementTracker Achievements { get; private set; }
 
         public string CompanyName { get; private set; } = "Karo Sanayi A.Ş.";
         public SectorType ActiveSector { get; private set; } = SectorType.HomeAppliances;
         public DifficultyTier ActiveDifficulty { get; private set; } = DifficultyTier.Normal;
+        public GameScenarioId ActiveScenario { get; private set; } = GameScenarioId.Sandbox;
+        public bool IsEndlessMode { get; private set; }
+        public EndgameOutcome CurrentEndgameOutcome { get; private set; } = EndgameOutcome.None;
+        public int ConsecutiveInsolventDays { get; private set; }
         public bool IsSessionStarted { get; private set; }
 
         public GameDifficultyPreset GetDifficultyPreset(DifficultyTier tier)
@@ -249,6 +256,7 @@ namespace FactoryTycoon.Grid
 
         private void Awake()
         {
+            Achievements = new AchievementTracker(usePlayerPrefs: true);
             if (!_timeController) _timeController = FindAnyObjectByType<TimeController>();
             if (!_gridSystemView) _gridSystemView = FindAnyObjectByType<GridSystemView>();
 
@@ -338,6 +346,7 @@ namespace FactoryTycoon.Grid
             Strike.OnStrikeEndedNaturally += HandleStrikeEndedNaturally;
             UnusualEvents.OnEventTriggered += HandleUnusualEventTriggered;
             Tutorial.OnTutorialCompleted += HandleTutorialCompleted;
+            Achievements.OnAchievementUnlocked += HandleAchievementUnlocked;
             OnSubsystemsRebuilt?.Invoke();
         }
 
@@ -393,13 +402,43 @@ namespace FactoryTycoon.Grid
             Strike.OnStrikeEndedNaturally -= HandleStrikeEndedNaturally;
             UnusualEvents.OnEventTriggered -= HandleUnusualEventTriggered;
             Tutorial.OnTutorialCompleted -= HandleTutorialCompleted;
+            Achievements.OnAchievementUnlocked -= HandleAchievementUnlocked;
         }
 
-        public void StartNewSession(string companyName, SectorType sector, DifficultyTier difficulty = DifficultyTier.Normal)
+        public void StartNewSession(string companyName, SectorType sector, DifficultyTier difficulty = DifficultyTier.Normal, GameScenarioId scenario = GameScenarioId.Sandbox)
         {
             CompanyName = string.IsNullOrWhiteSpace(companyName) ? "Karo Sanayi A.Ş." : companyName.Trim();
             ActiveSector = sector;
+            ActiveScenario = scenario;
+            IsEndlessMode = false;
+            CurrentEndgameOutcome = EndgameOutcome.None;
+            ConsecutiveInsolventDays = 0;
+
             ApplyDifficultyProfile(difficulty, resetCashToStarting: true);
+
+            // Apply Scenario rules (Debt Turnaround / Race to 500k / Quality Master)
+            var scSpec = ScenarioCatalog.Get(scenario);
+            if (scSpec.StartingCashOverride.HasValue)
+            {
+                Finances.RestoreCash(scSpec.StartingCashOverride.Value);
+            }
+            if (scSpec.StartsWithDebtLoan)
+            {
+                var debtLoanSpec = ScalingBalance.GetLoanPackage(LoanPackageTier.Medium);
+                Loans.RestoreState(new ActiveBankLoan(debtLoanSpec), closedLoanCount: 0, totalInterestPaid: 0);
+            }
+            else
+            {
+                Loans.RestoreState(null, closedLoanCount: 0, totalInterestPaid: 0);
+            }
+            if (scSpec.StartingMoraleOverride != 80 && Hr != null)
+            {
+                for (int i = 0; i < Hr.Employees.Count; i++)
+                {
+                    Hr.Employees[i].SetHappiness(scSpec.StartingMoraleOverride);
+                }
+            }
+
             _selectedProductId = ActiveStarterProductId;
             IsSessionStarted = true;
             _dailyGoodProduced = 0;
@@ -409,11 +448,21 @@ namespace FactoryTycoon.Grid
             RecalculatePrestigeAndMilestones();
             History.Reset(Finances.Cash, CompanyValue, TotalStaffCount, Happiness, Prestige);
             Tutorial.ResetForNewGame();
-            LogTelemetry("Oturum", $"Yeni oyun başladı: '{CompanyName}' | Sektör: {sector} | Zorluk: {GetDifficultyDisplayNameTr(difficulty)} | Başlangıç Nakit: {Finances.Cash:N0} $");
+            LogTelemetry("Oturum", $"Yeni oyun başladı: '{CompanyName}' | Senaryo: {scSpec.Title} | Sektör: {sector} | Zorluk: {GetDifficultyDisplayNameTr(difficulty)} | Başlangıç Nakit: {Finances.Cash:N0} $");
             NotifyChanged();
             OnNotification?.Invoke(Loc.Bi(
-                $"{CompanyName} ({GetDifficultyDisplayNameTr(difficulty)}) kuruldu! İlk olarak 4 zorunlu binayı 4×4 arsaya yerleştir.",
-                $"{CompanyName} ({GetDifficultyDisplayNameTr(difficulty)}) founded! Place the 4 starter buildings on your 4×4 plot."));
+                $"{CompanyName} ({scSpec.Title} · {GetDifficultyDisplayNameTr(difficulty)}) kuruldu! Hedef: {scSpec.GoalSummary}",
+                $"{CompanyName} ({scSpec.Title} · {GetDifficultyDisplayNameTr(difficulty)}) founded! Goal: {scSpec.GoalSummary}"));
+        }
+
+        public void ContinueInEndlessMode()
+        {
+            IsEndlessMode = true;
+            CurrentEndgameOutcome = EndgameOutcome.None;
+            NotifyChanged();
+            OnNotification?.Invoke(Loc.Bi(
+                "Sonsuz Mod aktif! Sanayi imparatorluğunu dilediğin kadar büyütebilirsin.",
+                "Endless Mode active! Keep expanding your industrial empire!"));
         }
 
         private void ApplyDifficultyProfile(DifficultyTier difficulty, bool resetCashToStarting)
@@ -473,6 +522,7 @@ namespace FactoryTycoon.Grid
             Strike.OnStrikeEndedNaturally += HandleStrikeEndedNaturally;
             UnusualEvents.OnEventTriggered += HandleUnusualEventTriggered;
             Tutorial.OnTutorialCompleted += HandleTutorialCompleted;
+            Achievements.OnAchievementUnlocked += HandleAchievementUnlocked;
             OnSubsystemsRebuilt?.Invoke();
         }
 
@@ -511,8 +561,18 @@ namespace FactoryTycoon.Grid
                 Hr.HireEmployee(new Employee($"emp_starter_{i + 2}", r.name, r.role, age, r.salary, stats));
             }
 
+            if (Finances.Cash <= ScenarioEndgameEvaluator.BankruptcyCashThreshold && Loans != null && Loans.HasActiveLoan)
+            {
+                ConsecutiveInsolventDays++;
+            }
+            else
+            {
+                ConsecutiveInsolventDays = 0;
+            }
+
             SyncHrEffectsToSystems();
             RecalculatePrestigeAndMilestones();
+            EvaluateEndgame();
             NotifyChanged();
             OnNotification?.Invoke(Loc.Bi(
                 $"8 kişilik başlangıç kadrosu kuruldu ({Loc.FormatCash(Hr.GetTotalPeriodPayroll())}/dönem).",
@@ -1311,8 +1371,18 @@ namespace FactoryTycoon.Grid
                 }
             }
 
+            if (Finances.Cash <= ScenarioEndgameEvaluator.BankruptcyCashThreshold && Loans != null && Loans.HasActiveLoan)
+            {
+                ConsecutiveInsolventDays++;
+            }
+            else
+            {
+                ConsecutiveInsolventDays = 0;
+            }
+
             SyncHrEffectsToSystems();
             RecalculatePrestigeAndMilestones();
+            EvaluateEndgame();
 
             int avgDailyQual = _dailyGoodProduced > 0 ? (int)Math.Round((double)_dailyQualitySum / _dailyGoodProduced) : 0;
             History.RecordDaily(new DailyHistorySample
@@ -1569,6 +1639,79 @@ namespace FactoryTycoon.Grid
                 completedLabCount: ActiveRndLabCount + ActiveProductLabCount + (HasHousingBuildingReady ? 1 : 0));
 
             Progression.EvaluateMilestones(TotalStaffCount, Finances);
+            EvaluateAchievements();
+        }
+
+        public ScenarioEvaluationInput BuildScenarioEvaluationInput()
+        {
+            int day = _timeController != null ? _timeController.Clock.CurrentDate.TotalDaysElapsed : 0;
+            int avgQual = Progression != null && Progression.TotalUnitsProduced > 0
+                ? (int)Math.Round((double)Progression.TotalQualitySum / Progression.TotalUnitsProduced)
+                : 0;
+            int rank = Progression != null ? Progression.GetPlayerRank(CompanyName, CompanyValue) : 5;
+
+            return new ScenarioEvaluationInput
+            {
+                ScenarioId = ActiveScenario,
+                CurrentDay = day,
+                Cash = Finances != null ? Finances.Cash : 0,
+                CompanyValue = CompanyValue,
+                Prestige = Prestige,
+                PlayerRank = rank,
+                TotalDeliveries = Progression != null ? Progression.TotalDeliveries : 0,
+                AverageQuality = avgQual,
+                HasActiveLoan = Loans != null && Loans.HasActiveLoan,
+                ClosedLoanCount = Loans != null ? Loans.ClosedLoanCount : 0,
+                ConsecutiveInsolventDays = ConsecutiveInsolventDays,
+                AlreadyWonEndless = IsEndlessMode
+            };
+        }
+
+        private void EvaluateAchievements()
+        {
+            if (!IsSessionStarted || Progression == null || Research == null) return;
+            int maxProdLvl = 1;
+            foreach (var pid in Research.UnlockedProducts)
+            {
+                maxProdLvl = Math.Max(maxProdLvl, Research.GetProductLevel(pid));
+            }
+
+            int rank = Progression.GetPlayerRank(CompanyName, CompanyValue);
+            Achievements.Evaluate(new AchievementEvaluationSnapshot
+            {
+                AllStarterBuildingsCompleted = AllFourStartersReady,
+                TotalDeliveries = Progression.TotalDeliveries,
+                TotalStaffCount = TotalStaffCount,
+                TotalUnitsProduced = Progression.TotalUnitsProduced,
+                HasDiscoveredRndProduct = Progression.HasDiscoveredFirstNewProduct,
+                MaxProductLevel = maxProdLvl,
+                CompanyValue = CompanyValue,
+                ClosedLoanCount = Loans != null ? Loans.ClosedLoanCount : 0,
+                FactorySiteCount = MultiFactory != null ? MultiFactory.Factories.Count : 1,
+                TotalRetailRevenue = MultiFactory != null ? MultiFactory.TotalRetailRevenue : 0,
+                TotalStrikesResolved = Strike != null ? Strike.TotalStrikesResolved : 0,
+                PlayerRank = rank
+            });
+        }
+
+        private void EvaluateEndgame()
+        {
+            if (!IsSessionStarted || CurrentEndgameOutcome != EndgameOutcome.None) return;
+            var outcome = ScenarioEndgameEvaluator.Evaluate(BuildScenarioEvaluationInput());
+            if (outcome == EndgameOutcome.None) return;
+
+            CurrentEndgameOutcome = outcome;
+            _timeController?.SetSpeed(GameSpeed.Paused);
+            OnEndgameTriggered?.Invoke(outcome);
+            NotifyChanged();
+        }
+
+        private void HandleAchievementUnlocked(AchievementDefinition ach)
+        {
+            if (ach == null) return;
+            LogTelemetry("Başarım", $"STEAM BAŞARIMI AÇILDI: [{ach.Id}] {ach.Title} — {ach.Description}");
+            OnAchievementUnlocked?.Invoke(ach);
+            OnNotification?.Invoke(Loc.Bi($"★ Başarım Açıldı: {ach.Title}!", $"★ Achievement Unlocked: {ach.Title}!"));
         }
 
         public bool TryTakeBankLoan(LoanPackageTier tier)
@@ -1763,6 +1906,9 @@ namespace FactoryTycoon.Grid
                 CompanyName = CompanyName,
                 ActiveSector = (int)ActiveSector,
                 ActiveDifficulty = (int)ActiveDifficulty,
+                ActiveScenario = (int)ActiveScenario,
+                IsEndlessMode = IsEndlessMode,
+                ConsecutiveInsolventDays = ConsecutiveInsolventDays,
                 IsSessionStarted = IsSessionStarted,
                 TotalDaysElapsed = date.TotalDaysElapsed,
                 CurrentHour = date.Hour,
@@ -1921,6 +2067,10 @@ namespace FactoryTycoon.Grid
             if (snap == null) return;
             CompanyName = string.IsNullOrWhiteSpace(snap.CompanyName) ? "Karo Sanayi A.Ş." : snap.CompanyName;
             ActiveSector = (SectorType)snap.ActiveSector;
+            ActiveScenario = (GameScenarioId)Math.Clamp(snap.ActiveScenario, 0, 3);
+            IsEndlessMode = snap.IsEndlessMode;
+            ConsecutiveInsolventDays = Math.Max(0, snap.ConsecutiveInsolventDays);
+            CurrentEndgameOutcome = EndgameOutcome.None;
             ApplyDifficultyProfile((DifficultyTier)Math.Clamp(snap.ActiveDifficulty, 0, 2), resetCashToStarting: false);
             IsSessionStarted = snap.IsSessionStarted;
             _parcelExpansionIndex = Math.Max(0, snap.ParcelExpansionCount);
@@ -2085,8 +2235,18 @@ namespace FactoryTycoon.Grid
                 }
             }
 
+            if (Finances.Cash <= ScenarioEndgameEvaluator.BankruptcyCashThreshold && Loans != null && Loans.HasActiveLoan)
+            {
+                ConsecutiveInsolventDays++;
+            }
+            else
+            {
+                ConsecutiveInsolventDays = 0;
+            }
+
             SyncHrEffectsToSystems();
             RecalculatePrestigeAndMilestones();
+            EvaluateEndgame();
             _dailyGoodProduced = 0;
             _dailyDefectProduced = 0;
             _dailyQualitySum = 0;
@@ -2131,8 +2291,18 @@ namespace FactoryTycoon.Grid
             if (Strike == null || !Strike.AcceptDemands(day, Hr)) return false;
 
             _timeController?.Clock.ClearCriticalAlert("factory_strike");
+            if (Finances.Cash <= ScenarioEndgameEvaluator.BankruptcyCashThreshold && Loans != null && Loans.HasActiveLoan)
+            {
+                ConsecutiveInsolventDays++;
+            }
+            else
+            {
+                ConsecutiveInsolventDays = 0;
+            }
+
             SyncHrEffectsToSystems();
             RecalculatePrestigeAndMilestones();
+            EvaluateEndgame();
             NotifyChanged();
             OnNotification?.Invoke(Loc.Bi(
                 $"Grev talepleri kabul edildi! Üretim yeniden başladı (Termin: {EventsBalance.StrikeDeadlineDays} gün).",
@@ -2144,8 +2314,18 @@ namespace FactoryTycoon.Grid
         {
             if (Strike == null || !Strike.RejectDemands(Hr)) return false;
 
+            if (Finances.Cash <= ScenarioEndgameEvaluator.BankruptcyCashThreshold && Loans != null && Loans.HasActiveLoan)
+            {
+                ConsecutiveInsolventDays++;
+            }
+            else
+            {
+                ConsecutiveInsolventDays = 0;
+            }
+
             SyncHrEffectsToSystems();
             RecalculatePrestigeAndMilestones();
+            EvaluateEndgame();
             NotifyChanged();
             OnNotification?.Invoke(Loc.Bi(
                 "Grev talepleri reddedildi! Üretim durmaya devam ediyor ve moral düştü.",
