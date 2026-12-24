@@ -43,6 +43,7 @@ namespace FactoryTycoon.Grid
         private CompanyFinances _finances;
         private readonly Dictionary<string, BuildingConstructionVisual> _buildingVisuals = new Dictionary<string, BuildingConstructionVisual>();
         private Func<bool> _isPointerOverUi;
+        private Func<bool> _isKeyboardBlockedByUi;
 
         private Transform _groundRoot;
         private Transform _gridOverlayRoot;
@@ -80,6 +81,11 @@ namespace FactoryTycoon.Grid
         public void SetPointerOverUiCheck(Func<bool> check)
         {
             _isPointerOverUi = check;
+        }
+
+        public void SetKeyboardBlockedByUiCheck(Func<bool> check)
+        {
+            _isKeyboardBlockedByUi = check;
         }
 
         public void BindExternalFinances(CompanyFinances externalFinances)
@@ -305,6 +311,11 @@ namespace FactoryTycoon.Grid
             var keyboard = Keyboard.current;
             var mouse = Mouse.current;
             if (keyboard == null || mouse == null)
+            {
+                return;
+            }
+
+            if (_isKeyboardBlockedByUi != null && _isKeyboardBlockedByUi())
             {
                 return;
             }

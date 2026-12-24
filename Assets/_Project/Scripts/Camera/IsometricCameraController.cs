@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -41,6 +42,17 @@ namespace FactoryTycoon.Camera
 
         private float _currentYaw;
         private float _currentDistance;
+        private Func<bool> _isKeyboardBlocked;
+        private Func<bool> _isPointerBlocked;
+
+        public void SetInputBlockChecks(Func<bool> isKeyboardBlocked, Func<bool> isPointerBlocked)
+        {
+            _isKeyboardBlocked = isKeyboardBlocked;
+            _isPointerBlocked = isPointerBlocked;
+        }
+
+        private bool IsKeyboardInputBlocked() => _isKeyboardBlocked != null && _isKeyboardBlocked();
+        private bool IsPointerInputBlocked() => _isPointerBlocked != null && _isPointerBlocked();
 
         private void Awake()
         {
@@ -76,7 +88,7 @@ namespace FactoryTycoon.Camera
             var mouse = Mouse.current;
 
             Vector2 moveInput = Vector2.zero;
-            if (keyboard != null)
+            if (keyboard != null && !IsKeyboardInputBlocked())
             {
                 if (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed) moveInput.y += 1f;
                 if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed) moveInput.y -= 1f;
@@ -95,7 +107,7 @@ namespace FactoryTycoon.Camera
                 _targetPosition += (right * moveInput.x + forward * moveInput.y) * (_panSpeed * zoomScale * dt);
             }
 
-            if (mouse != null && mouse.middleButton.isPressed)
+            if (mouse != null && mouse.middleButton.isPressed && !IsPointerInputBlocked())
             {
                 Vector2 delta = mouse.delta.ReadValue();
                 float zoomScale = Mathf.Lerp(0.5f, 1.5f, Mathf.InverseLerp(_minDistance, _maxDistance, _currentDistance));
@@ -110,13 +122,13 @@ namespace FactoryTycoon.Camera
             var keyboard = Keyboard.current;
             var mouse = Mouse.current;
 
-            if (keyboard != null)
+            if (keyboard != null && !IsKeyboardInputBlocked())
             {
                 if (keyboard.qKey.isPressed) _targetYaw -= _keyOrbitSpeed * dt;
                 if (keyboard.eKey.isPressed) _targetYaw += _keyOrbitSpeed * dt;
             }
 
-            if (mouse != null && mouse.rightButton.isPressed)
+            if (mouse != null && mouse.rightButton.isPressed && !IsPointerInputBlocked())
             {
                 float deltaX = mouse.delta.ReadValue().x;
                 _targetYaw += deltaX * _mouseOrbitSensitivity;
@@ -126,7 +138,7 @@ namespace FactoryTycoon.Camera
         private void ReadZoomInput()
         {
             var mouse = Mouse.current;
-            if (mouse == null)
+            if (mouse == null || IsPointerInputBlocked())
             {
                 return;
             }

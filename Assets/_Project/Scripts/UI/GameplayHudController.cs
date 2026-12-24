@@ -35,7 +35,27 @@ namespace FactoryTycoon.UI
         public event Action OnUiClickSfx;
 
         public VisualElement Root { get; private set; }
-        public bool IsPointerOverHud => _pointerHoverDepth > 0 || (_session != null && !_session.IsSessionStarted) || _isStrikeModalOpen;
+        public bool IsModalBlockingWorld =>
+            (_session != null && !_session.IsSessionStarted)
+            || _isShowingNewGameSetup
+            || _isStrikeModalOpen;
+
+        public bool IsPointerOverHud => _pointerHoverDepth > 0 || IsModalBlockingWorld;
+
+        public bool IsKeyboardCapturedByUi
+        {
+            get
+            {
+                if (IsModalBlockingWorld) return true;
+                var focused = Root?.panel?.focusController?.focusedElement as VisualElement;
+                while (focused != null)
+                {
+                    if (focused is TextField || focused is TextInputBaseField<string>) return true;
+                    focused = focused.parent;
+                }
+                return false;
+            }
+        }
 
         // Top HUD
         private Label _dateMainLabel;
@@ -1223,10 +1243,16 @@ namespace FactoryTycoon.UI
             if (_gridSystemView != null)
             {
                 _gridSystemView.SetPointerOverUiCheck(() => IsPointerOverHud);
+                _gridSystemView.SetKeyboardBlockedByUiCheck(() => IsKeyboardCapturedByUi);
                 _gridSystemView.OnBuildModeChanged += HandleBuildModeChanged;
                 _gridSystemView.OnSelectedBuildingChanged += HandleSelectedBuildingChanged;
                 _gridSystemView.OnBuildingInspected += HandleBuildingInspected;
                 _gridSystemView.OnPlacementFeedback += ShowToast;
+            }
+
+            if (_cameraController != null)
+            {
+                _cameraController.SetInputBlockChecks(() => IsKeyboardCapturedByUi, () => IsPointerOverHud);
             }
 
             if (_session != null)
@@ -1251,10 +1277,16 @@ namespace FactoryTycoon.UI
             if (_gridSystemView != null)
             {
                 _gridSystemView.SetPointerOverUiCheck(null);
+                _gridSystemView.SetKeyboardBlockedByUiCheck(null);
                 _gridSystemView.OnBuildModeChanged -= HandleBuildModeChanged;
                 _gridSystemView.OnSelectedBuildingChanged -= HandleSelectedBuildingChanged;
                 _gridSystemView.OnBuildingInspected -= HandleBuildingInspected;
                 _gridSystemView.OnPlacementFeedback -= ShowToast;
+            }
+
+            if (_cameraController != null)
+            {
+                _cameraController.SetInputBlockChecks(null, null);
             }
 
             if (_session != null)
