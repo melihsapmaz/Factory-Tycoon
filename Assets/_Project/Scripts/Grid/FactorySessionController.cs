@@ -347,6 +347,8 @@ namespace FactoryTycoon.Grid
             UnusualEvents.OnEventTriggered += HandleUnusualEventTriggered;
             Tutorial.OnTutorialCompleted -= HandleTutorialCompleted;
             Tutorial.OnTutorialCompleted += HandleTutorialCompleted;
+            Achievements.OnAchievementUnlocked -= HandleAchievementUnlocked;
+            Achievements.OnAchievementUnlocked += HandleAchievementUnlocked;
             OnSubsystemsRebuilt?.Invoke();
         }
 
