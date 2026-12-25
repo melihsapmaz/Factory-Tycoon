@@ -17,8 +17,8 @@ namespace FactoryTycoon.Camera
         [Header("Pan")]
         [SerializeField, Min(1f)] private float _panSpeed = 28f;
         [SerializeField, Min(0.01f)] private float _dragPanSensitivity = 0.048f;
-        [SerializeField] private Vector2 _boundsMin = new Vector2(-150f, -135f);
-        [SerializeField] private Vector2 _boundsMax = new Vector2(205f, 185f);
+        [SerializeField] private Vector2 _boundsMin = new Vector2(-108f, -98f);
+        [SerializeField] private Vector2 _boundsMax = new Vector2(164f, 148f);
 
         [Header("360° Orbit")]
         [SerializeField, Min(10f)] private float _keyOrbitSpeed = 95f;
@@ -27,11 +27,11 @@ namespace FactoryTycoon.Camera
 
         [Header("Zoom")]
         [SerializeField, Min(4f)] private float _minDistance = 12f;
-        [SerializeField, Min(10f)] private float _maxDistance = 175f;
+        [SerializeField, Min(10f)] private float _maxDistance = 148f;
         [SerializeField] private float _initialDistance = 32f;
         [SerializeField, Min(0.5f)] private float _zoomStep = 5f;
         [SerializeField, Range(25f, 75f)] private float _minPitch = 36f;
-        [SerializeField, Range(25f, 75f)] private float _maxPitch = 66f;
+        [SerializeField, Range(25f, 75f)] private float _maxPitch = 64f;
 
         [Header("Smoothing")]
         [SerializeField, Min(1f)] private float _smoothSharpness = 12f;

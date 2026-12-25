@@ -1034,17 +1034,17 @@ MonoBehaviour:
   _cameraTransform: {fileID: 1037090207}
   _panSpeed: 28
   _dragPanSensitivity: 0.048
-  _boundsMin: {x: -150, y: -135}
-  _boundsMax: {x: 205, y: 185}
+  _boundsMin: {x: -108, y: -98}
+  _boundsMax: {x: 164, y: 148}
   _keyOrbitSpeed: 95
   _mouseOrbitSensitivity: 0.28
   _initialYaw: -45
   _minDistance: 12
-  _maxDistance: 175
+  _maxDistance: 148
   _initialDistance: 32
   _zoomStep: 5
   _minPitch: 36
-  _maxPitch: 66
+  _maxPitch: 64
   _smoothSharpness: 12
 --- !u!4 &1635540486
 Transform:

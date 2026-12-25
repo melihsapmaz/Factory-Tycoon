@@ -6,10 +6,13 @@ namespace FactoryTycoon.Grid
 {
     /// <summary>
     /// Procedural 5x-scale organic Organized Industrial Zone (OSB) metropolis surrounding the player's parcels.
-    /// Features natural un-tinted Kenney industrial buildings, landscaped circular roundabouts,
-    /// a sweeping curved elevated ring expressway with sloped ramps and piers, a meandering curved industrial canal
-    /// with arched bridges, rolling low-poly pine-forested hills with hilltop wind turbines,
-    /// and wooded green unpurchased player reserve meadows with juicy clearing animations upon purchase.
+    /// Strict zero-overlap architectural guarantees:
+    /// - Zero roads or bridges ever pass over or through any building.
+    /// - Zero buildings ever touch or sit buried inside any hill slope.
+    /// - Zero chopped-off dead-end road stubs at map edges (all avenues terminate cleanly at perimeter boulevards).
+    /// - Closed 360-degree curved outer Ring Parkway in its own green corridor + 8 landscaped roundabouts
+    ///   + meandering curved industrial canal with arched bridges + pine-forested valley hills with hilltop wind turbines.
+    /// - Natural un-tinted Kenney building materials & wooded green player reserve lots with purchase clearing animation.
     /// </summary>
     public sealed class IndustrialEnvironmentBuilder : MonoBehaviour
     {
@@ -54,10 +57,10 @@ namespace FactoryTycoon.Grid
             public bool Cleared;
         }
 
-        // Core & expanded avenues — note Road_E2 (X=130.5) is replaced by the sweeping Curved Industrial Canal!
+        // Clean bounded avenue grid (no dangling outer stubs!)
+        // Horizontal avenues span strictly from Road_W3 (-108) to Road_E3 (+164.5)
         private static readonly RoadSpec[] HorizontalAvenues =
         {
-            new RoadSpec("Road_S4", -130f, 7f),
             new RoadSpec("Road_S3", -99f, 7f),
             new RoadSpec("Road_S2", -68f, 7f),
             new RoadSpec("Road_S1", -37f, 7f),
@@ -69,21 +72,20 @@ namespace FactoryTycoon.Grid
             new RoadSpec("Road_N3", 148f, 7f)
         };
 
+        // Vertical avenues span strictly from Road_S3 (-99) to Road_N3 (+148)
+        // Wide gap [100..161] is the meandering Curved Industrial Canal & Waterfront Parkway!
         private static readonly RoadSpec[] VerticalAvenues =
         {
-            new RoadSpec("Road_W4", -142f, 7f),
             new RoadSpec("Road_W3", -108f, 7f),
             new RoadSpec("Road_W2", -74f, 7f),
             new RoadSpec("Road_W1", -40f, 7f),
             new RoadSpec("Road_WestMain", -6f, 7f),
             new RoadSpec("Road_EastMain", 62.5f, 7f),
             new RoadSpec("Road_E1", 96.5f, 7f),
-            // X ~ 130.5 is the sweeping Curved Industrial Canal!
-            new RoadSpec("Road_E3", 164.5f, 7f),
-            new RoadSpec("Road_E4", 198.5f, 7f)
+            new RoadSpec("Road_E3", 164.5f, 7f)
         };
 
-        // 6 Landscaped Circular Roundabouts framing the player's industrial hub
+        // 8 Landscaped Circular Roundabouts at major interior junctions
         private static readonly Vector2[] RoundaboutCenters =
         {
             new Vector2(-40f, -6f),
@@ -91,42 +93,49 @@ namespace FactoryTycoon.Grid
             new Vector2(-40f, 55f),
             new Vector2(96.5f, -6f),
             new Vector2(96.5f, 23.75f),
-            new Vector2(96.5f, 55f)
+            new Vector2(96.5f, 55f),
+            new Vector2(-74f, -37f),
+            new Vector2(-74f, 86f)
         };
 
-        // Rolling low-poly green hills & scenic wind-turbine ridges framing the 5x industrial valley
+        // Rolling pine-forested valley rim hills positioned STRICTLY OUTSIDE the Ring Parkway (zero overlap with roads/buildings/canal!)
         private static readonly HillSpec[] ValleyHills =
         {
-            // North-West Wind Energy Ridge
-            new HillSpec(new Vector3(-165f, 0f, 175f), 58f, 52f, 17f, 11, withWindTurbines: true),
-            new HillSpec(new Vector3(-92f, 0f, 188f), 56f, 44f, 15f, 19, withWindTurbines: true),
-            new HillSpec(new Vector3(-195f, 0f, 92f), 46f, 54f, 13.5f, 23, withWindTurbines: true),
+            // West Valley Rim (max skirt reaches X ~ -158, 17m clear of Ring Parkway at X = -136)
+            new HillSpec(new Vector3(-212f, 0f,  155f), 44f, 48f, 16.5f, 11, withWindTurbines: true),
+            new HillSpec(new Vector3(-214f, 0f,   56f), 44f, 52f, 14.5f, 19, withWindTurbines: true),
+            new HillSpec(new Vector3(-212f, 0f,  -44f), 44f, 50f, 15.0f, 23, withWindTurbines: false),
+            new HillSpec(new Vector3(-208f, 0f, -142f), 44f, 48f, 16.0f, 29, withWindTurbines: true),
 
-            // North & North-East Forested Ridges
-            new HillSpec(new Vector3(12f, 0f, 198f), 64f, 42f, 14f, 31, withWindTurbines: true),
-            new HillSpec(new Vector3(115f, 0f, 202f), 54f, 44f, 12.5f, 37, withWindTurbines: false),
-            new HillSpec(new Vector3(215f, 0f, 178f), 58f, 52f, 16.5f, 43, withWindTurbines: true),
+            // North Valley Rim (max skirt reaches Z ~ +193, 13m clear of Ring Parkway at Z = +175; leaves X=[108..154] Canal Gap open!)
+            new HillSpec(new Vector3(-134f, 0f, 242f), 46f, 40f, 15.5f, 31, withWindTurbines: true),
+            new HillSpec(new Vector3( -44f, 0f, 244f), 48f, 40f, 14.0f, 37, withWindTurbines: true),
+            new HillSpec(new Vector3(  44f, 0f, 242f), 46f, 40f, 15.0f, 41, withWindTurbines: false),
+            new HillSpec(new Vector3( 212f, 0f, 240f), 46f, 42f, 16.0f, 43, withWindTurbines: true),
 
-            // Far-East & South-East Rolling Valley Hills
-            new HillSpec(new Vector3(235f, 0f, 65f), 46f, 56f, 13f, 53, withWindTurbines: false),
-            new HillSpec(new Vector3(232f, 0f, -52f), 48f, 54f, 12f, 59, withWindTurbines: true),
-            new HillSpec(new Vector3(198f, 0f, -152f), 56f, 48f, 14.5f, 67, withWindTurbines: false),
+            // East Valley Rim (max skirt reaches X ~ +214, 16m clear of Ring Parkway at X = +194)
+            new HillSpec(new Vector3( 268f, 0f,  144f), 44f, 48f, 15.5f, 53, withWindTurbines: true),
+            new HillSpec(new Vector3( 270f, 0f,   46f), 44f, 52f, 13.5f, 59, withWindTurbines: false),
+            new HillSpec(new Vector3( 268f, 0f,  -52f), 44f, 50f, 14.5f, 61, withWindTurbines: true),
+            new HillSpec(new Vector3( 264f, 0f, -148f), 44f, 48f, 15.0f, 67, withWindTurbines: false),
 
-            // South & South-West Pine Hills
-            new HillSpec(new Vector3(58f, 0f, -168f), 62f, 42f, 12.5f, 71, withWindTurbines: false),
-            new HillSpec(new Vector3(-62f, 0f, -165f), 60f, 44f, 13.5f, 79, withWindTurbines: false),
-            new HillSpec(new Vector3(-188f, 0f, -142f), 56f, 52f, 16f, 83, withWindTurbines: true),
-            new HillSpec(new Vector3(-198f, 0f, -22f), 44f, 58f, 12.5f, 89, withWindTurbines: false),
+            // South Valley Rim (max skirt reaches Z ~ -147, 15m clear of Ring Parkway at Z = -127; leaves Canal Gap open!)
+            new HillSpec(new Vector3(-130f, 0f, -196f), 46f, 40f, 14.5f, 71, withWindTurbines: false),
+            new HillSpec(new Vector3( -40f, 0f, -198f), 48f, 40f, 13.5f, 79, withWindTurbines: false),
+            new HillSpec(new Vector3(  48f, 0f, -196f), 44f, 40f, 14.0f, 83, withWindTurbines: true),
+            new HillSpec(new Vector3( 206f, 0f, -194f), 44f, 42f, 15.5f, 89, withWindTurbines: false),
 
-            // Gentle Mid-City Landscaped Green Park Berms (adds organic elevation right next to the canal!)
-            new HillSpec(new Vector3(110f, 0f, 70f), 11f, 9f, 2.4f, 97, withWindTurbines: false),
-            new HillSpec(new Vector3(150f, 0f, -22f), 11f, 9f, 2.6f, 103, withWindTurbines: false)
+            // Two small, strictly-bounded Waterfront Park Berms nestled inside the wide Canal greenbelt
+            new HillSpec(new Vector3(110f, 0f,  70.5f), 6.5f, 6.0f, 2.0f, 97, withWindTurbines: false),
+            new HillSpec(new Vector3(150f, 0f, -21.5f), 6.5f, 6.0f, 2.0f, 103, withWindTurbines: false)
         };
 
-        private const float RoadXMin = -182f;
-        private const float RoadXMax = 228f;
-        private const float RoadZMin = -162f;
-        private const float RoadZMax = 180f;
+        private const float GridXMin = -108f;
+        private const float GridXMax = 164.5f;
+        private const float GridZMin = -99f;
+        private const float GridZMax = 148f;
+        private const float GridHalfRoad = 3.5f;
+
         private const float RoundaboutOuterRadius = 7.4f;
         private const float RoundaboutInnerRadius = 3.2f;
         private const float CanalWaterWidth = 14.5f;
@@ -164,8 +173,9 @@ namespace FactoryTycoon.Grid
         private Transform _reserveNatureRoot;
         private readonly List<Light> _streetLampLights = new List<Light>();
         private readonly List<ReserveNatureItem> _reserveNatureItems = new List<ReserveNatureItem>();
-        private readonly List<Vector3[]> _curvedTrafficRoutes = new List<Vector3[]>();
+        private readonly List<Vector3[]> _closedRingHighwayLanes = new List<Vector3[]>();
         private readonly List<Vector3[]> _roundaboutTrafficLoops = new List<Vector3[]>();
+        private Vector3[] _ringParkwayCenterline;
 
         private Material _lampEmissiveMat;
         private Material _runtimeWindowMat;
@@ -181,10 +191,11 @@ namespace FactoryTycoon.Grid
         public IReadOnlyList<Light> StreetLampLights => _streetLampLights;
         public Material StreetLampEmissiveMaterial => _lampEmissiveMat;
         public Material RuntimeWindowMaterial => _runtimeWindowMat;
-        public IReadOnlyList<Vector3[]> CurvedTrafficRoutes => _curvedTrafficRoutes;
+        public IReadOnlyList<Vector3[]> ClosedRingHighwayLanes => _closedRingHighwayLanes;
         public IReadOnlyList<Vector3[]> RoundaboutTrafficLoops => _roundaboutTrafficLoops;
+        public static IReadOnlyList<Vector2> GetRoundaboutCenters() => RoundaboutCenters;
 
-        public static float SampleCanalCenterX(float z) => 130.5f + Mathf.Sin(z * 0.022f) * 13.5f;
+        public static float SampleCanalCenterX(float z) => 130.5f + Mathf.Sin(z * 0.022f) * 12.5f;
 
         private void Awake()
         {
@@ -249,8 +260,9 @@ namespace FactoryTycoon.Grid
 
             _streetLampLights.Clear();
             _reserveNatureItems.Clear();
-            _curvedTrafficRoutes.Clear();
+            _closedRingHighwayLanes.Clear();
             _roundaboutTrafficLoops.Clear();
+            _ringParkwayCenterline = null;
             _treeSpawnCounter = 0;
             _neighborSpawnCounter = 0;
 
@@ -259,45 +271,46 @@ namespace FactoryTycoon.Grid
             _envRoot = new GameObject("IndustrialZoneEnvironment").transform;
             _envRoot.SetParent(transform, false);
 
-            // 1. 5x-Expanded Lush Grass Valley Floor (540m x 500m = 270,000 m², top at Y = -0.06)
-            CreateBox("WorldBaseGrassPlane", new Vector3(28f, -0.16f, 24.5f), new Vector3(540f, 0.2f, 500f), _runtimeGrassMat);
+            // 1. 5.5x-Expanded Lush Grass Valley Floor (560m x 520m = 291,200 m², top at Y = -0.06)
+            CreateBox("WorldBaseGrassPlane", new Vector3(28f, -0.16f, 24.5f), new Vector3(560f, 0.2f, 520f), _runtimeGrassMat);
 
-            // 2. Rolling Low-Poly Hills & Scenic Wind-Turbine Ridges framing the industrial valley
+            // 2. Rolling Low-Poly Valley Rim Hills & Hilltop Wind Turbines (strictly outside all roads & buildings!)
             BuildRollingHillsAndForests();
 
-            // 3. Sweeping Curved Industrial Canal (S-curve through East corridor)
+            // 3. Meandering Curved Industrial Canal flowing naturally between the North & South Valley Hills
             BuildIndustrialCanal();
 
-            // 4. Primary Avenue Grid (with clean roundabout gaps & arched bridges over the canal!)
+            // 4. Clean Bounded Avenue Grid (zero dangling outer stubs, clean arched bridges over the canal!)
             for (int i = 0; i < HorizontalAvenues.Length; i++)
             {
-                BuildHorizontalRoadWithBridges(HorizontalAvenues[i]);
+                bool isOuterSouth = i == 0;
+                bool isOuterNorth = i == HorizontalAvenues.Length - 1;
+                BuildHorizontalRoadWithBridges(HorizontalAvenues[i], isOuterSouth, isOuterNorth);
             }
 
             for (int i = 0; i < VerticalAvenues.Length; i++)
             {
-                BuildVerticalRoad(VerticalAvenues[i]);
+                bool isOuterWest = i == 0;
+                bool isOuterEast = i == VerticalAvenues.Length - 1;
+                BuildVerticalRoad(VerticalAvenues[i], isOuterWest, isOuterEast);
             }
 
-            // 5. Six Landscaped Circular Roundabouts + Orbiting Traffic Loops
+            // 5. Eight Landscaped Circular Roundabouts + Orbiting Traffic Loops
             BuildRoundabouts();
 
-            // 6. Sweeping Curved Elevated Ring Expressway (sloped ramps -> 6.4m curved viaduct -> piers -> double lamps!)
-            BuildElevatedRingExpressway();
+            // 6. Closed 360° Curved Outer Ring Parkway (dedicated tree-lined green corridor, arched bridges over canal, ZERO buildings underneath!)
+            BuildClosedCurvedRingParkway();
 
-            // 7. Smooth Curved Southern Bypass Parkway
-            BuildCurvedSouthernBypass();
-
-            // 8. Zebra Crosswalks & Realistic Traffic Lights at core junctions
+            // 7. Zebra Crosswalks & Realistic Traffic Lights at core junctions
             BuildCrosswalksAndTrafficLights();
 
-            // 9. Core Player Strip Boulevard Landscaping (trees, bushes, curved & double streetlamps)
+            // 8. Core Player Strip Boulevard Landscaping (trees, bushes, curved streetlamps)
             BuildCoreBoulevardLandscaping();
 
-            // 10. Wooded Green Unpurchased Player Reserve Meadows (Exp1..3, F2, F3, F4, central park)
+            // 9. Wooded Green Unpurchased Player Reserve Meadows (Exp1..3, F2, F3, F4, central greenbelt)
             BuildWoodedPlayerReserveMeadows();
 
-            // 11. Populate ALL surrounding non-hill, non-canal industrial city blocks with crisp ORIGINAL Kenney buildings!
+            // 10. Populate ALL valid industrial city blocks (strictly validated clear of hills, canal, roundabouts & Ring Parkway!)
             PopulateMetropolisBlocks();
         }
 
@@ -318,7 +331,6 @@ namespace FactoryTycoon.Grid
             EnableInstancing(_roadWhiteMaterial);
             EnableInstancing(_anthraciteMaterial);
 
-            // Rich emerald meadow green for sculpted rolling hills so slopes contrast crisply against valley floor
             _runtimeHillGrassMat = new Material(_grassMaterial != null ? _grassMaterial : _runtimeGrassMat);
             _runtimeHillGrassMat.name = "M_RuntimeHillGrass";
             _runtimeHillGrassMat.enableInstancing = true;
@@ -327,7 +339,6 @@ namespace FactoryTycoon.Grid
                 _runtimeHillGrassMat.SetColor("_BaseColor", new Color(0.42f, 0.72f, 0.30f, 1f));
             }
 
-            // Vivid deep blue-teal industrial canal water with glossy sunlight reflections
             _runtimeWaterMat = new Material(_steelBlueMaterial != null ? _steelBlueMaterial : _glassMaterial);
             _runtimeWaterMat.name = "M_RuntimeCanalWater";
             _runtimeWaterMat.enableInstancing = true;
@@ -336,16 +347,9 @@ namespace FactoryTycoon.Grid
             {
                 _runtimeWaterMat.SetColor("_BaseColor", new Color(0.10f, 0.52f, 0.76f, 1f));
             }
-            if (_runtimeWaterMat.HasProperty("_Smoothness"))
-            {
-                _runtimeWaterMat.SetFloat("_Smoothness", 0.90f);
-            }
-            if (_runtimeWaterMat.HasProperty("_Metallic"))
-            {
-                _runtimeWaterMat.SetFloat("_Metallic", 0.08f);
-            }
+            if (_runtimeWaterMat.HasProperty("_Smoothness")) _runtimeWaterMat.SetFloat("_Smoothness", 0.90f);
+            if (_runtimeWaterMat.HasProperty("_Metallic")) _runtimeWaterMat.SetFloat("_Metallic", 0.08f);
 
-            // Warm sandy earth dust material for parcel purchase clearing animations
             _runtimeDustMat = new Material(_concreteMaterial != null ? _concreteMaterial : _woodTrunkMaterial);
             _runtimeDustMat.name = "M_RuntimeClearingDust";
             _runtimeDustMat.enableInstancing = true;
@@ -375,8 +379,6 @@ namespace FactoryTycoon.Grid
             _reserveNatureRoot = new GameObject("WoodedPlayerReserveMeadows").transform;
             _reserveNatureRoot.SetParent(_envRoot, false);
 
-            // Unpurchased expansion plots & Factory #2/#3/#4 lots start as lush green wooded meadows!
-            // Starter 4x4 [0..16, 0..16] is left clear because GridSystemView paves it immediately.
             var reserveZones = new Rect[]
             {
                 new Rect(16f, 0f, 8f, 16f),    // Exp1 (2x4)
@@ -390,15 +392,13 @@ namespace FactoryTycoon.Grid
 
             for (int zIdx = 0; zIdx < reserveZones.Length; zIdx++)
             {
-                var rect = reserveZones[zIdx];
-                PopulateWoodedMeadowRect(rect, zIdx);
+                PopulateWoodedMeadowRect(reserveZones[zIdx], zIdx);
             }
         }
 
         private void PopulateWoodedMeadowRect(Rect rect, int zoneSeed)
         {
-            // Subtle wooden corner stakes marking purchasable industrial meadow boundary
-            float inset = 0.65f;
+            float inset = 1.0f;
             Vector3[] corners =
             {
                 new Vector3(rect.xMin + inset, 0.25f, rect.yMin + inset),
@@ -412,7 +412,6 @@ namespace FactoryTycoon.Grid
                 _reserveNatureItems.Add(new ReserveNatureItem { Transform = stake.transform, WorldPos = corners[c] });
             }
 
-            // Organic clustered trees & bushes inside the green meadow
             int cols = Mathf.Max(2, Mathf.RoundToInt(rect.width / 4.2f));
             int rows = Mathf.Max(3, Mathf.RoundToInt(rect.height / 4.2f));
             float stepX = (rect.width - 2.4f) / cols;
@@ -423,7 +422,7 @@ namespace FactoryTycoon.Grid
                 for (int c = 0; c < cols; c++)
                 {
                     int h = ComputeBlockHash(zoneSeed * 17 + c, r * 13 + zoneSeed);
-                    if (h % 5 == 0) continue; // natural grassy clearing patches!
+                    if (h % 5 == 0) continue;
 
                     float jitterX = ((h % 100) / 100f - 0.5f) * stepX * 0.55f;
                     float jitterZ = (((h / 100) % 100) / 100f - 0.5f) * stepZ * 0.55f;
@@ -431,15 +430,9 @@ namespace FactoryTycoon.Grid
                     float wz = Mathf.Clamp(rect.yMin + 1.4f + (r + 0.5f) * stepZ + jitterZ, rect.yMin + 1.1f, rect.yMax - 1.1f);
                     Vector3 pos = new Vector3(wx, -0.06f, wz);
 
-                    GameObject itemGo;
-                    if (h % 3 == 0 && _bushPrefabs != null && _bushPrefabs.Length > 0)
-                    {
-                        itemGo = SpawnBush(_reserveNatureRoot, pos, 0.85f + (h % 4) * 0.14f, (h * 37f) % 360f);
-                    }
-                    else
-                    {
-                        itemGo = SpawnTree(_reserveNatureRoot, pos, 0.85f + (h % 5) * 0.10f);
-                    }
+                    GameObject itemGo = (h % 3 == 0 && _bushPrefabs != null && _bushPrefabs.Length > 0)
+                        ? SpawnBush(_reserveNatureRoot, pos, 0.85f + (h % 4) * 0.14f, (h * 37f) % 360f)
+                        : SpawnTree(_reserveNatureRoot, pos, 0.85f + (h % 5) * 0.10f);
 
                     if (itemGo != null)
                     {
@@ -449,14 +442,10 @@ namespace FactoryTycoon.Grid
             }
         }
 
-        /// <summary>
-        /// Clears wooded trees, bushes, and boundary stakes inside a newly purchased player parcel.
-        /// Plays a lively clearing animation with wobble/shrink + rising dust & leaf puffs when animate == true.
-        /// </summary>
         public void ClearReserveParcel(Rect worldRect, bool animate)
         {
             var toClear = new List<ReserveNatureItem>();
-            float pad = 0.55f;
+            float pad = 0.45f;
             for (int i = 0; i < _reserveNatureItems.Count; i++)
             {
                 var item = _reserveNatureItems[i];
@@ -500,12 +489,10 @@ namespace FactoryTycoon.Grid
                     startScales[i] = items[i].Transform.localScale;
                     startRots[i] = items[i].Transform.localRotation;
                 }
-                // Stagger wave sweep across the parcel from West to East
                 float nx = Mathf.InverseLerp(worldRect.xMin, worldRect.xMax, items[i].WorldPos.x);
                 delays[i] = nx * 0.35f + (i % 4) * 0.04f;
             }
 
-            // Spawn earthy dust & green foliage puffs as trees clear
             var puffs = new List<(Transform tf, Vector3 vel, float delay, float startScale)>();
             var puffHolder = new GameObject("ParcelClearingDustFX").transform;
             puffHolder.SetParent(_envRoot, false);
@@ -530,7 +517,6 @@ namespace FactoryTycoon.Grid
                 float dt = Time.unscaledDeltaTime;
                 elapsed += dt;
 
-                // Shrink & pop each tree/bush cleanly
                 for (int i = 0; i < items.Count; i++)
                 {
                     var tf = items[i].Transform;
@@ -544,7 +530,6 @@ namespace FactoryTycoon.Grid
                         continue;
                     }
 
-                    // Tiny upward pop at t=0.18 then snappy shrink to 0 with slight tilt
                     float scaleFactor = localT < 0.22f
                         ? Mathf.Lerp(1f, 1.14f, localT / 0.22f)
                         : Mathf.Lerp(1.14f, 0f, Mathf.SmoothStep(0f, 1f, (localT - 0.22f) / 0.78f));
@@ -552,7 +537,6 @@ namespace FactoryTycoon.Grid
                     tf.localRotation = startRots[i] * Quaternion.Euler(localT * 18f, 0f, localT * 12f);
                 }
 
-                // Animate dust & leaf puffs drifting upward and shrinking out
                 for (int i = 0; i < puffs.Count; i++)
                 {
                     var pf = puffs[i];
@@ -565,8 +549,7 @@ namespace FactoryTycoon.Grid
                     }
                     pf.tf.position += pf.vel * dt * (1f - localT * 0.55f);
                     pf.tf.Rotate(65f * dt, 95f * dt, 45f * dt);
-                    float puffSize = Mathf.Sin(localT * Mathf.PI) * pf.startScale;
-                    pf.tf.localScale = Vector3.one * puffSize;
+                    pf.tf.localScale = Vector3.one * (Mathf.Sin(localT * Mathf.PI) * pf.startScale);
                 }
 
                 yield return null;
@@ -579,7 +562,7 @@ namespace FactoryTycoon.Grid
             if (puffHolder != null) Destroy(puffHolder.gameObject);
         }
 
-        // ==================== ORGANIC HILLS, CANAL, CURVED EXPRESSWAY & ROUNDABOUTS ====================
+        // ==================== ORGANIC VALLEY HILLS, CANAL, CURVED RING PARKWAY & ROUNDABOUTS ====================
 
         private void BuildRollingHillsAndForests()
         {
@@ -599,29 +582,27 @@ namespace FactoryTycoon.Grid
                     h.Seed,
                     _runtimeHillGrassMat);
 
-                // Scatter natural pine & oak groves grounded flush onto the hill slope
-                int treeCount = h.PeakHeight > 8f ? 18 : 5;
+                int treeCount = h.PeakHeight > 8f ? 18 : 4;
                 for (int t = 0; t < treeCount; t++)
                 {
                     int th = ComputeBlockHash(i * 31 + t, h.Seed + t * 7);
                     float ang = (th % 360) * Mathf.Deg2Rad;
-                    float radial = 0.22f + ((th / 360) % 58) / 100f; // 0.22..0.80 of hill radius
+                    float radial = 0.18f + ((th / 360) % 58) / 100f;
                     float wx = h.Center.x + Mathf.Cos(ang) * h.RadiusX * radial;
                     float wz = h.Center.z + Mathf.Sin(ang) * h.RadiusZ * radial;
-                    if (IsNearAnyRoadOrCanal(wx, wz, 7.5f)) continue;
+                    if (IsNearCanal(wx, wz, 5.5f)) continue;
 
                     float wy = ProceduralRoadMeshBuilder.SampleHillHeight(h.Center, h.RadiusX, h.RadiusZ, h.PeakHeight, h.Seed, wx, wz);
                     SpawnTree(hillsRoot, new Vector3(wx, wy - 0.12f, wz), 1.05f + (th % 4) * 0.18f);
                 }
 
-                // Scenic wind turbines perched dramatically along tall valley ridge crests!
                 if (h.WithWindTurbines && _windTurbinePrefab != null)
                 {
-                    int turbineCount = h.PeakHeight >= 15f ? 3 : 2;
+                    int turbineCount = h.PeakHeight >= 15.5f ? 3 : 2;
                     for (int w = 0; w < turbineCount; w++)
                     {
-                        float offsetX = (w - (turbineCount - 1) * 0.5f) * 18f;
-                        float offsetZ = ((w % 2) - 0.5f) * 10f;
+                        float offsetX = (w - (turbineCount - 1) * 0.5f) * 16f;
+                        float offsetZ = ((w % 2) - 0.5f) * 9f;
                         float wx = h.Center.x + offsetX;
                         float wz = h.Center.z + offsetZ;
                         float wy = ProceduralRoadMeshBuilder.SampleHillHeight(h.Center, h.RadiusX, h.RadiusZ, h.PeakHeight, h.Seed, wx, wz);
@@ -641,7 +622,7 @@ namespace FactoryTycoon.Grid
         private void BuildIndustrialCanal()
         {
             var pts = new List<Vector3>();
-            for (float z = RoadZMin - 24f; z <= RoadZMax + 24f; z += 10f)
+            for (float z = -234f; z <= 284f; z += 10f)
             {
                 pts.Add(new Vector3(SampleCanalCenterX(z), 0f, z));
             }
@@ -654,14 +635,15 @@ namespace FactoryTycoon.Grid
                 _runtimeWaterMat,
                 _runtimeConcreteMat);
 
-            // Scenic waterside trees along both embankments clear of crossing bridges
-            for (float z = -125f; z <= 145f; z += 16f)
+            // Waterside trees lining the curved green embankments cleanly clear of every bridge!
+            for (float z = -145f; z <= 195f; z += 15f)
             {
                 if (IsNearAnyHorizontalRoad(z, 9.5f)) continue;
+                if (Mathf.Abs(z - 175f) < 11f || Mathf.Abs(z - (-126f)) < 11f) continue; // clear of Ring Parkway bridges
                 float cx = SampleCanalCenterX(z);
                 float bankDist = CanalWaterWidth * 0.5f + 3.2f;
                 SpawnTree(_envRoot, new Vector3(cx - bankDist, -0.06f, z), 0.96f);
-                SpawnTree(_envRoot, new Vector3(cx + bankDist, -0.06f, z + 6f), 0.94f);
+                SpawnTree(_envRoot, new Vector3(cx + bankDist, -0.06f, z + 5.5f), 0.94f);
             }
         }
 
@@ -681,7 +663,6 @@ namespace FactoryTycoon.Grid
                     _roadWhiteMaterial,
                     _runtimeGrassMat);
 
-                // Lush green center island with central oak tree, bushes, and double streetlamp!
                 SpawnTree(rb, new Vector3(0.7f, 0.05f, 0.5f), 0.95f);
                 SpawnBush(rb, new Vector3(-1.1f, 0.05f, -0.8f), 1.0f, 35f);
                 SpawnBush(rb, new Vector3(0.9f, 0.05f, -1.0f), 0.85f, 140f);
@@ -691,123 +672,146 @@ namespace FactoryTycoon.Grid
                     ModelAutoFitUtility.EnableInstancingRecursive(dl);
                 }
 
-                // Register circular roundabout lane loop so vehicles actually orbit smoothly!
                 var loopPts = ProceduralRoadMeshBuilder.BuildCirclePoints(new Vector3(rc.x, 0.02f, rc.y), (RoundaboutInnerRadius + RoundaboutOuterRadius) * 0.5f, 24);
                 _roundaboutTrafficLoops.Add(loopPts);
             }
         }
 
-        private void BuildElevatedRingExpressway()
+        private void BuildClosedCurvedRingParkway()
         {
-            // Sweeping 3D curved elevated expressway framing the player's horizon:
-            // Climbs 6.4m viaduct along West -> grand sweeping 90° curve across NW & North (over canal!) -> descends East
+            // Seamless CLOSED 360° Curved Outer Ring Parkway running strictly in its own lush greenbelt
+            // OUTSIDE the bounded avenue grid ([-108..+164.5, -99..+148]) and INSIDE the Valley Rim Hills!
+            // Zero buildings ever underneath or touching it; smoothly arches OVER the Curved Canal at North & South!
+            float northCanalX = SampleCanalCenterX(175f);
+            float southCanalX = SampleCanalCenterX(-127f);
+
             var controlPoints = new[]
             {
-                new Vector3(-74f, 0.02f, -138f),
-                new Vector3(-76f, 0.02f, -108f),
-                new Vector3(-78f, 3.2f,  -68f),
-                new Vector3(-78f, 6.4f,  -22f),
-                new Vector3(-76f, 6.4f,   28f),
-                new Vector3(-70f, 6.4f,   68f),
-                new Vector3(-48f, 6.4f,   94f),   // Sweeping NW curved viaduct bend visible right in panorama!
-                new Vector3(-8f,  6.4f,  102f),
-                new Vector3( 42f, 6.4f,   96f),   // Gentle North skyline S-curve
-                new Vector3( 94f, 6.4f,  104f),
-                new Vector3(138f, 6.4f,  100f),   // Spans cleanly OVER the glistening blue Curved Industrial Canal!
-                new Vector3(174f, 3.2f,   82f),
-                new Vector3(192f, 0.02f,  48f),
-                new Vector3(198f, 0.02f,  20f)
+                // West gentle scenic curve (X ~ -136)
+                new Vector3(-135f, 0.02f, -86f),
+                new Vector3(-139f, 0.02f,  -8f),
+                new Vector3(-136f, 0.02f,  68f),
+                new Vector3(-133f, 0.02f, 142f),
+
+                // Sweeping NW rounded curve into North Parkway (Z ~ +175)
+                new Vector3(-106f, 0.02f, 173f),
+                new Vector3( -36f, 0.02f, 176f),
+                new Vector3(  44f, 0.02f, 174f),
+                new Vector3(northCanalX - 24f, 0.02f, 175f),
+                new Vector3(northCanalX,       2.65f, 175f), // Smooth arched concrete bridge over North Canal!
+                new Vector3(northCanalX + 24f, 0.02f, 175f),
+
+                // Sweeping NE rounded curve into East Parkway (X ~ +194)
+                new Vector3( 186f, 0.02f, 152f),
+                new Vector3( 195f, 0.02f,  84f),
+                new Vector3( 193f, 0.02f,   6f),
+                new Vector3( 194f, 0.02f, -74f),
+
+                // Sweeping SE rounded curve into South Parkway (Z ~ -127)
+                new Vector3( 182f, 0.02f, -118f),
+                new Vector3(southCanalX + 24f, 0.02f, -127f),
+                new Vector3(southCanalX,       2.65f, -127f), // Smooth arched concrete bridge over South Canal!
+                new Vector3(southCanalX - 24f, 0.02f, -127f),
+                new Vector3(  46f, 0.02f, -126f),
+                new Vector3( -36f, 0.02f, -128f),
+
+                // Sweeping SW rounded curve back to West Parkway
+                new Vector3(-106f, 0.02f, -122f)
             };
 
-            Vector3[] sampled = ProceduralRoadMeshBuilder.SampleCatmullRom(controlPoints, samplesPerSegment: 10);
+            Vector3[] sampled = ProceduralRoadMeshBuilder.SampleCatmullRom(controlPoints, samplesPerSegment: 9, closed: true);
+            // Clamp tiny Catmull-Rom vertical undershoot near bridge ramp touchdowns to ground level (>= 0.02f)
+            for (int i = 0; i < sampled.Length; i++)
+            {
+                if (sampled[i].y < 0.02f) sampled[i].y = 0.02f;
+            }
+            _ringParkwayCenterline = sampled;
 
-            var expressway = ProceduralRoadMeshBuilder.BuildCurvedRoad(
+            var parkway = ProceduralRoadMeshBuilder.BuildCurvedRoad(
                 _envRoot,
-                "ElevatedRingExpressway",
+                "ClosedCurvedRingParkway",
                 sampled,
-                roadWidth: 10.2f,
+                roadWidth: 9.2f,
                 asphaltMat: _runtimeAsphaltMat,
                 concreteMat: _runtimeConcreteMat,
                 roadWhiteMat: _roadWhiteMaterial,
                 pierMat: _anthraciteMaterial,
-                isElevatedViaduct: true,
+                isElevatedViaduct: false,
                 buildPiers: true,
-                pierSpacing: 22f,
-                shouldSkipPierAt: p => IsNearAnyRoadOrCanal(p.x, p.z, 6.2f));
+                pierSpacing: 12f,
+                shouldSkipPierAt: p => p.y < 1.1f || Mathf.Abs(p.x - SampleCanalCenterX(p.z)) < 5.5f,
+                closed: true);
 
-            // Double-arm highway streetlamps along the elevated deck median
-            if (expressway != null && _doubleLampPrefab != null)
+            // Lush greenbelt pine & oak forest clusters flanking both sides of the curved Ring Parkway!
+            float accum = 0f;
+            float nextTree = 10f;
+            for (int i = 1; i < sampled.Length - 1; i++)
             {
-                float accum = 0f;
-                float nextLamp = 18f;
-                for (int i = 1; i < sampled.Length - 1; i++)
-                {
-                    accum += Vector3.Distance(sampled[i - 1], sampled[i]);
-                    if (accum < nextLamp) continue;
-                    nextLamp += 26f;
+                accum += Vector3.Distance(sampled[i - 1], sampled[i]);
+                if (accum < nextTree) continue;
+                nextTree += 13f;
 
-                    Vector3 p = sampled[i];
-                    if (p.y < 1.5f) continue;
-                    Vector3 tan = ProceduralRoadMeshBuilder.ComputeTangentXZ(sampled, i);
+                Vector3 p = sampled[i];
+                if (p.y > 0.35f || IsNearCanal(p.x, p.z, 6f)) continue;
+                Vector3 tan = ProceduralRoadMeshBuilder.ComputeTangentXZ(sampled, i);
+                Vector3 right = new Vector3(tan.z, 0f, -tan.x);
+
+                // Dense natural forest belt outside the Ring Parkway toward the valley hills
+                Vector3 outerNear = p - right * (9.5f + (i % 3) * 1.4f);
+                SpawnTree(_envRoot, new Vector3(outerNear.x, -0.06f, outerNear.z), 1.12f + (i % 3) * 0.14f);
+                Vector3 outerMid = p - right * (17.5f + ((i + 1) % 3) * 2.2f);
+                if (!IsNearCanal(outerMid.x, outerMid.z, 6f))
+                {
+                    SpawnTree(_envRoot, new Vector3(outerMid.x, -0.06f, outerMid.z), 1.25f + (i % 4) * 0.12f);
+                }
+                if (i % 2 == 0)
+                {
+                    Vector3 bushPos = p - right * 7.2f;
+                    SpawnBush(_envRoot, new Vector3(bushPos.x, -0.06f, bushPos.z), 1.05f, i * 47f);
+                }
+
+                // Scenic greenbelt trees & bushes between the outer city perimeter and Ring Parkway
+                Vector3 innerPos = p + right * 8.4f;
+                if (innerPos.x < GridXMin - 5.5f || innerPos.x > GridXMax + 5.5f || innerPos.z < GridZMin - 5.5f || innerPos.z > GridZMax + 5.5f)
+                {
+                    SpawnTree(_envRoot, new Vector3(innerPos.x, -0.06f, innerPos.z), 1.0f + (i % 2) * 0.14f);
+                    if (i % 2 == 1)
+                    {
+                        Vector3 innerBush = p + right * 11.4f;
+                        if (innerBush.x < GridXMin - 5.5f || innerBush.x > GridXMax + 5.5f || innerBush.z < GridZMin - 5.5f || innerBush.z > GridZMax + 5.5f)
+                            SpawnBush(_envRoot, new Vector3(innerBush.x, -0.06f, innerBush.z), 0.95f, i * 63f);
+                    }
+                }
+
+                // Highway double-arm lamps every ~52m along the outer shoulder
+                if (_doubleLampPrefab != null && (i % 4 == 0))
+                {
+                    Vector3 lampPos = p - right * 5.2f;
                     float yaw = Mathf.Atan2(tan.x, tan.z) * Mathf.Rad2Deg + 90f;
-                    var dl = ModelAutoFitUtility.InstantiateGroundedAtOrigin(_doubleLampPrefab, expressway, $"HighwayLamp_{i}", p + Vector3.up * 0.02f, targetHeight: 5.0f, yawDegrees: yaw);
+                    var dl = ModelAutoFitUtility.InstantiateGroundedAtOrigin(_doubleLampPrefab, parkway, $"ParkwayLamp_{i}", new Vector3(lampPos.x, 0f, lampPos.z), targetHeight: 4.8f, yawDegrees: yaw);
                     ModelAutoFitUtility.EnableInstancingRecursive(dl);
                 }
             }
 
-            // Register BOTH directional highway lanes (forward & reverse) for live 3D curved/sloped vehicle traffic!
-            _curvedTrafficRoutes.Add(ProceduralRoadMeshBuilder.OffsetPathLateral(sampled, +2.45f, yOffset: 0.02f, reverse: false));
-            _curvedTrafficRoutes.Add(ProceduralRoadMeshBuilder.OffsetPathLateral(sampled, -2.45f, yOffset: 0.02f, reverse: true));
+            // Register BOTH continuous closed 360° lanes for live non-stop highway traffic!
+            _closedRingHighwayLanes.Add(ProceduralRoadMeshBuilder.OffsetPathLateral(sampled, +2.25f, yOffset: 0.02f, reverse: false, closed: true));
+            _closedRingHighwayLanes.Add(ProceduralRoadMeshBuilder.OffsetPathLateral(sampled, -2.25f, yOffset: 0.02f, reverse: true, closed: true));
         }
 
-        private void BuildCurvedSouthernBypass()
+        // ==================== BOUNDED AVENUES WITH ARCHED CANAL BRIDGES ====================
+
+        private void BuildHorizontalRoadWithBridges(RoadSpec road, bool isOuterSouth, bool isOuterNorth)
         {
-            // Scenic sweeping curved arterial road across the Southern valley, rising smoothly over the canal!
-            var controlPoints = new[]
-            {
-                new Vector3(-142f, 0.02f, -112f),
-                new Vector3(-92f,  0.02f, -118f),
-                new Vector3(-36f,  0.02f, -114f),
-                new Vector3( 24f,  0.02f, -108f),
-                new Vector3( 76f,  0.02f, -114f),
-                new Vector3(114f,  0.02f, -118f),
-                new Vector3(SampleCanalCenterX(-118f), 1.85f, -118f), // Arched bridge crest over the canal!
-                new Vector3(148f,  0.02f, -116f),
-                new Vector3(198f,  0.02f, -102f)
-            };
+            float xMin = GridXMin - GridHalfRoad;
+            float xMax = GridXMax + GridHalfRoad;
 
-            Vector3[] sampled = ProceduralRoadMeshBuilder.SampleCatmullRom(controlPoints, samplesPerSegment: 9);
-
-            ProceduralRoadMeshBuilder.BuildCurvedRoad(
-                _envRoot,
-                "CurvedSouthernBypass",
-                sampled,
-                roadWidth: 7.4f,
-                asphaltMat: _runtimeAsphaltMat,
-                concreteMat: _runtimeConcreteMat,
-                roadWhiteMat: _roadWhiteMaterial,
-                pierMat: _runtimeConcreteMat,
-                isElevatedViaduct: false,
-                buildPiers: true,
-                pierSpacing: 12f,
-                shouldSkipPierAt: p => p.y < 0.7f);
-
-            _curvedTrafficRoutes.Add(ProceduralRoadMeshBuilder.OffsetPathLateral(sampled, +1.75f, yOffset: 0.02f, reverse: false));
-            _curvedTrafficRoutes.Add(ProceduralRoadMeshBuilder.OffsetPathLateral(sampled, -1.75f, yOffset: 0.02f, reverse: true));
-        }
-
-        // ==================== AVENUES WITH ARCHED CANAL BRIDGES & ROUNDABOUT BLENDING ====================
-
-        private void BuildHorizontalRoadWithBridges(RoadSpec road)
-        {
             float canalX = SampleCanalCenterX(road.Center);
             const float bridgeHalfSpan = 13.5f;
             float bridgeLeft = canalX - bridgeHalfSpan;
             float bridgeRight = canalX + bridgeHalfSpan;
 
-            // Split flat asphalt around the canal so the shimmering water flows cleanly UNDER the arched bridge!
-            BuildFlatHorizontalRoadSegment($"{road.Name}_West", road.Center, RoadXMin, bridgeLeft, road.Width);
-            BuildFlatHorizontalRoadSegment($"{road.Name}_East", road.Center, bridgeRight, RoadXMax, road.Width);
+            BuildFlatHorizontalRoadSegment($"{road.Name}_West", road.Center, xMin, bridgeLeft, road.Width, isOuterSouth, isOuterNorth, wrapWestCorner: true, wrapEastCorner: false);
+            BuildFlatHorizontalRoadSegment($"{road.Name}_East", road.Center, bridgeRight, xMax, road.Width, isOuterSouth, isOuterNorth, wrapWestCorner: false, wrapEastCorner: true);
 
             // Smooth arched concrete bridge crossing cleanly OVER the blue canal water (peak +2.15m!)
             var bridgePts = new Vector3[13];
@@ -831,10 +835,19 @@ namespace FactoryTycoon.Grid
                 isElevatedViaduct: true,
                 buildPiers: true,
                 pierSpacing: 10f,
-                shouldSkipPierAt: p => Mathf.Abs(p.x - canalX) < 4.5f || p.y < 0.85f);
+                shouldSkipPierAt: p => Mathf.Abs(p.x - canalX) < 4.5f || p.y < 0.90f);
         }
 
-        private void BuildFlatHorizontalRoadSegment(string segName, float zCenter, float xStart, float xEnd, float roadWidth)
+        private void BuildFlatHorizontalRoadSegment(
+            string segName,
+            float zCenter,
+            float xStart,
+            float xEnd,
+            float roadWidth,
+            bool isOuterSouth,
+            bool isOuterNorth,
+            bool wrapWestCorner,
+            bool wrapEastCorner)
         {
             float len = xEnd - xStart;
             if (len <= 0.5f) return;
@@ -843,6 +856,20 @@ namespace FactoryTycoon.Grid
             float curbNZ = zCenter + roadWidth * 0.5f + 0.35f;
             float curbSZ = zCenter - roadWidth * 0.5f - 0.35f;
 
+            float outerStart = wrapWestCorner ? xStart - 0.7f : xStart;
+            float outerEnd = wrapEastCorner ? xEnd + 0.7f : xEnd;
+
+            // Outer perimeter edge gets ONE crisp unbroken curb wrapping cleanly around the city corner!
+            if (isOuterNorth)
+            {
+                CreateSingleHorizontalCurb($"{segName}_OuterCurbN", outerStart, outerEnd, curbNZ);
+            }
+            if (isOuterSouth)
+            {
+                CreateSingleHorizontalCurb($"{segName}_OuterCurbS", outerStart, outerEnd, curbSZ);
+            }
+
+            // Interior curbs split cleanly at every vertical avenue & roundabout!
             float cursor = xStart;
             for (int v = 0; v < VerticalAvenues.Length; v++)
             {
@@ -853,13 +880,14 @@ namespace FactoryTycoon.Grid
                 float cutStart = Mathf.Clamp(vx - clearance, xStart, xEnd);
                 float cutEnd = Mathf.Clamp(vx + clearance, xStart, xEnd);
 
-                CreateHorizontalCurbSegment(segName, v, cursor, cutStart, curbNZ, curbSZ);
+                if (!isOuterNorth) CreateSingleHorizontalCurb($"{segName}_CurbN_{v}", cursor, cutStart, curbNZ);
+                if (!isOuterSouth) CreateSingleHorizontalCurb($"{segName}_CurbS_{v}", cursor, cutStart, curbSZ);
                 cursor = Mathf.Max(cursor, cutEnd);
             }
-            CreateHorizontalCurbSegment(segName, VerticalAvenues.Length, cursor, xEnd, curbNZ, curbSZ);
+            if (!isOuterNorth) CreateSingleHorizontalCurb($"{segName}_CurbN_End", cursor, xEnd, curbNZ);
+            if (!isOuterSouth) CreateSingleHorizontalCurb($"{segName}_CurbS_End", cursor, xEnd, curbSZ);
 
-            bool isDetailedZone = zCenter >= -75f && zCenter <= 95f;
-            float dashStep = isDetailedZone ? 5.5f : 11f;
+            float dashStep = (zCenter >= -75f && zCenter <= 95f) ? 5.5f : 8.5f;
             for (float x = xStart + 4f; x < xEnd - 4f; x += dashStep)
             {
                 if (IsNearAnyVerticalIntersection(x, zCenter, 7.6f)) continue;
@@ -867,54 +895,64 @@ namespace FactoryTycoon.Grid
             }
         }
 
-        private void CreateHorizontalCurbSegment(string roadName, int idx, float a, float b, float curbNZ, float curbSZ)
+        private void CreateSingleHorizontalCurb(string name, float a, float b, float zPos)
         {
             float segLen = b - a;
             if (segLen <= 0.25f) return;
-            float segCenter = (a + b) * 0.5f;
-            CreateBox($"{roadName}_CurbN_{idx}", new Vector3(segCenter, -0.02f, curbNZ), new Vector3(segLen, 0.10f, 0.7f), _runtimeConcreteMat);
-            CreateBox($"{roadName}_CurbS_{idx}", new Vector3(segCenter, -0.02f, curbSZ), new Vector3(segLen, 0.10f, 0.7f), _runtimeConcreteMat);
+            CreateBox(name, new Vector3((a + b) * 0.5f, -0.02f, zPos), new Vector3(segLen, 0.10f, 0.7f), _runtimeConcreteMat);
         }
 
-        private void BuildVerticalRoad(RoadSpec road)
+        private void BuildVerticalRoad(RoadSpec road, bool isOuterWest, bool isOuterEast)
         {
-            float length = RoadZMax - RoadZMin;
-            float zCenter = (RoadZMin + RoadZMax) * 0.5f;
+            float zMin = GridZMin - GridHalfRoad;
+            float zMax = GridZMax + GridHalfRoad;
+            float length = zMax - zMin;
+            float zCenter = (zMin + zMax) * 0.5f;
             CreateBox(road.Name, new Vector3(road.Center, -0.052f, zCenter), new Vector3(road.Width, 0.08f, length), _runtimeAsphaltMat);
 
             float curbEX = road.Center + road.Width * 0.5f + 0.35f;
             float curbWX = road.Center - road.Width * 0.5f - 0.35f;
 
-            float cursor = RoadZMin;
+            // Outer West/East perimeter avenue gets a crisp unbroken outer curb flush with North/South outer curbs!
+            if (isOuterWest)
+            {
+                CreateSingleVerticalCurb($"{road.Name}_OuterCurbW", zMin, zMax, curbWX);
+            }
+            if (isOuterEast)
+            {
+                CreateSingleVerticalCurb($"{road.Name}_OuterCurbE", zMin, zMax, curbEX);
+            }
+
+            float cursor = zMin;
             for (int h = 0; h < HorizontalAvenues.Length; h++)
             {
                 float hz = HorizontalAvenues[h].Center;
                 float clearance = IsRoundaboutAt(road.Center, hz)
                     ? RoundaboutOuterRadius + 0.5f
                     : HorizontalAvenues[h].Width * 0.5f + 0.7f;
-                float cutStart = hz - clearance;
-                float cutEnd = hz + clearance;
-                CreateVerticalCurbSegment(road.Name, h, cursor, cutStart, curbEX, curbWX);
+                float cutStart = Mathf.Clamp(hz - clearance, zMin, zMax);
+                float cutEnd = Mathf.Clamp(hz + clearance, zMin, zMax);
+
+                if (!isOuterEast) CreateSingleVerticalCurb($"{road.Name}_CurbE_{h}", cursor, cutStart, curbEX);
+                if (!isOuterWest) CreateSingleVerticalCurb($"{road.Name}_CurbW_{h}", cursor, cutStart, curbWX);
                 cursor = Mathf.Max(cursor, cutEnd);
             }
-            CreateVerticalCurbSegment(road.Name, HorizontalAvenues.Length, cursor, RoadZMax, curbEX, curbWX);
+            if (!isOuterEast) CreateSingleVerticalCurb($"{road.Name}_CurbE_End", cursor, zMax, curbEX);
+            if (!isOuterWest) CreateSingleVerticalCurb($"{road.Name}_CurbW_End", cursor, zMax, curbWX);
 
-            bool isDetailedZone = road.Center >= -80f && road.Center <= 105f;
-            float dashStep = isDetailedZone ? 5.5f : 11f;
-            for (float z = RoadZMin + 4f; z < RoadZMax - 4f; z += dashStep)
+            float dashStep = (road.Center >= -80f && road.Center <= 105f) ? 5.5f : 8.5f;
+            for (float z = zMin + 4f; z < zMax - 4f; z += dashStep)
             {
                 if (IsNearAnyHorizontalIntersection(road.Center, z, 7.8f)) continue;
                 CreateBox($"{road.Name}_Dash", new Vector3(road.Center, -0.004f, z), new Vector3(0.22f, 0.014f, 2.4f), _roadWhiteMaterial);
             }
         }
 
-        private void CreateVerticalCurbSegment(string roadName, int idx, float a, float b, float curbEX, float curbWX)
+        private void CreateSingleVerticalCurb(string name, float a, float b, float xPos)
         {
             float segLen = b - a;
             if (segLen <= 0.25f) return;
-            float segCenter = (a + b) * 0.5f;
-            CreateBox($"{roadName}_CurbE_{idx}", new Vector3(curbEX, -0.02f, segCenter), new Vector3(0.7f, 0.10f, segLen), _runtimeConcreteMat);
-            CreateBox($"{roadName}_CurbW_{idx}", new Vector3(curbWX, -0.02f, segCenter), new Vector3(0.7f, 0.10f, segLen), _runtimeConcreteMat);
+            CreateBox(name, new Vector3(xPos, -0.02f, (a + b) * 0.5f), new Vector3(0.7f, 0.10f, segLen), _runtimeConcreteMat);
         }
 
         private void BuildCrosswalksAndTrafficLights()
@@ -926,12 +964,11 @@ namespace FactoryTycoon.Grid
                 for (int v = 0; v < VerticalAvenues.Length; v++)
                 {
                     float ix = VerticalAvenues[v].Center;
-                    if (ix < -50f || ix > 105f) continue;
+                    if (ix < -80f || ix > 105f) continue;
                     if (IsRoundaboutAt(ix, iz)) continue;
 
                     BuildCrosswalkPair(ix, iz, HorizontalAvenues[h].Width);
 
-                    // Real Kenney traffic lights on the 4 core intersections framing the player's factories!
                     if (_trafficLightPrefab != null && (Mathf.Abs(ix - (-6f)) < 1f || Mathf.Abs(ix - 62.5f) < 1f) &&
                         (Mathf.Abs(iz - (-6f)) < 1f || Mathf.Abs(iz - 23.75f) < 1f || Mathf.Abs(iz - 55f) < 1f))
                     {
@@ -957,7 +994,6 @@ namespace FactoryTycoon.Grid
 
         private void BuildCoreBoulevardLandscaping()
         {
-            // Core player strip trees & bushes cleanly centered in green grass verges (staggered 4.5m clear of every lamp!)
             float[] southTreeX = { 4.5f, 9.5f, 18.5f, 23.5f, 32.5f, 37.5f, 46.5f, 51.5f };
             for (int i = 0; i < southTreeX.Length; i++)
             {
@@ -984,7 +1020,6 @@ namespace FactoryTycoon.Grid
                 SpawnTree(_envRoot, new Vector3(57.55f, -0.06f, sideTreeZ[i]), 0.94f);
             }
 
-            // Curved streetlamps squarely on curbs
             for (float x = 0f; x <= 56f; x += 14f)
             {
                 BuildStreetLamp(new Vector3(x, 0f, -2.15f), facingZ: -1f, withPointLight: x <= 30f);
@@ -1000,12 +1035,13 @@ namespace FactoryTycoon.Grid
             BuildStreetLamp(new Vector3(58.65f, 0f, 12.0f), facingX: 1f, withPointLight: false);
         }
 
-        // ==================== SURROUNDING INDUSTRIAL CITY BLOCKS (ORIGINAL KENNEY COLORS!) ====================
+        // ==================== INDUSTRIAL CITY BLOCKS (STRICT ZERO-OVERLAP VALIDATION!) ====================
 
         private void PopulateMetropolisBlocks()
         {
+            // Only populate interior blocks cleanly bounded between VerticalAvenues and HorizontalAvenues!
+            // (Everything outside the bounded avenue grid is lush landscaped greenbelt, Ring Parkway, and Valley Rim Hills!)
             var xBands = new List<(float min, float max, bool isCoreCol)>();
-            xBands.Add((RoadXMin + 2.5f, VerticalAvenues[0].Center - VerticalAvenues[0].Width * 0.5f, false));
             for (int v = 0; v < VerticalAvenues.Length - 1; v++)
             {
                 float left = VerticalAvenues[v].Center + VerticalAvenues[v].Width * 0.5f;
@@ -1013,10 +1049,8 @@ namespace FactoryTycoon.Grid
                 bool isCore = Mathf.Abs(VerticalAvenues[v].Center - (-6f)) < 0.5f;
                 xBands.Add((left, right, isCore));
             }
-            xBands.Add((VerticalAvenues[VerticalAvenues.Length - 1].Center + VerticalAvenues[VerticalAvenues.Length - 1].Width * 0.5f, RoadXMax - 2.5f, false));
 
             var zBands = new List<(float min, float max, bool isPlayerRow)>();
-            zBands.Add((RoadZMin + 2.5f, HorizontalAvenues[0].Center - HorizontalAvenues[0].Width * 0.5f, false));
             for (int h = 0; h < HorizontalAvenues.Length - 1; h++)
             {
                 float bottom = HorizontalAvenues[h].Center + HorizontalAvenues[h].Width * 0.5f;
@@ -1026,7 +1060,6 @@ namespace FactoryTycoon.Grid
                     Mathf.Abs(HorizontalAvenues[h].Center - 23.75f) < 0.5f;
                 zBands.Add((bottom, top, isPlayerRow));
             }
-            zBands.Add((HorizontalAvenues[HorizontalAvenues.Length - 1].Center + HorizontalAvenues[HorizontalAvenues.Length - 1].Width * 0.5f, RoadZMax - 2.5f, false));
 
             for (int r = 0; r < zBands.Count; r++)
             {
@@ -1038,8 +1071,6 @@ namespace FactoryTycoon.Grid
                 for (int c = 0; c < xBands.Count; c++)
                 {
                     var xb = xBands[c];
-
-                    // Keep the player's own 2 factory strip rows dedicated to player parcels & wooded expansion meadows!
                     if (xb.isCoreCol && zb.isPlayerRow) continue;
 
                     if (xb.isCoreCol)
@@ -1049,31 +1080,31 @@ namespace FactoryTycoon.Grid
                         TryPlaceIndustrialBlock($"Block_{r}_{c}A", new Vector3(leftCenterX, 0f, centerZ), 22.8f, yardDepth, ComputeBlockHash(c * 2, r));
                         TryPlaceIndustrialBlock($"Block_{r}_{c}B", new Vector3(rightCenterX, 0f, centerZ), 22.8f, yardDepth, ComputeBlockHash(c * 2 + 1, r));
 
-                        if (Mathf.Abs(centerZ - 24f) < 110f && !IsInsideAnyHill(28.25f, centerZ, 0.9f))
-                        {
-                            SpawnTree(_envRoot, new Vector3(28.25f, -0.06f, centerZ - 4.8f), 0.95f);
-                            SpawnTree(_envRoot, new Vector3(28.25f, -0.06f, centerZ + 4.8f), 0.92f);
-                        }
+                        SpawnTree(_envRoot, new Vector3(28.25f, -0.06f, centerZ - 4.8f), 0.95f);
+                        SpawnTree(_envRoot, new Vector3(28.25f, -0.06f, centerZ + 4.8f), 0.92f);
                     }
                     else
                     {
                         float rawWidth = xb.max - xb.min;
-                        // Wide canal corridor band ([100..161]): leave canal water clear and add waterside green parks or docks!
+                        // Wide canal corridor band ([100..161]): add riverside industrial yards ONLY where wide & 100% clear!
                         if (rawWidth > 40f)
                         {
                             float canalX = SampleCanalCenterX(centerZ);
-                            // Place compact riverside shipping/industrial yard on whichever bank has more room
-                            float westSpace = (canalX - CanalWaterWidth * 0.5f - 2.5f) - xb.min;
-                            float eastSpace = xb.max - (canalX + CanalWaterWidth * 0.5f + 2.5f);
-                            if (westSpace >= 15.5f)
+                            float canalHalfClear = CanalWaterWidth * 0.5f + 4.2f;
+                            float westSpace = (canalX - canalHalfClear) - xb.min;
+                            float eastSpace = xb.max - (canalX + canalHalfClear);
+
+                            if (westSpace >= 17.5f)
                             {
-                                float wx = (xb.min + (canalX - CanalWaterWidth * 0.5f - 2.5f)) * 0.5f;
-                                TryPlaceIndustrialBlock($"CanalDockW_{r}", new Vector3(wx, 0f, centerZ), Mathf.Min(19.5f, westSpace - 2.4f), yardDepth, ComputeBlockHash(c * 3 + 1, r));
+                                float wWidth = Mathf.Min(19.0f, westSpace - 3.6f);
+                                float wx = (xb.min + (canalX - canalHalfClear)) * 0.5f;
+                                TryPlaceIndustrialBlock($"CanalDockW_{r}", new Vector3(wx, 0f, centerZ), wWidth, yardDepth, ComputeBlockHash(c * 3 + 1, r));
                             }
-                            if (eastSpace >= 15.5f)
+                            if (eastSpace >= 17.5f)
                             {
-                                float ex = ((canalX + CanalWaterWidth * 0.5f + 2.5f) + xb.max) * 0.5f;
-                                TryPlaceIndustrialBlock($"CanalDockE_{r}", new Vector3(ex, 0f, centerZ), Mathf.Min(19.5f, eastSpace - 2.4f), yardDepth, ComputeBlockHash(c * 3 + 2, r));
+                                float eWidth = Mathf.Min(19.0f, eastSpace - 3.6f);
+                                float ex = ((canalX + canalHalfClear) + xb.max) * 0.5f;
+                                TryPlaceIndustrialBlock($"CanalDockE_{r}", new Vector3(ex, 0f, centerZ), eWidth, yardDepth, ComputeBlockHash(c * 3 + 2, r));
                             }
                             continue;
                         }
@@ -1088,11 +1119,63 @@ namespace FactoryTycoon.Grid
 
         private void TryPlaceIndustrialBlock(string blockName, Vector3 center, float width, float depth, int blockHash)
         {
-            // Keep hills, elevated expressway ramp touchdowns, and curved southern bypass completely unobstructed!
-            if (IsInsideAnyHill(center.x, center.z, 0.88f)) return;
-            if (Mathf.Abs(center.x - SampleCanalCenterX(center.z)) < CanalWaterWidth * 0.5f + width * 0.5f + 2.5f) return;
-            if (center.z < -104f && center.z > -126f) return; // Southern Curved Bypass greenway corridor
-            if (center.x < -76f && center.x > -104f && center.z < -75f) return; // SW Expressway ramp touchdown
+            // If this block borders a circular roundabout corner, tuck its yard slightly inward (2.8m) so its
+            // yellow corners stay cleanly outside the roundabout's curved outer curb while STILL filling the block with factories!
+            bool touchesRoundaboutCorner = false;
+            float probeW = width * 0.5f + 1.0f;
+            float probeD = depth * 0.5f + 1.0f;
+            Vector2[] cornerProbes =
+            {
+                new Vector2(center.x - probeW, center.z - probeD),
+                new Vector2(center.x + probeW, center.z - probeD),
+                new Vector2(center.x - probeW, center.z + probeD),
+                new Vector2(center.x + probeW, center.z + probeD)
+            };
+            for (int i = 0; i < cornerProbes.Length; i++)
+            {
+                if (IsNearAnyRoundabout(cornerProbes[i].x, cornerProbes[i].y, RoundaboutOuterRadius + 1.2f))
+                {
+                    touchesRoundaboutCorner = true;
+                    break;
+                }
+            }
+
+            if (touchesRoundaboutCorner)
+            {
+                width = Mathf.Max(14.5f, width - 2.8f);
+                depth = Mathf.Max(13.5f, depth - 2.6f);
+            }
+
+            // STRICT FULL-FOOTPRINT BOUNDING CHECK: check center, 4 corners, and 4 edge midpoints with safety margin!
+            float hw = width * 0.5f + 1.0f;
+            float hd = depth * 0.5f + 1.0f;
+            Vector2[] samplePts =
+            {
+                new Vector2(center.x, center.z),
+                new Vector2(center.x - hw, center.z - hd),
+                new Vector2(center.x + hw, center.z - hd),
+                new Vector2(center.x - hw, center.z + hd),
+                new Vector2(center.x + hw, center.z + hd),
+                new Vector2(center.x, center.z - hd),
+                new Vector2(center.x, center.z + hd),
+                new Vector2(center.x - hw, center.z),
+                new Vector2(center.x + hw, center.z)
+            };
+
+            for (int i = 0; i < samplePts.Length; i++)
+            {
+                float px = samplePts[i].x;
+                float pz = samplePts[i].y;
+
+                // 1. Reject if ANY corner/edge touches ANY hill slope (zero buried buildings!)
+                if (IsTouchingAnyHill(px, pz, extraBuffer: 3.5f)) return;
+
+                // 2. Reject if ANY corner/edge gets near the Curved Industrial Canal
+                if (IsNearCanal(px, pz, extraMargin: 3.0f)) return;
+
+                // 3. Reject if ANY corner/edge gets near the Closed Curved Ring Parkway (zero roads over buildings!)
+                if (IsNearRingParkway(px, pz, clearance: 10.0f)) return;
+            }
 
             BuildNeighborIndustrialBlock(blockName, center, width, depth, blockHash);
         }
@@ -1113,14 +1196,14 @@ namespace FactoryTycoon.Grid
 
             switch (style)
             {
-                case 0: // Dense Heavy Manufacturing Plant (3 buildings + 1 utility prop)
+                case 0:
                     BuildScenicFactory(blk, new Vector3(-5.2f * sx, yardTopY, 2.2f * sz), 9.0f * sx, 9.2f * sz, 4.7f, blockHash);
                     BuildScenicFactory(blk, new Vector3(4.8f * sx, yardTopY, 3.0f * sz), 8.2f * sx, 7.6f * sz, 4.0f, blockHash + 5);
                     BuildScenicFactory(blk, new Vector3(-4.8f * sx, yardTopY, -5.4f * sz), 9.4f * sx, 5.2f * sz, 3.6f, blockHash + 11);
                     PlaceScenicProp(blk, new Vector3(5.2f * sx, yardTopY, -4.8f * sz), 4.2f, 5.6f, 4.2f, 0f, blockHash + 2);
                     break;
 
-                case 1: // Dense Logistics & Distribution Hub (3 buildings + 2 containers)
+                case 1:
                     BuildScenicFactory(blk, new Vector3(-4.0f * sx, yardTopY, 2.6f * sz), 11.4f * sx, 8.6f * sz, 4.8f, blockHash + 1);
                     BuildScenicFactory(blk, new Vector3(6.2f * sx, yardTopY, 2.8f * sz), 6.8f * sx, 8.2f * sz, 3.8f, blockHash + 7);
                     BuildScenicFactory(blk, new Vector3(5.0f * sx, yardTopY, -5.0f * sz), 8.6f * sx, 5.6f * sz, 3.5f, blockHash + 13);
@@ -1128,7 +1211,7 @@ namespace FactoryTycoon.Grid
                     PlaceScenicProp(blk, new Vector3(-1.8f * sx, yardTopY, -5.2f * sz), 4.2f, 4.2f, 3.8f, 0f, blockHash + 4);
                     break;
 
-                case 2: // Dense Clean Energy & Industrial Tech Complex (3 plants + solar & wind pad)
+                case 2:
                     BuildScenicFactory(blk, new Vector3(-5.0f * sx, yardTopY, 2.4f * sz), 9.2f * sx, 8.8f * sz, 4.6f, blockHash + 2);
                     BuildScenicFactory(blk, new Vector3(-5.0f * sx, yardTopY, -5.2f * sz), 9.2f * sx, 5.6f * sz, 3.8f, blockHash + 8);
                     BuildScenicFactory(blk, new Vector3(5.2f * sx, yardTopY, 3.4f * sz), 8.0f * sx, 7.2f * sz, 4.2f, blockHash + 14);
@@ -1136,7 +1219,7 @@ namespace FactoryTycoon.Grid
                     PlaceScenicProp(blk, new Vector3(7.6f * sx, yardTopY, -4.6f * sz), 3.4f, 6.8f, 3.6f, 90f, blockHash + 9);
                     break;
 
-                case 3: // Quad-Zone Industrial Complex (3 factories + 2 silos)
+                case 3:
                     BuildScenicFactory(blk, new Vector3(-5.0f * sx, yardTopY, 2.8f * sz), 8.8f * sx, 8.2f * sz, 4.5f, blockHash + 3);
                     BuildScenicFactory(blk, new Vector3(5.0f * sx, yardTopY, -2.6f * sz), 8.8f * sx, 8.4f * sz, 4.3f, blockHash + 9);
                     BuildScenicFactory(blk, new Vector3(-5.0f * sx, yardTopY, -5.0f * sz), 8.6f * sx, 5.4f * sz, 3.7f, blockHash + 15);
@@ -1144,14 +1227,14 @@ namespace FactoryTycoon.Grid
                     PlaceScenicProp(blk, new Vector3(7.6f * sx, yardTopY, 5.2f * sz), 3.6f, 5.4f, 3.6f, 90f, blockHash + 5);
                     break;
 
-                case 4: // High-Density 4-Factory City Block
+                case 4:
                     BuildScenicFactory(blk, new Vector3(-5.4f * sx, yardTopY, 3.8f * sz), 8.4f * sx, 7.2f * sz, 4.2f, blockHash + 4);
                     BuildScenicFactory(blk, new Vector3(4.8f * sx, yardTopY, 3.8f * sz), 9.0f * sx, 7.2f * sz, 4.6f, blockHash + 8);
                     BuildScenicFactory(blk, new Vector3(-5.4f * sx, yardTopY, -4.0f * sz), 8.4f * sx, 6.8f * sz, 3.9f, blockHash + 12);
                     BuildScenicFactory(blk, new Vector3(4.8f * sx, yardTopY, -4.0f * sz), 9.0f * sx, 6.8f * sz, 4.1f, blockHash + 16);
                     break;
 
-                default: // Style 5: Refinery, Processing Hall & Silo Row
+                default:
                     BuildScenicFactory(blk, new Vector3(-4.6f * sx, yardTopY, 2.2f * sz), 10.0f * sx, 9.2f * sz, 5.0f, blockHash + 5);
                     BuildScenicFactory(blk, new Vector3(-4.6f * sx, yardTopY, -5.4f * sz), 10.0f * sx, 5.2f * sz, 3.8f, blockHash + 10);
                     PlaceScenicProp(blk, new Vector3(5.6f * sx, yardTopY, 5.0f * sz), 4.2f, 6.2f, 3.8f, 0f, blockHash + 1);
@@ -1160,29 +1243,25 @@ namespace FactoryTycoon.Grid
                     break;
             }
 
-            // Boulevard greenery tucked cleanly in the green verge outside yellow trim (keeping clear of roundabouts!)
-            float distSqFromCenter = (center.x - 28f) * (center.x - 28f) + (center.z - 24f) * (center.z - 24f);
-            if (distSqFromCenter < 160f * 160f)
+            float vergeZ = depth * 0.5f + 0.96f;
+            float vergeX = width * 0.5f + 0.96f;
+            int pick = blockHash % 4;
+            if (pick == 0 || pick == 2)
             {
-                float vergeZ = depth * 0.5f + 0.96f;
-                float vergeX = width * 0.5f + 0.96f;
-                int pick = blockHash % 4;
-                if (pick == 0 || pick == 2)
-                {
-                    TrySpawnVergeTree(new Vector3(center.x - width * 0.26f, -0.06f, center.z + vergeZ), 0.90f);
-                    TrySpawnVergeTree(new Vector3(center.x + width * 0.26f, -0.06f, center.z - vergeZ), 0.94f);
-                }
-                else
-                {
-                    TrySpawnVergeTree(new Vector3(center.x + vergeX, -0.06f, center.z + depth * 0.24f), 0.92f);
-                    TrySpawnVergeTree(new Vector3(center.x - vergeX, -0.06f, center.z - depth * 0.24f), 0.88f);
-                }
+                TrySpawnVergeTree(new Vector3(center.x - width * 0.26f, -0.06f, center.z + vergeZ), 0.90f);
+                TrySpawnVergeTree(new Vector3(center.x + width * 0.26f, -0.06f, center.z - vergeZ), 0.94f);
+            }
+            else
+            {
+                TrySpawnVergeTree(new Vector3(center.x + vergeX, -0.06f, center.z + depth * 0.24f), 0.92f);
+                TrySpawnVergeTree(new Vector3(center.x - vergeX, -0.06f, center.z - depth * 0.24f), 0.88f);
             }
         }
 
         private void TrySpawnVergeTree(Vector3 pos, float scale)
         {
-            if (IsNearAnyRoundabout(pos.x, pos.z, RoundaboutOuterRadius + 2.0f)) return;
+            if (IsNearAnyRoundabout(pos.x, pos.z, RoundaboutOuterRadius + 2.2f)) return;
+            if (IsNearCanal(pos.x, pos.z, 2.5f)) return;
             SpawnTree(_envRoot, pos, scale);
         }
 
@@ -1306,7 +1385,7 @@ namespace FactoryTycoon.Grid
             }
         }
 
-        // ==================== GEOMETRIC HELPERS ====================
+        // ==================== STRICT GEOMETRIC EXCLUSION HELPERS ====================
 
         private static bool IsRoundaboutAt(float x, float z)
         {
@@ -1330,16 +1409,37 @@ namespace FactoryTycoon.Grid
             return false;
         }
 
-        private static bool IsInsideAnyHill(float x, float z, float radiusFactor)
+        private static bool IsTouchingAnyHill(float x, float z, float extraBuffer)
         {
             for (int i = 0; i < ValleyHills.Length; i++)
             {
                 var h = ValleyHills[i];
-                float dx = (x - h.Center.x) / (h.RadiusX * radiusFactor);
-                float dz = (z - h.Center.z) / (h.RadiusZ * radiusFactor);
+                // Account for the hill's maximum radial noise factor (1.22x) PLUS extraBuffer so NO building ever clips a slope!
+                float maxRx = h.RadiusX * 1.24f + extraBuffer;
+                float maxRz = h.RadiusZ * 1.24f + extraBuffer;
+                float dx = (x - h.Center.x) / maxRx;
+                float dz = (z - h.Center.z) / maxRz;
                 if (dx * dx + dz * dz < 1f) return true;
             }
             return false;
+        }
+
+        private bool IsNearRingParkway(float x, float z, float clearance)
+        {
+            if (_ringParkwayCenterline == null) return false;
+            float c2 = clearance * clearance;
+            for (int i = 0; i < _ringParkwayCenterline.Length; i++)
+            {
+                float dx = x - _ringParkwayCenterline[i].x;
+                float dz = z - _ringParkwayCenterline[i].z;
+                if (dx * dx + dz * dz < c2) return true;
+            }
+            return false;
+        }
+
+        private static bool IsNearCanal(float x, float z, float extraMargin)
+        {
+            return Mathf.Abs(x - SampleCanalCenterX(z)) < CanalWaterWidth * 0.5f + extraMargin;
         }
 
         private static bool IsNearAnyHorizontalRoad(float z, float margin)
@@ -1367,20 +1467,6 @@ namespace FactoryTycoon.Grid
             {
                 float m = IsRoundaboutAt(x, HorizontalAvenues[i].Center) ? RoundaboutOuterRadius + 1.8f : margin;
                 if (Mathf.Abs(z - HorizontalAvenues[i].Center) < m) return true;
-            }
-            return false;
-        }
-
-        private static bool IsNearAnyRoadOrCanal(float x, float z, float margin)
-        {
-            if (Mathf.Abs(x - SampleCanalCenterX(z)) < CanalWaterWidth * 0.5f + margin) return true;
-            for (int i = 0; i < VerticalAvenues.Length; i++)
-            {
-                if (Mathf.Abs(x - VerticalAvenues[i].Center) < margin) return true;
-            }
-            for (int i = 0; i < HorizontalAvenues.Length; i++)
-            {
-                if (Mathf.Abs(z - HorizontalAvenues[i].Center) < margin) return true;
             }
             return false;
         }

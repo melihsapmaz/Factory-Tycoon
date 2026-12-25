@@ -60,14 +60,24 @@ namespace FactoryTycoon.Grid
         /// Offset a 3D centerline laterally in the XZ plane (positive offset = right side of travel direction).
         /// Ideal for generating left/right traffic lanes from a single highway or curved road spline.
         /// </summary>
-        public static Vector3[] OffsetPathLateral(Vector3[] centerline, float lateralOffset, float yOffset = 0f, bool reverse = false)
+        public static Vector3[] OffsetPathLateral(Vector3[] centerline, float lateralOffset, float yOffset = 0f, bool reverse = false, bool closed = false)
         {
             if (centerline == null || centerline.Length < 2) return centerline;
             int n = centerline.Length;
             var pts = new Vector3[n];
             for (int i = 0; i < n; i++)
             {
-                Vector3 tan = ComputeTangentXZ(centerline, i);
+                Vector3 tan;
+                if (closed && (i == 0 || i == n - 1))
+                {
+                    Vector3 d = centerline[1] - centerline[n - 2];
+                    d.y = 0f;
+                    tan = d.sqrMagnitude > 0.0001f ? d.normalized : Vector3.forward;
+                }
+                else
+                {
+                    tan = ComputeTangentXZ(centerline, i);
+                }
                 Vector3 right = new Vector3(tan.z, 0f, -tan.x);
                 pts[i] = centerline[i] + right * lateralOffset + new Vector3(0f, yOffset, 0f);
             }
@@ -106,38 +116,39 @@ namespace FactoryTycoon.Grid
             bool isElevatedViaduct = false,
             bool buildPiers = false,
             float pierSpacing = 22f,
-            System.Func<Vector3, bool> shouldSkipPierAt = null)
+            System.Func<Vector3, bool> shouldSkipPierAt = null,
+            bool closed = false)
         {
             if (path == null || path.Length < 2) return null;
 
             var root = new GameObject(name).transform;
             root.SetParent(parent, false);
 
-            // 1. Main asphalt ribbon (slight deck thickness for viaducts)
+            // 1. Main asphalt ribbon (slight deck thickness for viaducts/bridges)
             float deckThickness = isElevatedViaduct ? 0.58f : 0.08f;
             float deckTopOffset = isElevatedViaduct ? 0.0f : -0.008f;
             CreateMeshObject(
                 root,
                 "AsphaltRibbon",
-                BuildRibbonBoxMesh(path, roadWidth, deckThickness, deckTopOffset, closed: false, uvTileMeters: 8f),
+                BuildRibbonBoxMesh(path, roadWidth, deckThickness, deckTopOffset, closed: closed, uvTileMeters: 8f),
                 asphaltMat);
 
-            // 2. Left & right concrete curbs (or tall highway parapet guardrails for viaducts)
+            // 2. Left & right concrete curbs (or bridge parapets)
             float curbW = isElevatedViaduct ? 0.52f : 0.65f;
             float curbH = isElevatedViaduct ? 0.92f : 0.11f;
             float curbTopOffset = isElevatedViaduct ? 0.65f : 0.032f;
             float halfSide = roadWidth * 0.5f + curbW * 0.45f;
 
-            var rightEdge = OffsetPathLateral(path, halfSide);
-            var leftEdge = OffsetPathLateral(path, -halfSide);
-            CreateMeshObject(root, "CurbRight", BuildRibbonBoxMesh(rightEdge, curbW, curbH, curbTopOffset, closed: false, uvTileMeters: 6f), concreteMat);
-            CreateMeshObject(root, "CurbLeft", BuildRibbonBoxMesh(leftEdge, curbW, curbH, curbTopOffset, closed: false, uvTileMeters: 6f), concreteMat);
+            var rightEdge = OffsetPathLateral(path, halfSide, closed: closed);
+            var leftEdge = OffsetPathLateral(path, -halfSide, closed: closed);
+            CreateMeshObject(root, "CurbRight", BuildRibbonBoxMesh(rightEdge, curbW, curbH, curbTopOffset, closed: closed, uvTileMeters: 6f), concreteMat);
+            CreateMeshObject(root, "CurbLeft", BuildRibbonBoxMesh(leftEdge, curbW, curbH, curbTopOffset, closed: closed, uvTileMeters: 6f), concreteMat);
 
             // 3. Curved dashed center markings combined into ONE single lightweight mesh!
             CreateMeshObject(
                 root,
                 "DashedCenterline",
-                BuildDashedStripMesh(path, stripWidth: 0.24f, dashLength: 2.6f, gapLength: 3.2f, yOffset: deckTopOffset + 0.014f),
+                BuildDashedStripMesh(path, stripWidth: 0.24f, dashLength: 2.6f, gapLength: 3.2f, yOffset: deckTopOffset + 0.032f),
                 roadWhiteMat);
 
             // 4. Concrete bridge piers under elevated sections
