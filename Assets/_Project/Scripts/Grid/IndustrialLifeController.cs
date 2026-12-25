@@ -62,7 +62,7 @@ namespace FactoryTycoon.Grid
 
         [Header("Visual Life Limits (Performance Budget)")]
         [SerializeField, Range(4, 16)] private int _maxVisibleWorkers = 10;
-        [SerializeField, Range(1, 24)] private int _ambientTrafficCount = 18;
+        [SerializeField, Range(1, 48)] private int _ambientTrafficCount = 36;
 
         [Header("Real 3D Vehicle Prefabs (Kenney Car Kit — Optional Fallback)")]
         [SerializeField] private GameObject _supplyTruckPrefab;
@@ -248,36 +248,56 @@ namespace FactoryTycoon.Grid
 
         private void SpawnAmbientHighwayTraffic()
         {
-            // Lively bi-directional OSB avenue network across all 5 main roads with staggered start phases
+            // Bustling bi-directional OSB metropolis traffic across 11 avenues with staggered start phases
             var routes = new (Vector3[] pts, float startT, float speed)[]
             {
                 // Road_SouthMain (Eastbound z=-4.45 & Westbound z=-7.55) — 6 hero avenue vehicles
-                (new[] { new Vector3(-42f, 0f, -4.45f), new Vector3(88f, 0f, -4.45f) }, 0.12f, 8.8f),
-                (new[] { new Vector3(-42f, 0f, -4.45f), new Vector3(88f, 0f, -4.45f) }, 0.44f, 9.2f),
-                (new[] { new Vector3(-42f, 0f, -4.45f), new Vector3(88f, 0f, -4.45f) }, 0.76f, 8.6f),
-                (new[] { new Vector3(88f, 0f, -7.55f), new Vector3(-42f, 0f, -7.55f) }, 0.18f, 9.6f),
-                (new[] { new Vector3(88f, 0f, -7.55f), new Vector3(-42f, 0f, -7.55f) }, 0.52f, 8.4f),
-                (new[] { new Vector3(88f, 0f, -7.55f), new Vector3(-42f, 0f, -7.55f) }, 0.84f, 9.1f),
+                (new[] { new Vector3(-110f, 0f, -4.45f), new Vector3(166f, 0f, -4.45f) }, 0.14f, 9.2f),
+                (new[] { new Vector3(-110f, 0f, -4.45f), new Vector3(166f, 0f, -4.45f) }, 0.44f, 9.6f),
+                (new[] { new Vector3(-110f, 0f, -4.45f), new Vector3(166f, 0f, -4.45f) }, 0.74f, 8.8f),
+                (new[] { new Vector3(166f, 0f, -7.55f), new Vector3(-110f, 0f, -7.55f) }, 0.18f, 9.8f),
+                (new[] { new Vector3(166f, 0f, -7.55f), new Vector3(-110f, 0f, -7.55f) }, 0.50f, 8.6f),
+                (new[] { new Vector3(166f, 0f, -7.55f), new Vector3(-110f, 0f, -7.55f) }, 0.82f, 9.4f),
 
-                // Road_MidBoulevard (Eastbound z=25.4 & Westbound z=22.1) — 4 vehicles
-                (new[] { new Vector3(-42f, 0f, 25.4f), new Vector3(88f, 0f, 25.4f) }, 0.16f, 9.5f),
-                (new[] { new Vector3(-42f, 0f, 25.4f), new Vector3(88f, 0f, 25.4f) }, 0.64f, 10.0f),
-                (new[] { new Vector3(88f, 0f, 22.1f), new Vector3(-42f, 0f, 22.1f) }, 0.30f, 9.0f),
-                (new[] { new Vector3(88f, 0f, 22.1f), new Vector3(-42f, 0f, 22.1f) }, 0.76f, 9.4f),
+                // Road_MidBoulevard (Eastbound z=25.4 & Westbound z=22.1) — 6 vehicles
+                (new[] { new Vector3(-110f, 0f, 25.4f), new Vector3(166f, 0f, 25.4f) }, 0.12f, 9.5f),
+                (new[] { new Vector3(-110f, 0f, 25.4f), new Vector3(166f, 0f, 25.4f) }, 0.48f, 10.2f),
+                (new[] { new Vector3(-110f, 0f, 25.4f), new Vector3(166f, 0f, 25.4f) }, 0.80f, 9.1f),
+                (new[] { new Vector3(166f, 0f, 22.1f), new Vector3(-110f, 0f, 22.1f) }, 0.22f, 9.0f),
+                (new[] { new Vector3(166f, 0f, 22.1f), new Vector3(-110f, 0f, 22.1f) }, 0.56f, 9.6f),
+                (new[] { new Vector3(166f, 0f, 22.1f), new Vector3(-110f, 0f, 22.1f) }, 0.86f, 8.9f),
+
+                // Road_NorthOuter (Eastbound z=56.55 & Westbound z=53.45) — 4 vehicles
+                (new[] { new Vector3(-110f, 0f, 56.55f), new Vector3(166f, 0f, 56.55f) }, 0.22f, 10.0f),
+                (new[] { new Vector3(-110f, 0f, 56.55f), new Vector3(166f, 0f, 56.55f) }, 0.68f, 9.2f),
+                (new[] { new Vector3(166f, 0f, 53.45f), new Vector3(-110f, 0f, 53.45f) }, 0.34f, 9.4f),
+                (new[] { new Vector3(166f, 0f, 53.45f), new Vector3(-110f, 0f, 53.45f) }, 0.78f, 8.9f),
 
                 // Road_WestMain (Southbound x=-4.45 & Northbound x=-7.55) — 4 vehicles
-                (new[] { new Vector3(-4.45f, 0f, 78f), new Vector3(-4.45f, 0f, -38f) }, 0.22f, 9.0f),
-                (new[] { new Vector3(-4.45f, 0f, 78f), new Vector3(-4.45f, 0f, -38f) }, 0.66f, 8.7f),
-                (new[] { new Vector3(-7.55f, 0f, -38f), new Vector3(-7.55f, 0f, 78f) }, 0.32f, 9.8f),
-                (new[] { new Vector3(-7.55f, 0f, -38f), new Vector3(-7.55f, 0f, 78f) }, 0.74f, 9.2f),
+                (new[] { new Vector3(-4.45f, 0f, 148f), new Vector3(-4.45f, 0f, -100f) }, 0.18f, 9.2f),
+                (new[] { new Vector3(-4.45f, 0f, 148f), new Vector3(-4.45f, 0f, -100f) }, 0.62f, 8.8f),
+                (new[] { new Vector3(-7.55f, 0f, -100f), new Vector3(-7.55f, 0f, 148f) }, 0.30f, 9.8f),
+                (new[] { new Vector3(-7.55f, 0f, -100f), new Vector3(-7.55f, 0f, 148f) }, 0.72f, 9.3f),
 
-                // Road_EastMain (Southbound x=64.05 & Northbound x=60.95) — 2 vehicles
-                (new[] { new Vector3(64.05f, 0f, 78f), new Vector3(64.05f, 0f, -38f) }, 0.35f, 9.4f),
-                (new[] { new Vector3(60.95f, 0f, -38f), new Vector3(60.95f, 0f, 78f) }, 0.65f, 8.9f),
+                // Road_EastMain (Southbound x=64.05 & Northbound x=60.95) — 4 vehicles
+                (new[] { new Vector3(64.05f, 0f, 148f), new Vector3(64.05f, 0f, -100f) }, 0.24f, 9.4f),
+                (new[] { new Vector3(64.05f, 0f, 148f), new Vector3(64.05f, 0f, -100f) }, 0.70f, 9.0f),
+                (new[] { new Vector3(60.95f, 0f, -100f), new Vector3(60.95f, 0f, 148f) }, 0.38f, 8.9f),
+                (new[] { new Vector3(60.95f, 0f, -100f), new Vector3(60.95f, 0f, 148f) }, 0.80f, 9.6f),
 
-                // Road_NorthOuter (Eastbound z=56.55 & Westbound z=53.45) — 2 vehicles
-                (new[] { new Vector3(-42f, 0f, 56.55f), new Vector3(88f, 0f, 56.55f) }, 0.28f, 10.0f),
-                (new[] { new Vector3(88f, 0f, 53.45f), new Vector3(-42f, 0f, 53.45f) }, 0.68f, 9.3f)
+                // Outer Ring Avenues — S1 (z=-37), S2 (z=-68), N1 (z=86), N2 (z=117), W1 (x=-40), E1 (x=96.5) — 12 vehicles
+                (new[] { new Vector3(-110f, 0f, -35.45f), new Vector3(166f, 0f, -35.45f) }, 0.26f, 9.5f),
+                (new[] { new Vector3(166f, 0f, -38.55f), new Vector3(-110f, 0f, -38.55f) }, 0.58f, 9.1f),
+                (new[] { new Vector3(-110f, 0f, -66.45f), new Vector3(166f, 0f, -66.45f) }, 0.40f, 10.1f),
+                (new[] { new Vector3(166f, 0f, -69.55f), new Vector3(-110f, 0f, -69.55f) }, 0.72f, 9.4f),
+                (new[] { new Vector3(-110f, 0f, 87.55f), new Vector3(166f, 0f, 87.55f) }, 0.30f, 9.8f),
+                (new[] { new Vector3(166f, 0f, 84.45f), new Vector3(-110f, 0f, 84.45f) }, 0.66f, 9.2f),
+                (new[] { new Vector3(-110f, 0f, 118.55f), new Vector3(166f, 0f, 118.55f) }, 0.45f, 10.0f),
+                (new[] { new Vector3(166f, 0f, 115.45f), new Vector3(-110f, 0f, 115.45f) }, 0.78f, 9.0f),
+                (new[] { new Vector3(-38.45f, 0f, 148f), new Vector3(-38.45f, 0f, -100f) }, 0.35f, 9.3f),
+                (new[] { new Vector3(-41.55f, 0f, -100f), new Vector3(-41.55f, 0f, 148f) }, 0.68f, 9.7f),
+                (new[] { new Vector3(98.05f, 0f, 148f), new Vector3(98.05f, 0f, -100f) }, 0.42f, 9.4f),
+                (new[] { new Vector3(94.95f, 0f, -100f), new Vector3(94.95f, 0f, 148f) }, 0.74f, 8.9f)
             };
 
             Material[] cabMats = { _steelBlueMaterial, _accentOrangeMaterial, _safetyYellowMaterial, _anthraciteMaterial };

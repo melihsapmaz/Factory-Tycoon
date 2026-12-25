@@ -15,10 +15,10 @@ namespace FactoryTycoon.Camera
         [SerializeField] private Transform _cameraTransform;
 
         [Header("Pan")]
-        [SerializeField, Min(1f)] private float _panSpeed = 24f;
-        [SerializeField, Min(0.01f)] private float _dragPanSensitivity = 0.045f;
-        [SerializeField] private Vector2 _boundsMin = new Vector2(-10f, -10f);
-        [SerializeField] private Vector2 _boundsMax = new Vector2(36f, 36f);
+        [SerializeField, Min(1f)] private float _panSpeed = 28f;
+        [SerializeField, Min(0.01f)] private float _dragPanSensitivity = 0.048f;
+        [SerializeField] private Vector2 _boundsMin = new Vector2(-150f, -135f);
+        [SerializeField] private Vector2 _boundsMax = new Vector2(205f, 185f);
 
         [Header("360° Orbit")]
         [SerializeField, Min(10f)] private float _keyOrbitSpeed = 95f;
@@ -27,11 +27,11 @@ namespace FactoryTycoon.Camera
 
         [Header("Zoom")]
         [SerializeField, Min(4f)] private float _minDistance = 12f;
-        [SerializeField, Min(10f)] private float _maxDistance = 58f;
-        [SerializeField] private float _initialDistance = 30f;
-        [SerializeField, Min(0.5f)] private float _zoomStep = 4f;
+        [SerializeField, Min(10f)] private float _maxDistance = 175f;
+        [SerializeField] private float _initialDistance = 32f;
+        [SerializeField, Min(0.5f)] private float _zoomStep = 5f;
         [SerializeField, Range(25f, 75f)] private float _minPitch = 36f;
-        [SerializeField, Range(25f, 75f)] private float _maxPitch = 56f;
+        [SerializeField, Range(25f, 75f)] private float _maxPitch = 66f;
 
         [Header("Smoothing")]
         [SerializeField, Min(1f)] private float _smoothSharpness = 12f;
@@ -103,14 +103,14 @@ namespace FactoryTycoon.Camera
             if (moveInput.sqrMagnitude > 0.001f)
             {
                 moveInput.Normalize();
-                float zoomScale = Mathf.Lerp(0.65f, 1.45f, Mathf.InverseLerp(_minDistance, _maxDistance, _currentDistance));
+                float zoomScale = Mathf.Lerp(0.65f, 2.65f, Mathf.InverseLerp(_minDistance, _maxDistance, _currentDistance));
                 _targetPosition += (right * moveInput.x + forward * moveInput.y) * (_panSpeed * zoomScale * dt);
             }
 
             if (mouse != null && mouse.middleButton.isPressed && !IsPointerInputBlocked())
             {
                 Vector2 delta = mouse.delta.ReadValue();
-                float zoomScale = Mathf.Lerp(0.5f, 1.5f, Mathf.InverseLerp(_minDistance, _maxDistance, _currentDistance));
+                float zoomScale = Mathf.Lerp(0.55f, 2.85f, Mathf.InverseLerp(_minDistance, _maxDistance, _currentDistance));
                 _targetPosition -= (right * delta.x + forward * delta.y) * (_dragPanSensitivity * zoomScale);
             }
 
@@ -147,7 +147,8 @@ namespace FactoryTycoon.Camera
             if (Mathf.Abs(scrollY) > 0.01f)
             {
                 float direction = Mathf.Sign(scrollY);
-                _targetDistance = Mathf.Clamp(_targetDistance - direction * _zoomStep, _minDistance, _maxDistance);
+                float dynamicStep = Mathf.Max(_zoomStep, _targetDistance * 0.14f);
+                _targetDistance = Mathf.Clamp(_targetDistance - direction * dynamicStep, _minDistance, _maxDistance);
             }
         }
 

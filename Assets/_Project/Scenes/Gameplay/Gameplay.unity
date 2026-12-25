@@ -191,7 +191,7 @@ MonoBehaviour:
   _alertRedMaterial: {fileID: 2100000, guid: 506f4bb5e2848b04e9fc2fd5bf411389, type: 2}
   _concreteMaterial: {fileID: 2100000, guid: ae2043a72400d3149b8fdcab443a0932, type: 2}
   _maxVisibleWorkers: 10
-  _ambientTrafficCount: 18
+  _ambientTrafficCount: 36
   _supplyTruckPrefab: {fileID: 919132149155446097, guid: a0efca123b46398449a130f462ed4b8d, type: 3}
   _shippingTruckPrefab: {fileID: 919132149155446097, guid: e6329fc45bd5c3543b32790efdc0b9bc, type: 3}
   _ambientVehiclePrefabs:
@@ -463,19 +463,40 @@ MonoBehaviour:
   - {fileID: 919132149155446097, guid: c1ff7b46f44b5f44b9703a0eef4c2059, type: 3}
   - {fileID: 919132149155446097, guid: d8aeb198ba381c24b9f20d14473f801b, type: 3}
   - {fileID: 919132149155446097, guid: 0f7e682620e11df4aa0c62ddda6d2550, type: 3}
+  - {fileID: 919132149155446097, guid: 1f991d508cf5447438553ebeb9ae8edc, type: 3}
   _streetLampPrefab: {fileID: 919132149155446097, guid: 29133cc4f0a76b74382c0b8ed0e98fd1, type: 3}
   _neighborBuildingPrefabs:
+  - {fileID: 919132149155446097, guid: 4f99fcbd06c56174880b43055efade43, type: 3}
   - {fileID: 919132149155446097, guid: e28055e362f6b5d47a3b64f20cd253fb, type: 3}
   - {fileID: 919132149155446097, guid: 47d9818d42850ae44b0becae3552f0da, type: 3}
+  - {fileID: 919132149155446097, guid: 3a20af905ba6373428d5a9c613958414, type: 3}
   - {fileID: 919132149155446097, guid: 1524013fe43d6254fa8cf08faa8db891, type: 3}
   - {fileID: 919132149155446097, guid: 4e2e1ee5ae9c24d46b7ce0ee62f57355, type: 3}
+  - {fileID: 919132149155446097, guid: cdef873eb5a24e745ba3d855caff7b01, type: 3}
+  - {fileID: 919132149155446097, guid: e28ec01e4e72b7b49b96aaebf30c0b2e, type: 3}
+  - {fileID: 919132149155446097, guid: e627bdc66fc443d4d9b423864c279ae4, type: 3}
+  - {fileID: 919132149155446097, guid: 35dbb58b6176f524cb9be61502cb4b7a, type: 3}
+  - {fileID: 919132149155446097, guid: a8f72cf482806c149bda980fb7a19b13, type: 3}
+  - {fileID: 919132149155446097, guid: af19c02e950f6de418e938c8907c29e0, type: 3}
+  - {fileID: 919132149155446097, guid: 16b34b7ae7869bf40ad6493b65fe7a08, type: 3}
   - {fileID: 919132149155446097, guid: 2cb27d366c160eb45813c3dcdf1d839a, type: 3}
+  - {fileID: 919132149155446097, guid: 03c2dafbe87722b4eb7bd2a6550181cf, type: 3}
+  - {fileID: 919132149155446097, guid: 4f76dce4839a9ab4babb1e2283fb9d77, type: 3}
+  - {fileID: 919132149155446097, guid: 410a5bcff796e6740be72acbd988b826, type: 3}
+  - {fileID: 919132149155446097, guid: bcaf8becb0758154f9b454cb0034c63d, type: 3}
+  - {fileID: 919132149155446097, guid: f60dfab490d02cc4dbf864b57a789045, type: 3}
+  - {fileID: 919132149155446097, guid: d6cbaf0f68fe91d42bb8519432536d1e, type: 3}
   _scenicPropPrefabs:
   - {fileID: 919132149155446097, guid: 22de2ca8a42dcbe42b8d420156a0aff8, type: 3}
   - {fileID: 919132149155446097, guid: f0fdc81c001f93844985f6ca5097af62, type: 3}
+  - {fileID: 919132149155446097, guid: d4b88c70a94cb894490f79a6a4da5aa2, type: 3}
   - {fileID: 919132149155446097, guid: 69ffa911f6f9d26489270245c6ff844d, type: 3}
   - {fileID: 919132149155446097, guid: fd8fbabc437b2884f839b153a71f3fa4, type: 3}
+  - {fileID: 919132149155446097, guid: 471db9c8430de57428e42d23a78b93ea, type: 3}
   - {fileID: 919132149155446097, guid: 4b79cb132ddef434c9007afdf29a8a52, type: 3}
+  - {fileID: 919132149155446097, guid: 0c8744b4fbfaf624a94607fbbe5b550b, type: 3}
+  - {fileID: 919132149155446097, guid: cee78cc7aa7be214bbfc25db31a8516b, type: 3}
+  - {fileID: 919132149155446097, guid: b09591950028e5740b4493edfeac5313, type: 3}
 --- !u!4 &650103395
 Transform:
   m_ObjectHideFlags: 0
@@ -781,7 +802,7 @@ Camera:
     width: 1
     height: 1
   near clip plane: 0.5
-  far clip plane: 400
+  far clip plane: 900
   field of view: 35
   orthographic: 0
   orthographic size: 5
@@ -1005,19 +1026,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: FactoryTycoon.Camera::FactoryTycoon.Camera.IsometricCameraController
   _cameraTransform: {fileID: 1037090207}
-  _panSpeed: 24
-  _dragPanSensitivity: 0.045
-  _boundsMin: {x: -10, y: -10}
-  _boundsMax: {x: 36, y: 36}
+  _panSpeed: 28
+  _dragPanSensitivity: 0.048
+  _boundsMin: {x: -150, y: -135}
+  _boundsMax: {x: 205, y: 185}
   _keyOrbitSpeed: 95
   _mouseOrbitSensitivity: 0.28
   _initialYaw: -45
   _minDistance: 12
-  _maxDistance: 58
-  _initialDistance: 30
-  _zoomStep: 4
+  _maxDistance: 175
+  _initialDistance: 32
+  _zoomStep: 5
   _minPitch: 36
-  _maxPitch: 56
+  _maxPitch: 66
   _smoothSharpness: 12
 --- !u!4 &1635540486
 Transform:

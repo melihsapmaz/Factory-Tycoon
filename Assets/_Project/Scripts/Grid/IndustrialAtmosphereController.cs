@@ -256,11 +256,11 @@ namespace FactoryTycoon.Grid
             RenderSettings.ambientEquatorColor = eq;
             RenderSettings.ambientGroundColor = Color.Lerp(gndNight, gndDay, dayFactor);
 
-            // Subtle atmospheric horizon fog
+            // Subtle atmospheric horizon fog tuned for 5x metropolis & far aerial zoom-out (175m)
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogStartDistance = 72f;
-            RenderSettings.fogEndDistance = 178f;
+            RenderSettings.fogStartDistance = 280f;
+            RenderSettings.fogEndDistance = 680f;
             Color fogDay = new Color(0.75f, 0.84f, 0.90f);
             Color fogGolden = new Color(0.84f, 0.62f, 0.48f);
             Color fogNight = new Color(0.08f, 0.11f, 0.18f);
