@@ -248,82 +248,152 @@ namespace FactoryTycoon.Grid
 
         private void SpawnAmbientHighwayTraffic()
         {
-            // Bustling bi-directional OSB metropolis traffic across 11 avenues with staggered start phases
-            var routes = new (Vector3[] pts, float startT, float speed)[]
-            {
-                // Road_SouthMain (Eastbound z=-4.45 & Westbound z=-7.55) — 6 hero avenue vehicles
-                (new[] { new Vector3(-110f, 0f, -4.45f), new Vector3(166f, 0f, -4.45f) }, 0.14f, 9.2f),
-                (new[] { new Vector3(-110f, 0f, -4.45f), new Vector3(166f, 0f, -4.45f) }, 0.44f, 9.6f),
-                (new[] { new Vector3(-110f, 0f, -4.45f), new Vector3(166f, 0f, -4.45f) }, 0.74f, 8.8f),
-                (new[] { new Vector3(166f, 0f, -7.55f), new Vector3(-110f, 0f, -7.55f) }, 0.18f, 9.8f),
-                (new[] { new Vector3(166f, 0f, -7.55f), new Vector3(-110f, 0f, -7.55f) }, 0.50f, 8.6f),
-                (new[] { new Vector3(166f, 0f, -7.55f), new Vector3(-110f, 0f, -7.55f) }, 0.82f, 9.4f),
-
-                // Road_MidBoulevard (Eastbound z=25.4 & Westbound z=22.1) — 6 vehicles
-                (new[] { new Vector3(-110f, 0f, 25.4f), new Vector3(166f, 0f, 25.4f) }, 0.12f, 9.5f),
-                (new[] { new Vector3(-110f, 0f, 25.4f), new Vector3(166f, 0f, 25.4f) }, 0.48f, 10.2f),
-                (new[] { new Vector3(-110f, 0f, 25.4f), new Vector3(166f, 0f, 25.4f) }, 0.80f, 9.1f),
-                (new[] { new Vector3(166f, 0f, 22.1f), new Vector3(-110f, 0f, 22.1f) }, 0.22f, 9.0f),
-                (new[] { new Vector3(166f, 0f, 22.1f), new Vector3(-110f, 0f, 22.1f) }, 0.56f, 9.6f),
-                (new[] { new Vector3(166f, 0f, 22.1f), new Vector3(-110f, 0f, 22.1f) }, 0.86f, 8.9f),
-
-                // Road_NorthOuter (Eastbound z=56.55 & Westbound z=53.45) — 4 vehicles
-                (new[] { new Vector3(-110f, 0f, 56.55f), new Vector3(166f, 0f, 56.55f) }, 0.22f, 10.0f),
-                (new[] { new Vector3(-110f, 0f, 56.55f), new Vector3(166f, 0f, 56.55f) }, 0.68f, 9.2f),
-                (new[] { new Vector3(166f, 0f, 53.45f), new Vector3(-110f, 0f, 53.45f) }, 0.34f, 9.4f),
-                (new[] { new Vector3(166f, 0f, 53.45f), new Vector3(-110f, 0f, 53.45f) }, 0.78f, 8.9f),
-
-                // Road_WestMain (Southbound x=-4.45 & Northbound x=-7.55) — 4 vehicles
-                (new[] { new Vector3(-4.45f, 0f, 148f), new Vector3(-4.45f, 0f, -100f) }, 0.18f, 9.2f),
-                (new[] { new Vector3(-4.45f, 0f, 148f), new Vector3(-4.45f, 0f, -100f) }, 0.62f, 8.8f),
-                (new[] { new Vector3(-7.55f, 0f, -100f), new Vector3(-7.55f, 0f, 148f) }, 0.30f, 9.8f),
-                (new[] { new Vector3(-7.55f, 0f, -100f), new Vector3(-7.55f, 0f, 148f) }, 0.72f, 9.3f),
-
-                // Road_EastMain (Southbound x=64.05 & Northbound x=60.95) — 4 vehicles
-                (new[] { new Vector3(64.05f, 0f, 148f), new Vector3(64.05f, 0f, -100f) }, 0.24f, 9.4f),
-                (new[] { new Vector3(64.05f, 0f, 148f), new Vector3(64.05f, 0f, -100f) }, 0.70f, 9.0f),
-                (new[] { new Vector3(60.95f, 0f, -100f), new Vector3(60.95f, 0f, 148f) }, 0.38f, 8.9f),
-                (new[] { new Vector3(60.95f, 0f, -100f), new Vector3(60.95f, 0f, 148f) }, 0.80f, 9.6f),
-
-                // Outer Ring Avenues — S1 (z=-37), S2 (z=-68), N1 (z=86), N2 (z=117), W1 (x=-40), E1 (x=96.5) — 12 vehicles
-                (new[] { new Vector3(-110f, 0f, -35.45f), new Vector3(166f, 0f, -35.45f) }, 0.26f, 9.5f),
-                (new[] { new Vector3(166f, 0f, -38.55f), new Vector3(-110f, 0f, -38.55f) }, 0.58f, 9.1f),
-                (new[] { new Vector3(-110f, 0f, -66.45f), new Vector3(166f, 0f, -66.45f) }, 0.40f, 10.1f),
-                (new[] { new Vector3(166f, 0f, -69.55f), new Vector3(-110f, 0f, -69.55f) }, 0.72f, 9.4f),
-                (new[] { new Vector3(-110f, 0f, 87.55f), new Vector3(166f, 0f, 87.55f) }, 0.30f, 9.8f),
-                (new[] { new Vector3(166f, 0f, 84.45f), new Vector3(-110f, 0f, 84.45f) }, 0.66f, 9.2f),
-                (new[] { new Vector3(-110f, 0f, 118.55f), new Vector3(166f, 0f, 118.55f) }, 0.45f, 10.0f),
-                (new[] { new Vector3(166f, 0f, 115.45f), new Vector3(-110f, 0f, 115.45f) }, 0.78f, 9.0f),
-                (new[] { new Vector3(-38.45f, 0f, 148f), new Vector3(-38.45f, 0f, -100f) }, 0.35f, 9.3f),
-                (new[] { new Vector3(-41.55f, 0f, -100f), new Vector3(-41.55f, 0f, 148f) }, 0.68f, 9.7f),
-                (new[] { new Vector3(98.05f, 0f, 148f), new Vector3(98.05f, 0f, -100f) }, 0.42f, 9.4f),
-                (new[] { new Vector3(94.95f, 0f, -100f), new Vector3(94.95f, 0f, 148f) }, 0.74f, 8.9f)
-            };
-
             Material[] cabMats = { _steelBlueMaterial, _accentOrangeMaterial, _safetyYellowMaterial, _anthraciteMaterial };
             Material[] trailerMats = { _roadWhiteMaterial, _concreteMaterial, _steelBlueMaterial, _roadWhiteMaterial };
 
-            int desired = Mathf.Clamp(_ambientTrafficCount, 1, routes.Length);
-            for (int i = 0; i < desired; i++)
+            int spawned = 0;
+
+            void AddRouteVehicle(Vector3[] pts, float startT, float speed)
             {
-                var r = routes[i];
-                var pts = r.pts;
+                if (pts == null || pts.Length < 2) return;
                 GameObject ambPrefab = (_ambientVehiclePrefabs != null && _ambientVehiclePrefabs.Length > 0)
                     ? _ambientVehiclePrefabs[_ambientVehicleIndex++ % _ambientVehiclePrefabs.Length]
                     : null;
-                var truckRoot = BuildTruckOrPrefab($"AmbientVehicle_{i + 1}", ambPrefab, targetLength: 3.4f, cabMats[i % cabMats.Length], trailerMats[i % trailerMats.Length], _safetyYellowMaterial);
-                truckRoot.position = Vector3.Lerp(pts[0], pts[1], r.startT);
-                Vector3 initDir = (pts[1] - pts[0]).normalized;
-                if (initDir.sqrMagnitude > 0.001f) truckRoot.rotation = Quaternion.LookRotation(initDir, Vector3.up);
+                var truckRoot = BuildTruckOrPrefab(
+                    $"AmbientVehicle_{spawned + 1}",
+                    ambPrefab,
+                    targetLength: 3.4f,
+                    cabMats[spawned % cabMats.Length],
+                    trailerMats[spawned % trailerMats.Length],
+                    _safetyYellowMaterial);
+                spawned++;
+
+                PlaceAtPathFraction(pts, startT, out Vector3 pos, out Vector3 dir, out int nextIdx);
+                truckRoot.position = pos;
+                if (dir.sqrMagnitude > 0.001f) truckRoot.rotation = Quaternion.LookRotation(dir, Vector3.up);
                 _trucks.Add(new ActiveTruck
                 {
                     Root = truckRoot,
                     Waypoints = pts,
-                    WaypointIndex = 1,
-                    Speed = r.speed,
+                    WaypointIndex = nextIdx,
+                    Speed = speed,
                     IsLoopingAmbient = true
                 });
             }
+
+            // 1. Sweeping Curved Elevated Ring Expressway & Curved Southern Bypass (3D sloped & curved routes!)
+            var env = FindAnyObjectByType<IndustrialEnvironmentBuilder>();
+            if (env != null)
+            {
+                var curvedRoutes = env.CurvedTrafficRoutes;
+                for (int r = 0; r < curvedRoutes.Count; r++)
+                {
+                    bool isExpressway = r < 2;
+                    int carsOnRoute = isExpressway ? 5 : 2;
+                    float baseSpeed = isExpressway ? 14.5f : 10.5f;
+                    for (int k = 0; k < carsOnRoute; k++)
+                    {
+                        float t = (k + 0.35f) / carsOnRoute;
+                        AddRouteVehicle(curvedRoutes[r], t, baseSpeed + (k % 3) * 0.6f);
+                    }
+                }
+
+                // 2. Orbiting vehicles circling smoothly around the 6 Landscaped Roundabouts!
+                var loops = env.RoundaboutTrafficLoops;
+                for (int l = 0; l < loops.Count; l++)
+                {
+                    AddRouteVehicle(loops[l], (l * 0.27f) % 0.9f, 7.2f + (l % 2) * 0.6f);
+                }
+            }
+
+            // 3. Core Ground Avenues (between roundabouts, or arching smoothly over the Curved Industrial Canal!)
+            // Road_SouthMain between West Roundabout (-40) and East Roundabout (96.5)
+            Vector3[] southEastbound = { new Vector3(-31f, 0f, -4.45f), new Vector3(87f, 0f, -4.45f) };
+            Vector3[] southWestbound = { new Vector3(87f, 0f, -7.55f), new Vector3(-31f, 0f, -7.55f) };
+            AddRouteVehicle(southEastbound, 0.14f, 8.9f);
+            AddRouteVehicle(southEastbound, 0.48f, 9.3f);
+            AddRouteVehicle(southEastbound, 0.80f, 8.6f);
+            AddRouteVehicle(southWestbound, 0.20f, 9.5f);
+            AddRouteVehicle(southWestbound, 0.54f, 8.7f);
+            AddRouteVehicle(southWestbound, 0.84f, 9.1f);
+
+            // Road_MidBoulevard between West & East Roundabouts
+            Vector3[] midEastbound = { new Vector3(-31f, 0f, 25.4f), new Vector3(87f, 0f, 25.4f) };
+            Vector3[] midWestbound = { new Vector3(87f, 0f, 22.1f), new Vector3(-31f, 0f, 22.1f) };
+            AddRouteVehicle(midEastbound, 0.16f, 9.5f);
+            AddRouteVehicle(midEastbound, 0.62f, 10.0f);
+            AddRouteVehicle(midWestbound, 0.30f, 9.1f);
+            AddRouteVehicle(midWestbound, 0.74f, 9.4f);
+
+            // Road_NorthOuter between West & East Roundabouts
+            Vector3[] northEastbound = { new Vector3(-31f, 0f, 56.55f), new Vector3(87f, 0f, 56.55f) };
+            Vector3[] northWestbound = { new Vector3(87f, 0f, 53.45f), new Vector3(-31f, 0f, 53.45f) };
+            AddRouteVehicle(northEastbound, 0.28f, 9.6f);
+            AddRouteVehicle(northWestbound, 0.66f, 9.0f);
+
+            // East-West Canal Bridge Routes (East of East Roundabout, arching cleanly over the Curved Canal!)
+            AddRouteVehicle(BuildEastWestCanalBridgePath(-4.45f, 106f, 192f, reverse: false), 0.30f, 9.2f);
+            AddRouteVehicle(BuildEastWestCanalBridgePath(25.4f, 106f, 192f, reverse: false), 0.55f, 9.6f);
+            AddRouteVehicle(BuildEastWestCanalBridgePath(-35.45f, -30f, 192f, reverse: false), 0.25f, 9.4f);
+            AddRouteVehicle(BuildEastWestCanalBridgePath(-38.55f, -30f, 192f, reverse: true), 0.68f, 9.1f);
+            AddRouteVehicle(BuildEastWestCanalBridgePath(87.55f, -30f, 192f, reverse: false), 0.42f, 9.8f);
+
+            // Road_WestMain & Road_EastMain (North-South — zero roundabouts on these two core avenues!)
+            Vector3[] westSouthbound = { new Vector3(-4.45f, 0f, 138f), new Vector3(-4.45f, 0f, -92f) };
+            Vector3[] westNorthbound = { new Vector3(-7.55f, 0f, -92f), new Vector3(-7.55f, 0f, 138f) };
+            AddRouteVehicle(westSouthbound, 0.20f, 9.2f);
+            AddRouteVehicle(westSouthbound, 0.64f, 8.8f);
+            AddRouteVehicle(westNorthbound, 0.34f, 9.7f);
+            AddRouteVehicle(westNorthbound, 0.76f, 9.1f);
+
+            Vector3[] eastSouthbound = { new Vector3(64.05f, 0f, 138f), new Vector3(64.05f, 0f, -92f) };
+            Vector3[] eastNorthbound = { new Vector3(60.95f, 0f, -92f), new Vector3(60.95f, 0f, 138f) };
+            AddRouteVehicle(eastSouthbound, 0.26f, 9.4f);
+            AddRouteVehicle(eastNorthbound, 0.68f, 9.0f);
+        }
+
+        private static Vector3[] BuildEastWestCanalBridgePath(float laneZ, float xStart, float xEnd, bool reverse)
+        {
+            float canalX = IndustrialEnvironmentBuilder.SampleCanalCenterX(laneZ);
+            const float halfSpan = 13.5f;
+            var pts = new List<Vector3> { new Vector3(xStart, 0f, laneZ) };
+            if (xStart < canalX - halfSpan && xEnd > canalX + halfSpan)
+            {
+                for (int i = 0; i <= 10; i++)
+                {
+                    float t = i / 10f;
+                    float bx = Mathf.Lerp(canalX - halfSpan, canalX + halfSpan, t);
+                    float archY = Mathf.Sin(t * Mathf.PI) * 2.15f;
+                    pts.Add(new Vector3(bx, archY, laneZ));
+                }
+            }
+            pts.Add(new Vector3(xEnd, 0f, laneZ));
+            if (reverse) pts.Reverse();
+            return pts.ToArray();
+        }
+
+        private static void PlaceAtPathFraction(Vector3[] pts, float frac, out Vector3 pos, out Vector3 dir, out int nextIndex)
+        {
+            float totalLen = 0f;
+            for (int i = 1; i < pts.Length; i++) totalLen += Vector3.Distance(pts[i - 1], pts[i]);
+            float targetDist = Mathf.Clamp01(frac) * totalLen;
+            float accum = 0f;
+            for (int i = 1; i < pts.Length; i++)
+            {
+                float seg = Vector3.Distance(pts[i - 1], pts[i]);
+                if (accum + seg >= targetDist || i == pts.Length - 1)
+                {
+                    float localT = seg > 0.001f ? Mathf.Clamp01((targetDist - accum) / seg) : 0f;
+                    pos = Vector3.Lerp(pts[i - 1], pts[i], localT);
+                    dir = (pts[i] - pts[i - 1]).normalized;
+                    nextIndex = i;
+                    return;
+                }
+                accum += seg;
+            }
+            pos = pts[0];
+            dir = (pts[1] - pts[0]).normalized;
+            nextIndex = 1;
         }
 
         private bool IsBlockedByTruckAhead(int selfIndex, Vector3 pos, Vector3 moveDir)
@@ -331,14 +401,21 @@ namespace FactoryTycoon.Grid
             for (int j = 0; j < _trucks.Count; j++)
             {
                 if (j == selfIndex || _trucks[j].Root == null) continue;
-                Vector3 toOther = _trucks[j].Root.position - pos;
+                Vector3 otherPos = _trucks[j].Root.position;
+                if (Mathf.Abs(otherPos.y - pos.y) > 2.2f) continue; // Elevated highway cars never block ground cars below!
+
+                Vector3 toOther = otherPos - pos;
                 toOther.y = 0f;
                 float sqrDist = toOther.sqrMagnitude;
                 if (sqrDist > 42.25f) continue; // > 6.5m away
 
-                float forwardDot = Vector3.Dot(toOther, moveDir);
+                Vector3 flatDir = new Vector3(moveDir.x, 0f, moveDir.z);
+                if (flatDir.sqrMagnitude < 0.0001f) continue;
+                flatDir.Normalize();
+
+                float forwardDot = Vector3.Dot(toOther, flatDir);
                 if (forwardDot <= 0.5f) continue; // behind or beside
-                float lateral = Vector3.Cross(moveDir, toOther).magnitude;
+                float lateral = Vector3.Cross(flatDir, toOther).magnitude;
                 if (lateral < 1.95f) return true; // directly ahead in same lane
             }
             return false;
@@ -359,10 +436,9 @@ namespace FactoryTycoon.Grid
 
                 Vector3 target = t.Waypoints[t.WaypointIndex];
                 Vector3 toTarget = target - t.Root.position;
-                toTarget.y = 0f;
                 float dist = toTarget.magnitude;
 
-                if (dist <= 0.25f)
+                if (dist <= 0.35f)
                 {
                     t.Root.position = target;
                     if (t.PauseAtMiddle && !t.HasPaused && t.WaypointIndex == 2)
@@ -396,7 +472,7 @@ namespace FactoryTycoon.Grid
 
                 t.Root.position += dir * Mathf.Min(dist, t.Speed * dt);
                 Quaternion desiredRot = Quaternion.LookRotation(dir, Vector3.up);
-                t.Root.rotation = Quaternion.Slerp(t.Root.rotation, desiredRot, Mathf.Clamp01(dt * 8f));
+                t.Root.rotation = Quaternion.Slerp(t.Root.rotation, desiredRot, Mathf.Clamp01(dt * 10f));
             }
         }
 

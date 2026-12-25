@@ -234,63 +234,23 @@ namespace FactoryTycoon.Grid
         }
 
         /// <summary>
-        /// Applies a cached, GPU-instanced URP Lit color tint across all renderers under root.
-        /// Keyed by paletteId (not Color32) so bright >1.0 channel boosts stay intact without clamping,
-        /// keeping SRP Batcher & GPU Instancing 100% active.
+        /// Ensures GPU Instancing is enabled on all shared materials under root without modifying colors.
+        /// Keeps all Kenney models in their clean, original natural palette while staying SRP Batcher friendly.
         /// </summary>
-        public static void ApplyCachedColorTint(
-            GameObject root,
-            Color tint,
-            int paletteId,
-            Dictionary<(Material source, int paletteId), Material> cache)
+        public static void EnableInstancingRecursive(GameObject root)
         {
-            if (root == null || cache == null) return;
-
-            bool isIdentity = paletteId < 0;
-
+            if (root == null) return;
             var renderers = root.GetComponentsInChildren<Renderer>(true);
             for (int i = 0; i < renderers.Length; i++)
             {
                 var r = renderers[i];
                 if (r == null) continue;
-                var srcMats = r.sharedMaterials;
-                if (srcMats == null || srcMats.Length == 0) continue;
-
-                if (isIdentity)
+                var mats = r.sharedMaterials;
+                if (mats == null) continue;
+                for (int m = 0; m < mats.Length; m++)
                 {
-                    for (int m = 0; m < srcMats.Length; m++)
-                    {
-                        if (srcMats[m] != null) srcMats[m].enableInstancing = true;
-                    }
-                    continue;
+                    if (mats[m] != null) mats[m].enableInstancing = true;
                 }
-
-                var dstMats = new Material[srcMats.Length];
-                for (int m = 0; m < srcMats.Length; m++)
-                {
-                    var src = srcMats[m];
-                    if (src == null) continue;
-
-                    var key = (src, paletteId);
-                    if (!cache.TryGetValue(key, out var tinted) || tinted == null)
-                    {
-                        tinted = new Material(src);
-                        tinted.name = $"{src.name}_Palette_{paletteId}";
-                        tinted.enableInstancing = true;
-                        if (tinted.HasProperty("_BaseColor"))
-                        {
-                            tinted.SetColor("_BaseColor", tinted.GetColor("_BaseColor") * tint);
-                        }
-                        else if (tinted.HasProperty("_Color"))
-                        {
-                            tinted.color *= tint;
-                        }
-                        cache[key] = tinted;
-                    }
-                    dstMats[m] = tinted;
-                }
-
-                r.sharedMaterials = dstMats;
             }
         }
 

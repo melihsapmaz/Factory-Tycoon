@@ -464,7 +464,13 @@ MonoBehaviour:
   - {fileID: 919132149155446097, guid: d8aeb198ba381c24b9f20d14473f801b, type: 3}
   - {fileID: 919132149155446097, guid: 0f7e682620e11df4aa0c62ddda6d2550, type: 3}
   - {fileID: 919132149155446097, guid: 1f991d508cf5447438553ebeb9ae8edc, type: 3}
+  _bushPrefabs:
+  - {fileID: 919132149155446097, guid: 930f025cd630e0a45b90a058a3a9a44b, type: 3}
+  - {fileID: 919132149155446097, guid: e09cdae6d11692d44a0d49c9a849e8da, type: 3}
   _streetLampPrefab: {fileID: 919132149155446097, guid: 29133cc4f0a76b74382c0b8ed0e98fd1, type: 3}
+  _doubleLampPrefab: {fileID: 919132149155446097, guid: f45fbc6a09c6fbf46b846381e073f058, type: 3}
+  _trafficLightPrefab: {fileID: 919132149155446097, guid: 1ad18a2f56ae6e1468bf1ec340d34ab3, type: 3}
+  _windTurbinePrefab: {fileID: 919132149155446097, guid: a0e2b404f3fa2ae43925311e3435ed51, type: 3}
   _neighborBuildingPrefabs:
   - {fileID: 919132149155446097, guid: 4f99fcbd06c56174880b43055efade43, type: 3}
   - {fileID: 919132149155446097, guid: e28055e362f6b5d47a3b64f20cd253fb, type: 3}

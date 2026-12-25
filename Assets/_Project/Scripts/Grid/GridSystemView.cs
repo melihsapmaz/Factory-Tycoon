@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using FactoryTycoon.Core;
 using FactoryTycoon.Simulation;
@@ -69,6 +70,7 @@ namespace FactoryTycoon.Grid
         public event Action<int> OnSelectedBuildingChanged;
         public event Action<PlacedBuilding, BuildingDefinition, ConstructionRecord> OnBuildingInspected;
         public event Action<string> OnPlacementFeedback;
+        public event Action<Rect, bool> OnParcelUnlocked;
 
         public FactoryGrid Grid => _grid ??= new FactoryGrid(_starterWidth, _starterDepth);
         public BuildingConstructionTracker Construction => _construction ??= new BuildingConstructionTracker();
@@ -241,12 +243,12 @@ namespace FactoryTycoon.Grid
             }
         }
 
-        public Vector3 UnlockIndependentFactoryPlot(GridCoord origin, int width = 4, int depth = 4)
+        public Vector3 UnlockIndependentFactoryPlot(GridCoord origin, int width = 4, int depth = 4, bool animate = true)
         {
             int added = Grid.UnlockParcel(origin, width, depth);
             if (added > 0)
             {
-                BuildParcelVisuals(origin, width, depth);
+                BuildParcelVisuals(origin, width, depth, animate);
             }
             return GridToWorldCenter(origin, new BuildingFootprint(width, depth));
         }
@@ -262,7 +264,7 @@ namespace FactoryTycoon.Grid
 
             for (int p = 0; p < parcelExpansionCount; p++)
             {
-                TryUnlockAdjacentParcel(new GridCoord(4 + p * 2, 0), 2, 4);
+                TryUnlockAdjacentParcel(new GridCoord(4 + p * 2, 0), 2, 4, animate: false);
             }
 
             if (savedFactories != null)
@@ -270,7 +272,7 @@ namespace FactoryTycoon.Grid
                 for (int i = 1; i < savedFactories.Count; i++)
                 {
                     var f = savedFactories[i];
-                    UnlockIndependentFactoryPlot(new GridCoord(f.PlotOriginX, f.PlotOriginZ), 4, 4);
+                    UnlockIndependentFactoryPlot(new GridCoord(f.PlotOriginX, f.PlotOriginZ), 4, 4, animate: false);
                 }
             }
 
@@ -580,8 +582,9 @@ namespace FactoryTycoon.Grid
 
         /// <summary>
         /// Unlocks an adjacent parcel (e.g. 2x4 expansion) in FactoryGrid and renders its 3D concrete pad + Build Mode grid.
+        /// Clears wooded reserve trees and animates the new concrete foundation into place when animate == true.
         /// </summary>
-        public bool TryUnlockAdjacentParcel(GridCoord origin, int width, int depth)
+        public bool TryUnlockAdjacentParcel(GridCoord origin, int width, int depth, bool animate = true)
         {
             int added = Grid.UnlockParcel(origin, width, depth);
             if (added <= 0)
@@ -589,7 +592,7 @@ namespace FactoryTycoon.Grid
                 return false;
             }
 
-            BuildParcelVisuals(origin, width, depth);
+            BuildParcelVisuals(origin, width, depth, animate);
             return true;
         }
 
@@ -1019,16 +1022,29 @@ namespace FactoryTycoon.Grid
             BuildParcelVisuals(new GridCoord(0, 0), _starterWidth, _starterDepth);
         }
 
-        private void BuildParcelVisuals(GridCoord origin, int width, int depth)
+        private void BuildParcelVisuals(GridCoord origin, int width, int depth, bool animate = false)
         {
             float baseX = origin.X * _cellSize;
             float baseZ = origin.Z * _cellSize;
             float totalW = width * _cellSize;
             float totalD = depth * _cellSize;
 
+            var worldRect = new Rect(transform.position.x + baseX, transform.position.z + baseZ, totalW, totalD);
+            var envBuilder = FindAnyObjectByType<IndustrialEnvironmentBuilder>();
+            if (envBuilder != null)
+            {
+                envBuilder.ClearReserveParcel(worldRect, animate);
+            }
+            OnParcelUnlocked?.Invoke(worldRect, animate);
+
+            Vector3 parcelCenterWorld = transform.position + new Vector3(baseX + totalW * 0.5f, 0f, baseZ + totalD * 0.5f);
+            var pivotGo = new GameObject($"ParcelHolder_{origin.X}_{origin.Z}_{width}x{depth}");
+            pivotGo.transform.SetParent(_groundRoot, false);
+            pivotGo.transform.position = parcelCenterWorld;
+
             var slab = GameObject.CreatePrimitive(PrimitiveType.Cube);
             slab.name = $"ConcreteParcel_{origin.X}_{origin.Z}_{width}x{depth}";
-            slab.transform.SetParent(_groundRoot, false);
+            slab.transform.SetParent(pivotGo.transform, true);
             slab.transform.position = transform.position + new Vector3(baseX + totalW * 0.5f, -0.15f, baseZ + totalD * 0.5f);
             slab.transform.localScale = new Vector3(totalW, 0.3f, totalD);
             if (slab.TryGetComponent<Renderer>(out var slabRend) && _concreteMaterial != null)
@@ -1038,10 +1054,10 @@ namespace FactoryTycoon.Grid
             }
 
             const float borderThickness = 0.35f;
-            CreateBorderStrip($"Border_{origin.X}_{origin.Z}_S", new Vector3(baseX + totalW * 0.5f, 0.01f, baseZ - borderThickness * 0.5f), new Vector3(totalW + borderThickness * 2f, 0.04f, borderThickness), _groundRoot, _safetyYellowMaterial);
-            CreateBorderStrip($"Border_{origin.X}_{origin.Z}_N", new Vector3(baseX + totalW * 0.5f, 0.01f, baseZ + totalD + borderThickness * 0.5f), new Vector3(totalW + borderThickness * 2f, 0.04f, borderThickness), _groundRoot, _safetyYellowMaterial);
-            CreateBorderStrip($"Border_{origin.X}_{origin.Z}_W", new Vector3(baseX - borderThickness * 0.5f, 0.01f, baseZ + totalD * 0.5f), new Vector3(borderThickness, 0.04f, totalD), _groundRoot, _safetyYellowMaterial);
-            CreateBorderStrip($"Border_{origin.X}_{origin.Z}_E", new Vector3(baseX + totalW + borderThickness * 0.5f, 0.01f, baseZ + totalD * 0.5f), new Vector3(borderThickness, 0.04f, totalD), _groundRoot, _safetyYellowMaterial);
+            CreateBorderStrip($"Border_{origin.X}_{origin.Z}_S", new Vector3(baseX + totalW * 0.5f, 0.01f, baseZ - borderThickness * 0.5f), new Vector3(totalW + borderThickness * 2f, 0.04f, borderThickness), pivotGo.transform, _safetyYellowMaterial);
+            CreateBorderStrip($"Border_{origin.X}_{origin.Z}_N", new Vector3(baseX + totalW * 0.5f, 0.01f, baseZ + totalD + borderThickness * 0.5f), new Vector3(totalW + borderThickness * 2f, 0.04f, borderThickness), pivotGo.transform, _safetyYellowMaterial);
+            CreateBorderStrip($"Border_{origin.X}_{origin.Z}_W", new Vector3(baseX - borderThickness * 0.5f, 0.01f, baseZ + totalD * 0.5f), new Vector3(borderThickness, 0.04f, totalD), pivotGo.transform, _safetyYellowMaterial);
+            CreateBorderStrip($"Border_{origin.X}_{origin.Z}_E", new Vector3(baseX + totalW + borderThickness * 0.5f, 0.01f, baseZ + totalD * 0.5f), new Vector3(borderThickness, 0.04f, totalD), pivotGo.transform, _safetyYellowMaterial);
 
             const float lineWidth = 0.08f;
             for (int x = 0; x <= width; x++)
@@ -1063,6 +1079,99 @@ namespace FactoryTycoon.Grid
                     _gridOverlayRoot,
                     _safetyYellowMaterial);
             }
+
+            if (animate && Application.isPlaying)
+            {
+                StartCoroutine(AnimateParcelRevealCoroutine(pivotGo.transform, parcelCenterWorld, totalW, totalD));
+            }
+        }
+
+        private IEnumerator AnimateParcelRevealCoroutine(Transform pivot, Vector3 finalPos, float totalW, float totalD)
+        {
+            if (pivot == null) yield break;
+
+            // Start tucked slightly underground while trees clear out
+            pivot.position = finalPos + new Vector3(0f, -0.45f, 0f);
+            pivot.localScale = new Vector3(0.01f, 0.2f, 0.01f);
+
+            // Temporary safety orange corner construction markers flashing during site prep
+            var markersHolder = new GameObject("ParcelPrepMarkers").transform;
+            markersHolder.SetParent(_groundRoot, false);
+            markersHolder.position = finalPos;
+            var markerTransforms = new Transform[4];
+            float hw = totalW * 0.5f - 0.55f;
+            float hd = totalD * 0.5f - 0.55f;
+            Vector3[] cornerOffsets =
+            {
+                new Vector3(-hw, 0.35f, -hd),
+                new Vector3( hw, 0.35f, -hd),
+                new Vector3(-hw, 0.35f,  hd),
+                new Vector3( hw, 0.35f,  hd)
+            };
+            Material markerMat = _accentOrangeMaterial != null ? _accentOrangeMaterial : _safetyYellowMaterial;
+            for (int i = 0; i < 4; i++)
+            {
+                var cone = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                cone.name = $"SitePrepMarker_{i}";
+                cone.transform.SetParent(markersHolder, false);
+                cone.transform.localPosition = cornerOffsets[i];
+                cone.transform.localScale = new Vector3(0.45f, 0.38f, 0.45f);
+                if (cone.TryGetComponent<Collider>(out var col)) Destroy(col);
+                if (cone.TryGetComponent<Renderer>(out var r) && markerMat != null) r.sharedMaterial = markerMat;
+                markerTransforms[i] = cone.transform;
+            }
+
+            // Wait briefly for the wooded trees to begin popping out of the way
+            float elapsed = 0f;
+            const float leadIn = 0.32f;
+            while (elapsed < leadIn)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float pulse = 0.85f + Mathf.Sin(elapsed * 18f) * 0.15f;
+                for (int i = 0; i < 4; i++)
+                {
+                    if (markerTransforms[i] != null)
+                        markerTransforms[i].localScale = new Vector3(0.45f * pulse, 0.42f * pulse, 0.45f * pulse);
+                }
+                yield return null;
+            }
+
+            // Smoothly rise & expand the concrete foundation + yellow border with EaseOutBack bounce
+            elapsed = 0f;
+            const float riseDuration = 0.88f;
+            while (elapsed < riseDuration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(elapsed / riseDuration);
+                float smooth = Mathf.SmoothStep(0f, 1f, t);
+                // Subtle EaseOutBack overshoot on horizontal expansion
+                float c1 = 1.45f;
+                float c3 = c1 + 1f;
+                float back = 1f + c3 * Mathf.Pow(t - 1f, 3f) + c1 * Mathf.Pow(t - 1f, 2f);
+                float scaleXZ = Mathf.Lerp(0.18f, 1.0f, Mathf.Clamp(back, 0f, 1.045f));
+
+                if (pivot != null)
+                {
+                    pivot.position = finalPos + new Vector3(0f, Mathf.Lerp(-0.42f, 0f, smooth), 0f);
+                    pivot.localScale = new Vector3(scaleXZ, Mathf.Lerp(0.35f, 1f, smooth), scaleXZ);
+                }
+
+                float coneFade = t > 0.72f ? Mathf.InverseLerp(1f, 0.72f, t) : 1f;
+                for (int i = 0; i < 4; i++)
+                {
+                    if (markerTransforms[i] != null)
+                        markerTransforms[i].localScale = new Vector3(0.45f, 0.38f, 0.45f) * coneFade;
+                }
+                yield return null;
+            }
+
+            if (pivot != null)
+            {
+                pivot.position = finalPos;
+                pivot.localScale = Vector3.one;
+            }
+
+            if (markersHolder != null) Destroy(markersHolder.gameObject);
         }
 
         private void CreateBorderStrip(string stripName, Vector3 localPos, Vector3 scale, Transform parent, Material mat)
