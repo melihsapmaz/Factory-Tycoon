@@ -22,3 +22,12 @@ MonoBehaviour:
   _buildDurationDays: 3
   _placeholderMaterial: {fileID: 2100000, guid: daae655394d41244d99edce61ded2da2, type: 2}
   _placeholderHeight: 5
+  _completedModelPrefab: {fileID: 919132149155446097, guid: a8f72cf482806c149bda980fb7a19b13, type: 3}
+  _levelModelPrefabs:
+  - {fileID: 919132149155446097, guid: a8f72cf482806c149bda980fb7a19b13, type: 3}
+  - {fileID: 919132149155446097, guid: cdef873eb5a24e745ba3d855caff7b01, type: 3}
+  - {fileID: 919132149155446097, guid: af19c02e950f6de418e938c8907c29e0, type: 3}
+  - {fileID: 919132149155446097, guid: 16b34b7ae7869bf40ad6493b65fe7a08, type: 3}
+  - {fileID: 919132149155446097, guid: bcaf8becb0758154f9b454cb0034c63d, type: 3}
+  _modelYawOffset: 0
+  _modelHeightScale: 1.05

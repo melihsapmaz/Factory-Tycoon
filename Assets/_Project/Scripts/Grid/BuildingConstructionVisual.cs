@@ -27,6 +27,11 @@ namespace FactoryTycoon.Grid
         private GameObject _roofWindowsGroup;
         private GameObject _detailsGroup;
         private GameObject _interiorGroup;
+        private GameObject _realModelRoot;
+        private GameObject _activeRealModelInstance;
+        private BuildingDefinition _sourceDefinition;
+        private float _modelRotationYaw;
+        private bool _usesRealModel;
         private Transform _statusRoot;
         private GameObject _progressBarGroup;
         private Transform _progressFillTransform;
@@ -70,13 +75,18 @@ namespace FactoryTycoon.Grid
             Material safetyYellowMat,
             Material skylightMat,
             Material accentOrangeMat,
-            Material foliageGreenMat = null)
+            Material foliageGreenMat = null,
+            BuildingDefinition sourceDefinition = null,
+            float placedRotationYaw = 0f)
         {
             InstanceId = instanceId;
             DefinitionId = definitionId ?? "building";
             _width = width;
             _depth = depth;
             _height = height;
+            _sourceDefinition = sourceDefinition;
+            _modelRotationYaw = placedRotationYaw;
+            _usesRealModel = sourceDefinition != null && sourceDefinition.GetModelPrefabForLevel(1) != null;
             _concreteMat = concreteMat;
             _anthraciteMat = anthraciteMat;
             _safetyYellowMat = safetyYellowMat;
@@ -121,7 +131,7 @@ namespace FactoryTycoon.Grid
                 CreatePart(_columnsGroup.transform, "Col_MS", new Vector3(0f, colH * 0.5f, -cz), new Vector3(0.26f, colH, 0.26f), anthraciteMat);
             }
 
-            // Stage 4, 5, 6: Specialized Architecture per Building Type!
+            // Stage 4, 5, 6: Specialized Architecture (Real 3D Model Prefab if assigned, else Procedural Fallback)
             _wallsGroup = CreateGroup("Stage4_Walls");
             _roofWindowsGroup = CreateGroup("Stage5_RoofAndWindows");
             _detailsGroup = CreateGroup("Stage6_IndustrialDetails");
@@ -130,40 +140,52 @@ namespace FactoryTycoon.Grid
             float wallCenterY = 0.32f + wallH * 0.5f;
             float roofY = 0.32f + wallH + 0.14f;
 
-            switch (DefinitionId)
+            if (_usesRealModel)
             {
-                case "production":
-                    BuildProductionArchitecture(wallH, wallCenterY, roofY, mainWallMat, concreteMat, anthraciteMat, safetyYellowMat, skylightMat, accentOrangeMat);
-                    break;
-                case "admin_office":
-                    BuildAdminOfficeArchitecture(wallH, wallCenterY, roofY, mainWallMat, concreteMat, anthraciteMat, safetyYellowMat, skylightMat, accentOrangeMat);
-                    break;
-                case "raw_warehouse":
-                case "shipping_warehouse":
-                    BuildWarehouseArchitecture(DefinitionId == "shipping_warehouse", wallH, wallCenterY, roofY, mainWallMat, concreteMat, anthraciteMat, safetyYellowMat, skylightMat, accentOrangeMat);
-                    break;
-                case "rnd_lab":
-                case "product_lab":
-                    BuildLabArchitecture(DefinitionId == "rnd_lab", wallH, wallCenterY, roofY, mainWallMat, concreteMat, anthraciteMat, safetyYellowMat, skylightMat, accentOrangeMat);
-                    break;
-                case "retail_store":
-                    BuildRetailStoreArchitecture(wallH, wallCenterY, roofY, mainWallMat, concreteMat, anthraciteMat, safetyYellowMat, skylightMat, accentOrangeMat);
-                    break;
-                case "security_post":
-                    BuildSecurityPostArchitecture(wallH, wallCenterY, roofY, mainWallMat, concreteMat, anthraciteMat, safetyYellowMat, skylightMat, accentOrangeMat);
-                    break;
-                case "cafeteria":
-                    BuildCafeteriaArchitecture(wallH, wallCenterY, roofY, mainWallMat, concreteMat, anthraciteMat, safetyYellowMat, skylightMat, accentOrangeMat);
-                    break;
-                case "housing":
-                    BuildHousingArchitecture(wallH, wallCenterY, roofY, mainWallMat, concreteMat, anthraciteMat, safetyYellowMat, skylightMat, accentOrangeMat);
-                    break;
-                case "vehicle_garage":
-                    BuildVehicleGarageArchitecture(wallH, wallCenterY, roofY, mainWallMat, concreteMat, anthraciteMat, safetyYellowMat, skylightMat, accentOrangeMat);
-                    break;
-                default:
-                    BuildDefaultArchitecture(wallH, wallCenterY, roofY, mainWallMat, anthraciteMat, skylightMat, accentOrangeMat);
-                    break;
+                _realModelRoot = CreateGroup("RealModel3D");
+                RebuildRealModelForCurrentLevel();
+                if (DefinitionId == "production")
+                {
+                    BuildProductionInterior(concreteMat, safetyYellowMat, anthraciteMat, accentOrangeMat);
+                }
+            }
+            else
+            {
+                switch (DefinitionId)
+                {
+                    case "production":
+                        BuildProductionArchitecture(wallH, wallCenterY, roofY, mainWallMat, concreteMat, anthraciteMat, safetyYellowMat, skylightMat, accentOrangeMat);
+                        break;
+                    case "admin_office":
+                        BuildAdminOfficeArchitecture(wallH, wallCenterY, roofY, mainWallMat, concreteMat, anthraciteMat, safetyYellowMat, skylightMat, accentOrangeMat);
+                        break;
+                    case "raw_warehouse":
+                    case "shipping_warehouse":
+                        BuildWarehouseArchitecture(DefinitionId == "shipping_warehouse", wallH, wallCenterY, roofY, mainWallMat, concreteMat, anthraciteMat, safetyYellowMat, skylightMat, accentOrangeMat);
+                        break;
+                    case "rnd_lab":
+                    case "product_lab":
+                        BuildLabArchitecture(DefinitionId == "rnd_lab", wallH, wallCenterY, roofY, mainWallMat, concreteMat, anthraciteMat, safetyYellowMat, skylightMat, accentOrangeMat);
+                        break;
+                    case "retail_store":
+                        BuildRetailStoreArchitecture(wallH, wallCenterY, roofY, mainWallMat, concreteMat, anthraciteMat, safetyYellowMat, skylightMat, accentOrangeMat);
+                        break;
+                    case "security_post":
+                        BuildSecurityPostArchitecture(wallH, wallCenterY, roofY, mainWallMat, concreteMat, anthraciteMat, safetyYellowMat, skylightMat, accentOrangeMat);
+                        break;
+                    case "cafeteria":
+                        BuildCafeteriaArchitecture(wallH, wallCenterY, roofY, mainWallMat, concreteMat, anthraciteMat, safetyYellowMat, skylightMat, accentOrangeMat);
+                        break;
+                    case "housing":
+                        BuildHousingArchitecture(wallH, wallCenterY, roofY, mainWallMat, concreteMat, anthraciteMat, safetyYellowMat, skylightMat, accentOrangeMat);
+                        break;
+                    case "vehicle_garage":
+                        BuildVehicleGarageArchitecture(wallH, wallCenterY, roofY, mainWallMat, concreteMat, anthraciteMat, safetyYellowMat, skylightMat, accentOrangeMat);
+                        break;
+                    default:
+                        BuildDefaultArchitecture(wallH, wallCenterY, roofY, mainWallMat, anthraciteMat, skylightMat, accentOrangeMat);
+                        break;
+                }
             }
 
             ApplyStage(ConstructionStage.Barriers);
@@ -537,8 +559,40 @@ namespace FactoryTycoon.Grid
 
         public void SetBuildingLevel(int level)
         {
-            _currentLevel = Mathf.Clamp(level, 1, 5);
+            int next = Mathf.Clamp(level, 1, 5);
+            bool changed = next != _currentLevel;
+            _currentLevel = next;
+            if (_usesRealModel && changed)
+            {
+                RebuildRealModelForCurrentLevel();
+            }
             RefreshRoofAndUpgradeVisibility();
+        }
+
+        private void RebuildRealModelForCurrentLevel()
+        {
+            if (_realModelRoot == null || _sourceDefinition == null) return;
+            if (_activeRealModelInstance != null)
+            {
+                if (Application.isPlaying) Destroy(_activeRealModelInstance);
+                else DestroyImmediate(_activeRealModelInstance);
+                _activeRealModelInstance = null;
+            }
+
+            var prefab = _sourceDefinition.GetModelPrefabForLevel(_currentLevel);
+            if (prefab == null) return;
+
+            float totalYaw = _modelRotationYaw + _sourceDefinition.ModelYawOffset;
+            _activeRealModelInstance = ModelAutoFitUtility.InstantiateFitToFootprint(
+                prefab,
+                _realModelRoot.transform,
+                $"Model_Lv{_currentLevel}",
+                targetWidth: _width * 0.96f,
+                targetDepth: _depth * 0.96f,
+                baseY: 0.30f,
+                yawDegrees: totalYaw,
+                heightScale: _sourceDefinition.ModelHeightScale,
+                autoAlignLongAxis: true);
         }
 
         public void SetConstructionProgress(float progress01, bool isCompleted)
@@ -696,6 +750,33 @@ namespace FactoryTycoon.Grid
         {
             int s = (int)_currentStage;
             bool completed = _currentStage == ConstructionStage.Completed;
+
+            if (_usesRealModel && _realModelRoot != null)
+            {
+                bool showModel = s >= (int)ConstructionStage.Walls && !IsRoofOpen;
+                _realModelRoot.SetActive(showModel);
+                if (showModel)
+                {
+                    float yRise = _currentStage switch
+                    {
+                        ConstructionStage.Walls => 0.48f,
+                        ConstructionStage.RoofAndWindows => 0.78f,
+                        ConstructionStage.IndustrialDetails => 0.94f,
+                        _ => 1.0f
+                    };
+                    _realModelRoot.transform.localScale = new Vector3(1f, yRise, 1f);
+                }
+
+                if (_columnsGroup != null)
+                {
+                    // Hide steel framing once real 3D building stands completed
+                    _columnsGroup.SetActive(s >= (int)ConstructionStage.SteelColumns && !completed);
+                }
+                if (_interiorGroup != null) _interiorGroup.SetActive(completed && IsRoofOpen);
+                UpdateStatusBadgeVisuals();
+                return;
+            }
+
             bool showRoof = s >= (int)ConstructionStage.RoofAndWindows && !IsRoofOpen;
             bool showDetails = s >= (int)ConstructionStage.IndustrialDetails && !IsRoofOpen;
 

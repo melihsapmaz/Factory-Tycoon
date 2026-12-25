@@ -192,6 +192,16 @@ MonoBehaviour:
   _concreteMaterial: {fileID: 2100000, guid: ae2043a72400d3149b8fdcab443a0932, type: 2}
   _maxVisibleWorkers: 10
   _ambientTrafficCount: 4
+  _supplyTruckPrefab: {fileID: 919132149155446097, guid: a0efca123b46398449a130f462ed4b8d, type: 3}
+  _shippingTruckPrefab: {fileID: 919132149155446097, guid: e6329fc45bd5c3543b32790efdc0b9bc, type: 3}
+  _ambientVehiclePrefabs:
+  - {fileID: 919132149155446097, guid: c70df2f033056fb45a21161fd63700f0, type: 3}
+  - {fileID: 919132149155446097, guid: 44ddefd0057c858489f0e7d13477dc9d, type: 3}
+  - {fileID: 919132149155446097, guid: 4cb5f15c94930f348bde6dc70de44f09, type: 3}
+  - {fileID: 919132149155446097, guid: 3fc80bc9480c5294a931ad44e7e4431a, type: 3}
+  - {fileID: 919132149155446097, guid: 3dd0ebfca9051084a91edadc176367ac, type: 3}
+  - {fileID: 919132149155446097, guid: 513f729d0f0c1274eae0b9533a65eb94, type: 3}
+  _vehicleYawOffset: 0
 --- !u!4 &244585884
 Transform:
   m_ObjectHideFlags: 0
@@ -274,6 +284,8 @@ MonoBehaviour:
   _globalVolume: {fileID: 0}
   _environmentBuilder: {fileID: 0}
   _gridSystemView: {fileID: 0}
+  _fullVisualCycleRealSeconds: 360
+  _startingVisualHour: 9.5
   _daySunIntensity: 1.38
   _sunsetSunIntensity: 1.05
   _nightMoonIntensity: 0.42
@@ -446,6 +458,24 @@ MonoBehaviour:
   _accentOrangeMaterial: {fileID: 2100000, guid: daae655394d41244d99edce61ded2da2, type: 2}
   _woodTrunkMaterial: {fileID: 2100000, guid: d3f949bcb264f8949b7d81d5c5ffe9b7, type: 2}
   _glassMaterial: {fileID: 2100000, guid: b5bbe610a283dc24085454e71add9eba, type: 2}
+  _treePrefabs:
+  - {fileID: 919132149155446097, guid: a695b9f65328c1045b6903f968f24edc, type: 3}
+  - {fileID: 919132149155446097, guid: c1ff7b46f44b5f44b9703a0eef4c2059, type: 3}
+  - {fileID: 919132149155446097, guid: d8aeb198ba381c24b9f20d14473f801b, type: 3}
+  - {fileID: 919132149155446097, guid: 0f7e682620e11df4aa0c62ddda6d2550, type: 3}
+  _streetLampPrefab: {fileID: 919132149155446097, guid: 29133cc4f0a76b74382c0b8ed0e98fd1, type: 3}
+  _neighborBuildingPrefabs:
+  - {fileID: 919132149155446097, guid: e28055e362f6b5d47a3b64f20cd253fb, type: 3}
+  - {fileID: 919132149155446097, guid: 47d9818d42850ae44b0becae3552f0da, type: 3}
+  - {fileID: 919132149155446097, guid: 1524013fe43d6254fa8cf08faa8db891, type: 3}
+  - {fileID: 919132149155446097, guid: 4e2e1ee5ae9c24d46b7ce0ee62f57355, type: 3}
+  - {fileID: 919132149155446097, guid: 2cb27d366c160eb45813c3dcdf1d839a, type: 3}
+  _scenicPropPrefabs:
+  - {fileID: 919132149155446097, guid: 22de2ca8a42dcbe42b8d420156a0aff8, type: 3}
+  - {fileID: 919132149155446097, guid: f0fdc81c001f93844985f6ca5097af62, type: 3}
+  - {fileID: 919132149155446097, guid: 69ffa911f6f9d26489270245c6ff844d, type: 3}
+  - {fileID: 919132149155446097, guid: fd8fbabc437b2884f839b153a71f3fa4, type: 3}
+  - {fileID: 919132149155446097, guid: 4b79cb132ddef434c9007afdf29a8a52, type: 3}
 --- !u!4 &650103395
 Transform:
   m_ObjectHideFlags: 0
@@ -929,6 +959,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: FactoryTycoon.UI::FactoryTycoon.UI.TimeShortcutInput
   _timeController: {fileID: 1367538013}
+  _hudController: {fileID: 0}
+  _sessionController: {fileID: 0}
 --- !u!114 &1367538013
 MonoBehaviour:
   m_ObjectHideFlags: 0

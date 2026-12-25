@@ -959,7 +959,9 @@ namespace FactoryTycoon.Grid
                 _safetyYellowMaterial != null ? _safetyYellowMaterial : wallMat,
                 _runtimeSkylightMat != null ? _runtimeSkylightMat : (_skylightMaterial != null ? _skylightMaterial : wallMat),
                 _accentOrangeMaterial != null ? _accentOrangeMaterial : wallMat,
-                _foliageGreenMaterial != null ? _foliageGreenMaterial : _skylightMaterial);
+                _foliageGreenMaterial != null ? _foliageGreenMaterial : _skylightMaterial,
+                sourceDefinition: def,
+                placedRotationYaw: (float)placed.Rotation);
 
             _buildingVisuals[placed.InstanceId] = visual;
 

@@ -26,6 +26,15 @@ namespace FactoryTycoon.Grid
         [SerializeField] private Material _woodTrunkMaterial;
         [SerializeField] private Material _glassMaterial;
 
+        [Header("Real 3D Environment Prefabs (Kenney — Optional Fallback)")]
+        [SerializeField] private GameObject[] _treePrefabs;
+        [SerializeField] private GameObject _streetLampPrefab;
+        [SerializeField] private GameObject[] _neighborBuildingPrefabs;
+        [SerializeField] private GameObject[] _scenicPropPrefabs;
+
+        private int _treeSpawnCounter;
+        private int _neighborSpawnCounter;
+
         private Transform _envRoot;
         private readonly List<Light> _streetLampLights = new List<Light>();
         private Material _lampEmissiveMat;
@@ -82,6 +91,8 @@ namespace FactoryTycoon.Grid
             }
 
             _streetLampLights.Clear();
+            _treeSpawnCounter = 0;
+            _neighborSpawnCounter = 0;
             _runtimeAsphaltMat = IndustrialTextureFactory.GetTexturedAsphalt(_asphaltMaterial);
             _runtimeConcreteMat = IndustrialTextureFactory.GetTexturedConcrete(_concreteMaterial);
             _runtimeGrassMat = IndustrialTextureFactory.GetTexturedGrass(_grassMaterial);
@@ -229,8 +240,31 @@ namespace FactoryTycoon.Grid
             CreateBox($"{lotName}_W", new Vector3(center.x - width * 0.5f, -0.055f, center.z), new Vector3(t, 0.03f, depth), _anthraciteMaterial);
         }
 
+        public void ConfigurePrefabs(
+            GameObject[] treePrefabs,
+            GameObject streetLampPrefab,
+            GameObject[] neighborBuildingPrefabs,
+            GameObject[] scenicPropPrefabs)
+        {
+            _treePrefabs = treePrefabs;
+            _streetLampPrefab = streetLampPrefab;
+            _neighborBuildingPrefabs = neighborBuildingPrefabs;
+            _scenicPropPrefabs = scenicPropPrefabs;
+        }
+
         private void BuildLowPolyTree(Vector3 pos, float scale)
         {
+            if (_treePrefabs != null && _treePrefabs.Length > 0)
+            {
+                var prefab = _treePrefabs[_treeSpawnCounter++ % _treePrefabs.Length];
+                if (prefab != null)
+                {
+                    float yaw = (_treeSpawnCounter * 53f) % 360f;
+                    ModelAutoFitUtility.InstantiateUniformHeight(prefab, _envRoot, "KenneyTree", pos, targetHeight: 3.3f * scale, yawDegrees: yaw);
+                    return;
+                }
+            }
+
             var tree = new GameObject("LowPolyTree").transform;
             tree.SetParent(_envRoot, false);
             tree.localPosition = pos;
@@ -247,11 +281,22 @@ namespace FactoryTycoon.Grid
             lamp.SetParent(_envRoot, false);
             lamp.localPosition = pos;
 
-            CreateBoxOn(lamp, "Pole", new Vector3(0f, 2.2f, 0f), new Vector3(0.16f, 4.4f, 0.16f), _anthraciteMaterial);
             Vector3 armDir = new Vector3(facingX, 0f, facingZ).normalized;
-            CreateBoxOn(lamp, "Arm", new Vector3(armDir.x * 0.55f, 4.35f, armDir.z * 0.55f),
-                new Vector3(Mathf.Abs(armDir.x) > 0.1f ? 1.2f : 0.14f, 0.14f, Mathf.Abs(armDir.z) > 0.1f ? 1.2f : 0.14f), _anthraciteMaterial);
-            CreateBoxOn(lamp, "LampHead", new Vector3(armDir.x * 1.05f, 4.24f, armDir.z * 1.05f), new Vector3(0.42f, 0.14f, 0.42f), _lampEmissiveMat);
+
+            if (_streetLampPrefab != null)
+            {
+                float yaw = Mathf.Atan2(armDir.x, armDir.z) * Mathf.Rad2Deg;
+                ModelAutoFitUtility.InstantiateUniformHeight(_streetLampPrefab, lamp, "KenneyLamp", Vector3.zero, targetHeight: 4.5f, yawDegrees: yaw);
+                // Subtle glowing warm bulb cap directly under the curved head
+                CreateBoxOn(lamp, "LampGlowBulb", new Vector3(armDir.x * 0.95f, 4.18f, armDir.z * 0.95f), new Vector3(0.34f, 0.12f, 0.34f), _lampEmissiveMat);
+            }
+            else
+            {
+                CreateBoxOn(lamp, "Pole", new Vector3(0f, 2.2f, 0f), new Vector3(0.16f, 4.4f, 0.16f), _anthraciteMaterial);
+                CreateBoxOn(lamp, "Arm", new Vector3(armDir.x * 0.55f, 4.35f, armDir.z * 0.55f),
+                    new Vector3(Mathf.Abs(armDir.x) > 0.1f ? 1.2f : 0.14f, 0.14f, Mathf.Abs(armDir.z) > 0.1f ? 1.2f : 0.14f), _anthraciteMaterial);
+                CreateBoxOn(lamp, "LampHead", new Vector3(armDir.x * 1.05f, 4.24f, armDir.z * 1.05f), new Vector3(0.42f, 0.14f, 0.42f), _lampEmissiveMat);
+            }
 
             if (withPointLight && Application.isPlaying)
             {
@@ -309,6 +354,24 @@ namespace FactoryTycoon.Grid
             var f = new GameObject("ScenicBuilding").transform;
             f.SetParent(parent, false);
             f.localPosition = localPos;
+
+            if (_neighborBuildingPrefabs != null && _neighborBuildingPrefabs.Length > 0)
+            {
+                var prefab = _neighborBuildingPrefabs[_neighborSpawnCounter++ % _neighborBuildingPrefabs.Length];
+                if (prefab != null)
+                {
+                    ModelAutoFitUtility.InstantiateFitToFootprint(prefab, f, "KenneyNeighbor", w * 0.92f, d * 0.92f, baseY: 0f, yawDegrees: (_neighborSpawnCounter % 4) * 90f, heightScale: 1.0f);
+                    if (_scenicPropPrefabs != null && _scenicPropPrefabs.Length > 0)
+                    {
+                        var prop = _scenicPropPrefabs[_neighborSpawnCounter % _scenicPropPrefabs.Length];
+                        if (prop != null)
+                        {
+                            ModelAutoFitUtility.InstantiateUniformHeight(prop, f, "KenneyProp", new Vector3(w * 0.56f, 0f, -d * 0.35f), targetHeight: 3.2f, yawDegrees: 0f);
+                        }
+                    }
+                    return;
+                }
+            }
 
             CreateBoxOn(f, "Body", new Vector3(0f, h * 0.5f, 0f), new Vector3(w, h, d), wallMat);
             CreateBoxOn(f, "Roof", new Vector3(0f, h + 0.15f, 0f), new Vector3(w + 0.3f, 0.3f, d + 0.3f), _anthraciteMaterial);

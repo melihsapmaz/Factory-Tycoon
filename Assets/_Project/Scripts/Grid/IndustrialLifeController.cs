@@ -64,6 +64,14 @@ namespace FactoryTycoon.Grid
         [SerializeField, Range(4, 16)] private int _maxVisibleWorkers = 10;
         [SerializeField, Range(1, 6)] private int _ambientTrafficCount = 4;
 
+        [Header("Real 3D Vehicle Prefabs (Kenney Car Kit — Optional Fallback)")]
+        [SerializeField] private GameObject _supplyTruckPrefab;
+        [SerializeField] private GameObject _shippingTruckPrefab;
+        [SerializeField] private GameObject[] _ambientVehiclePrefabs;
+        [SerializeField] private float _vehicleYawOffset = 0f;
+
+        private int _ambientVehicleIndex;
+
         private Transform _lifeRoot;
         private readonly List<ActiveTruck> _trucks = new List<ActiveTruck>();
         private readonly List<WorkerNpc> _workers = new List<WorkerNpc>();
@@ -92,6 +100,14 @@ namespace FactoryTycoon.Grid
             _glassMaterial = glass;
             _alertRedMaterial = alertRed;
             _concreteMaterial = concrete;
+        }
+
+        public void ConfigureVehiclePrefabs(GameObject supplyTruck, GameObject shippingTruck, GameObject[] ambientVehicles, float yawOffset = 0f)
+        {
+            _supplyTruckPrefab = supplyTruck;
+            _shippingTruckPrefab = shippingTruck;
+            _ambientVehiclePrefabs = ambientVehicles;
+            _vehicleYawOffset = yawOffset;
         }
 
         private void Awake()
@@ -179,7 +195,7 @@ namespace FactoryTycoon.Grid
                 new Vector3(92f, 0f, -4.45f)
             };
 
-            var root = BuildLowPolyTruck("SupplyTruck", _steelBlueMaterial, _accentOrangeMaterial, _roadWhiteMaterial);
+            var root = BuildTruckOrPrefab("SupplyTruck", _supplyTruckPrefab, targetLength: 4.3f, _steelBlueMaterial, _accentOrangeMaterial, _roadWhiteMaterial);
             root.position = waypoints[0];
             root.rotation = Quaternion.LookRotation(Vector3.right, Vector3.up);
             _trucks.Add(new ActiveTruck
@@ -207,7 +223,7 @@ namespace FactoryTycoon.Grid
                 new Vector3(-36f, 0f, -7.55f)
             };
 
-            var root = BuildLowPolyTruck("ShippingTruck", _safetyYellowMaterial, _roadWhiteMaterial, _accentOrangeMaterial);
+            var root = BuildTruckOrPrefab("ShippingTruck", _shippingTruckPrefab, targetLength: 4.5f, _safetyYellowMaterial, _roadWhiteMaterial, _accentOrangeMaterial);
             root.position = waypoints[0];
             root.rotation = Quaternion.LookRotation(Vector3.left, Vector3.up);
             _trucks.Add(new ActiveTruck
@@ -248,7 +264,10 @@ namespace FactoryTycoon.Grid
             for (int i = 0; i < count; i++)
             {
                 var pts = routes[i];
-                var truckRoot = BuildLowPolyTruck($"AmbientTruck_{i + 1}", cabMats[i % cabMats.Length], trailerMats[i % trailerMats.Length], _safetyYellowMaterial);
+                GameObject ambPrefab = (_ambientVehiclePrefabs != null && _ambientVehiclePrefabs.Length > 0)
+                    ? _ambientVehiclePrefabs[_ambientVehicleIndex++ % _ambientVehiclePrefabs.Length]
+                    : null;
+                var truckRoot = BuildTruckOrPrefab($"AmbientTruck_{i + 1}", ambPrefab, targetLength: 3.6f, cabMats[i % cabMats.Length], trailerMats[i % trailerMats.Length], _safetyYellowMaterial);
                 truckRoot.position = Vector3.Lerp(pts[0], pts[1], 0.32f + i * 0.18f);
                 Vector3 initDir = (pts[1] - pts[0]).normalized;
                 if (initDir.sqrMagnitude > 0.001f) truckRoot.rotation = Quaternion.LookRotation(initDir, Vector3.up);
@@ -542,6 +561,19 @@ namespace FactoryTycoon.Grid
                 }
             }
             return defaultPos;
+        }
+
+        private Transform BuildTruckOrPrefab(string truckName, GameObject prefab, float targetLength, Material cabMat, Material trailerMat, Material stripeMat)
+        {
+            if (prefab != null)
+            {
+                var root = new GameObject(truckName).transform;
+                root.SetParent(_lifeRoot, false);
+                ModelAutoFitUtility.InstantiateVehicleFitLength(prefab, root, "KenneyVehicle", targetLength, _vehicleYawOffset);
+                return root;
+            }
+
+            return BuildLowPolyTruck(truckName, cabMat, trailerMat, stripeMat);
         }
 
         private Transform BuildLowPolyTruck(string truckName, Material cabMat, Material trailerMat, Material stripeMat)
