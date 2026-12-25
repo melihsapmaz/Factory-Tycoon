@@ -184,24 +184,24 @@ namespace FactoryTycoon.Grid
 
         public void SpawnSupplyTruck()
         {
-            // Enters from West perimeter (-108), curves around West Roundabout (-40,-6), docks parallel at raw_warehouse,
-            // then curves around East Roundabout (96.5,-6) and crosses arched Canal Bridge to East perimeter (+164)!
+            // Right-hand traffic: Westbound on NORTH lane (z = -4.45) from East (+164.5) -> Canal Bridge -> East Roundabout (CCW)
+            // -> pulls RIGHT onto north warehouse shoulder (z = -3.45) -> West Roundabout (CCW) -> exits West (-108)!
             Vector3 dockTarget = FindBuildingCurbPosition("raw_warehouse", defaultPos: new Vector3(5.5f, 0f, -3.45f));
             float dockX = Mathf.Clamp(dockTarget.x, 3.5f, 52f);
 
-            var pts = new List<Vector3> { new Vector3(-108f, 0.02f, -4.45f) };
-            AppendStraightRoundaboutArc(pts, new Vector2(-40f, -6f), eastbound: true);
-            pts.Add(new Vector3(dockX - 5.5f, 0.02f, -4.45f));
+            var pts = new List<Vector3> { new Vector3(164.5f, 0.02f, -4.45f) };
+            AppendCanalBridgePoints(pts, laneZ: -4.45f, eastbound: false);
+            AppendStraightRoundaboutArc(pts, new Vector2(96.5f, -6f), eastbound: false);
+            pts.Add(new Vector3(dockX + 5.5f, 0.02f, -4.45f));
             int dockIdx = pts.Count;
             pts.Add(new Vector3(dockX, 0.02f, -3.45f));
-            pts.Add(new Vector3(dockX + 5.5f, 0.02f, -4.45f));
-            AppendStraightRoundaboutArc(pts, new Vector2(96.5f, -6f), eastbound: true);
-            AppendCanalBridgePoints(pts, laneZ: -4.45f, eastbound: true);
-            pts.Add(new Vector3(164.5f, 0.02f, -4.45f));
+            pts.Add(new Vector3(dockX - 5.5f, 0.02f, -4.45f));
+            AppendStraightRoundaboutArc(pts, new Vector2(-40f, -6f), eastbound: false);
+            pts.Add(new Vector3(-108f, 0.02f, -4.45f));
 
             var root = BuildTruckOrPrefab("SupplyTruck", _supplyTruckPrefab, targetLength: 4.3f, _steelBlueMaterial, _accentOrangeMaterial, _roadWhiteMaterial);
             root.position = pts[0];
-            root.rotation = Quaternion.LookRotation(Vector3.right, Vector3.up);
+            root.rotation = Quaternion.LookRotation(Vector3.left, Vector3.up);
             _trucks.Add(new ActiveTruck
             {
                 Root = root,
@@ -216,24 +216,24 @@ namespace FactoryTycoon.Grid
 
         public void SpawnShippingTruck()
         {
-            // Enters from East perimeter (+164.5), crosses arched Canal Bridge, curves around East Roundabout (96.5,-6),
-            // docks parallel at shipping_warehouse, then curves around West Roundabout (-40,-6) to West perimeter (-108)!
+            // Right-hand traffic: Eastbound on SOUTH lane (z = -7.55) from West (-108) -> West Roundabout (CCW)
+            // -> pulls RIGHT onto south shoulder (z = -8.45) -> East Roundabout (CCW) -> Canal Bridge -> exits East (+164.5)!
             Vector3 dockTarget = FindBuildingCurbPosition("shipping_warehouse", defaultPos: new Vector3(11.5f, 0f, -8.45f));
             float dockX = Mathf.Clamp(dockTarget.x, 4.5f, 52f);
 
-            var pts = new List<Vector3> { new Vector3(164.5f, 0.02f, -7.55f) };
-            AppendCanalBridgePoints(pts, laneZ: -7.55f, eastbound: false);
-            AppendStraightRoundaboutArc(pts, new Vector2(96.5f, -6f), eastbound: false);
-            pts.Add(new Vector3(dockX + 5.5f, 0.02f, -7.55f));
+            var pts = new List<Vector3> { new Vector3(-108f, 0.02f, -7.55f) };
+            AppendStraightRoundaboutArc(pts, new Vector2(-40f, -6f), eastbound: true);
+            pts.Add(new Vector3(dockX - 5.5f, 0.02f, -7.55f));
             int dockIdx = pts.Count;
             pts.Add(new Vector3(dockX, 0.02f, -8.45f));
-            pts.Add(new Vector3(dockX - 5.5f, 0.02f, -7.55f));
-            AppendStraightRoundaboutArc(pts, new Vector2(-40f, -6f), eastbound: false);
-            pts.Add(new Vector3(-108f, 0.02f, -7.55f));
+            pts.Add(new Vector3(dockX + 5.5f, 0.02f, -7.55f));
+            AppendStraightRoundaboutArc(pts, new Vector2(96.5f, -6f), eastbound: true);
+            AppendCanalBridgePoints(pts, laneZ: -7.55f, eastbound: true);
+            pts.Add(new Vector3(164.5f, 0.02f, -7.55f));
 
             var root = BuildTruckOrPrefab("ShippingTruck", _shippingTruckPrefab, targetLength: 4.5f, _safetyYellowMaterial, _roadWhiteMaterial, _accentOrangeMaterial);
             root.position = pts[0];
-            root.rotation = Quaternion.LookRotation(Vector3.left, Vector3.up);
+            root.rotation = Quaternion.LookRotation(Vector3.right, Vector3.up);
             _trucks.Add(new ActiveTruck
             {
                 Root = root,
@@ -248,17 +248,18 @@ namespace FactoryTycoon.Grid
 
         private static void AppendStraightRoundaboutArc(List<Vector3> pts, Vector2 rbCenter, bool eastbound)
         {
+            // Right-hand traffic: right-hand normal (+dir.y, -dir.x) and COUNTER-CLOCKWISE sweep around roundabout island!
             const float laneOff = 1.55f;
             const float rbRadius = 5.3f;
             const float rbEntryDist = 5.07f;
             Vector2 dir = eastbound ? Vector2.right : Vector2.left;
-            Vector2 normal = new Vector2(-dir.y, dir.x);
-            Vector2 entry = rbCenter + normal * laneOff - dir * rbEntryDist;
-            Vector2 exit = rbCenter + normal * laneOff + dir * rbEntryDist;
+            Vector2 rightNormal = new Vector2(dir.y, -dir.x);
+            Vector2 entry = rbCenter + rightNormal * laneOff - dir * rbEntryDist;
+            Vector2 exit = rbCenter + rightNormal * laneOff + dir * rbEntryDist;
             float angIn = Mathf.Atan2(entry.y - rbCenter.y, entry.x - rbCenter.x);
             float angOut = Mathf.Atan2(exit.y - rbCenter.y, exit.x - rbCenter.x);
             float delta = angOut - angIn;
-            while (delta >= -0.05f) delta -= Mathf.PI * 2f;
+            while (delta <= 0.05f) delta += Mathf.PI * 2f;
             const int steps = 8;
             for (int s = 0; s <= steps; s++)
             {
@@ -422,7 +423,9 @@ namespace FactoryTycoon.Grid
                 return d.sqrMagnitude > 0.001f ? d.normalized : Vector2.right;
             }
 
-            Vector2 GetLaneNormal(Vector2 unitDir) => new Vector2(-unitDir.y, unitDir.x);
+            // Right-hand traffic normal: East (+1,0) -> South (0,-1); West (-1,0) -> North (0,+1);
+            // North (0,+1) -> East (+1,0); South (0,-1) -> West (-1,0)!
+            Vector2 GetLaneNormal(Vector2 unitDir) => new Vector2(unitDir.y, -unitDir.x);
 
             bool IsRoundabout(Vector2 c)
             {
@@ -448,9 +451,9 @@ namespace FactoryTycoon.Grid
                 float angIn = Mathf.Atan2(entry2.y - rbCenter.y, entry2.x - rbCenter.x);
                 float angOut = Mathf.Atan2(exit2.y - rbCenter.y, exit2.x - rbCenter.x);
 
-                // Clockwise sweep on the roundabout ring matches our consistent laneNormal entry/exit!
+                // Counter-clockwise sweep on the roundabout ring matches standard right-hand traffic!
                 float delta = angOut - angIn;
-                while (delta >= -0.05f) delta -= Mathf.PI * 2f;
+                while (delta <= 0.05f) delta += Mathf.PI * 2f;
                 int steps = Mathf.Max(5, Mathf.CeilToInt(Mathf.Abs(delta) / (Mathf.PI / 10f)));
                 for (int s = 0; s <= steps; s++)
                 {
