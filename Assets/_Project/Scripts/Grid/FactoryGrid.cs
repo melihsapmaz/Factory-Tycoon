@@ -55,7 +55,7 @@ namespace FactoryTycoon.Grid
         public IReadOnlyCollection<GridCoord> OwnedCells => _ownedCells;
         public IReadOnlyDictionary<string, PlacedBuilding> Buildings => _buildings;
 
-        public FactoryGrid(int starterWidth = 4, int starterDepth = 4)
+        public FactoryGrid(int starterWidth = 7, int starterDepth = 7)
         {
             UnlockParcel(new GridCoord(0, 0), starterWidth, starterDepth);
         }

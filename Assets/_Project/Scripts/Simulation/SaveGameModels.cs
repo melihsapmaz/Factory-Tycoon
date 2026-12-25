@@ -46,6 +46,7 @@ namespace FactoryTycoon.Simulation
         public int TotalRevenueEarned;
         public int CustomerSatisfactionScore;
         public bool HasExtraParcel;
+        public bool IsRndUnlocked;
         public bool HasDiscoveredNewProduct;
         public bool IsStaffTrainingUnlocked;
         public List<string> CompletedMilestones = new List<string>();
@@ -93,6 +94,9 @@ namespace FactoryTycoon.Simulation
         public int AutomationSpendCap;
         public int PlotOriginX;
         public int PlotOriginZ;
+        public int PlotWidth;
+        public int PlotDepth;
+        public string PlotSlotId;
     }
 
     [Serializable]

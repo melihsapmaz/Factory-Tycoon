@@ -63,7 +63,8 @@ namespace FactoryTycoon.Simulation
         public double WeightInfrastructure = 0.05;
 
         [Header("Investment Unlock Roadmap Thresholds")]
-        public int UnlockParcelOnTimeDeliveries = 3;
+        public int UnlockRndMinPrestige = 70;
+        public int UnlockRndMinCash = 200_000;
         public int UnlockSecondFactoryMinPrestige = 35;
         public int UnlockSecondFactoryMinDeliveries = 10;
         public int SecondFactoryBaseLandCost = 45_000;

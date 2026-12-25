@@ -92,9 +92,11 @@ namespace FactoryTycoon.Simulation
         public int TotalRevenueEarned { get; private set; }
         public int CustomerSatisfactionScore { get; private set; } = 65;
 
-        public bool HasBoughtFirstExtraParcel { get; private set; }
+        public bool IsRndAndProductLabUnlocked { get; private set; }
         public bool HasDiscoveredFirstNewProduct { get; private set; }
         public bool IsStaffTrainingUnlocked { get; private set; }
+
+        public event Action OnRndLabsUnlocked;
 
         public PrestigeBreakdown LastPrestige { get; private set; }
         public int Prestige => LastPrestige.TotalPrestige;
@@ -103,11 +105,12 @@ namespace FactoryTycoon.Simulation
         public IReadOnlyCollection<string> CompletedMilestoneIds => _completedMilestoneIds;
         public IReadOnlyList<CompetitorEntry> Rivals => _rivals;
 
-        // Investment Unlock Roadmap checks (Docs/Balance.md Section 2)
+        // Investment Unlock Roadmap checks
         public bool IsFastStockSaleUnlocked => TotalDeliveries >= 1;
-        public bool IsAdjacentParcelUnlocked => OnTimeDeliveries >= _balance.UnlockParcelOnTimeDeliveries;
-        public bool IsRndBuildingUnlocked => HasBoughtFirstExtraParcel;
-        public bool IsProductLabUnlocked => HasDiscoveredFirstNewProduct;
+        public bool IsRndBuildingUnlocked => IsRndAndProductLabUnlocked;
+        public bool IsProductLabUnlocked => IsRndAndProductLabUnlocked;
+        public int RndUnlockMinPrestige => _balance.UnlockRndMinPrestige;
+        public int RndUnlockMinCash => _balance.UnlockRndMinCash;
         public bool IsSecondFactoryUnlocked =>
             Prestige >= _balance.UnlockSecondFactoryMinPrestige && TotalDeliveries >= _balance.UnlockSecondFactoryMinDeliveries;
 
@@ -161,8 +164,23 @@ namespace FactoryTycoon.Simulation
             TotalRevenueEarned += Math.Max(0, revenueEarned);
         }
 
-        public void MarkExtraParcelPurchased() => HasBoughtFirstExtraParcel = true;
         public void MarkNewProductDiscovered() => HasDiscoveredFirstNewProduct = true;
+
+        /// <summary>
+        /// Permanently unlocks R&D and Product Research labs once Prestige >= 70 AND Cash >= $200,000.
+        /// Latches permanently so spending cash afterward does not re-lock the labs.
+        /// </summary>
+        public bool CheckAndLatchRndUnlock(int currentCash)
+        {
+            if (IsRndAndProductLabUnlocked) return true;
+            if (Prestige >= _balance.UnlockRndMinPrestige && currentCash >= _balance.UnlockRndMinCash)
+            {
+                IsRndAndProductLabUnlocked = true;
+                OnRndLabsUnlocked?.Invoke();
+                return true;
+            }
+            return false;
+        }
 
         /// <summary>
         /// Exact Balance.md Section 7.2 6-axis weighted Prestige calculation (0-100).
@@ -219,6 +237,7 @@ namespace FactoryTycoon.Simulation
             };
 
             LastPrestige = result;
+            CheckAndLatchRndUnlock(cash);
             return result;
         }
 
@@ -307,7 +326,7 @@ namespace FactoryTycoon.Simulation
             long totalQualitySum,
             int totalRevenueEarned,
             int customerSatisfaction,
-            bool hasExtraParcel,
+            bool isRndUnlocked,
             bool hasNewProduct,
             bool trainingUnlocked,
             IEnumerable<string> completedMilestoneIds)
@@ -318,7 +337,7 @@ namespace FactoryTycoon.Simulation
             TotalQualitySum = Math.Max(0, totalQualitySum);
             TotalRevenueEarned = Math.Max(0, totalRevenueEarned);
             CustomerSatisfactionScore = Math.Clamp(customerSatisfaction, 10, 100);
-            HasBoughtFirstExtraParcel = hasExtraParcel;
+            IsRndAndProductLabUnlocked = isRndUnlocked;
             HasDiscoveredFirstNewProduct = hasNewProduct;
             IsStaffTrainingUnlocked = trainingUnlocked;
 

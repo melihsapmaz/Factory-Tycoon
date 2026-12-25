@@ -184,60 +184,22 @@ namespace FactoryTycoon.Grid
 
         public void SpawnSupplyTruck()
         {
-            // Right-hand traffic: Westbound on NORTH lane (z = -4.45) from East (+164.5) -> Canal Bridge -> East Roundabout (CCW)
-            // -> pulls RIGHT onto north warehouse shoulder (z = -3.45) -> West Roundabout (CCW) -> exits West (-108)!
-            Vector3 dockTarget = FindBuildingCurbPosition("raw_warehouse", defaultPos: new Vector3(5.5f, 0f, -3.45f));
-            float dockX = Mathf.Clamp(dockTarget.x, 3.5f, 52f);
+            // Right-hand traffic along Ana Sanayi Bulvari: Westbound on NORTH lane (z = -4.2) from East (+198)
+            // -> arches smoothly over the meandering Canal Bridge -> pulls RIGHT onto north shoulder in front of P1 (7x7)
+            // -> exits West toward KK1!
+            Vector3 dockTarget = FindBuildingCurbPosition("raw_warehouse", defaultPos: new Vector3(8f, 0f, -3.15f));
+            float dockX = Mathf.Clamp(dockTarget.x, 3.5f, 25f);
 
-            var pts = new List<Vector3> { new Vector3(164.5f, 0.02f, -4.45f) };
-            AppendCanalBridgePoints(pts, laneZ: -4.45f, eastbound: false);
-            AppendStraightRoundaboutArc(pts, new Vector2(96.5f, -6f), eastbound: false);
-            pts.Add(new Vector3(dockX + 5.5f, 0.02f, -4.45f));
-            int dockIdx = pts.Count;
-            pts.Add(new Vector3(dockX, 0.02f, -3.45f));
-            pts.Add(new Vector3(dockX - 5.5f, 0.02f, -4.45f));
-            AppendStraightRoundaboutArc(pts, new Vector2(-40f, -6f), eastbound: false);
-            pts.Add(new Vector3(-108f, 0.02f, -4.45f));
+            var env = FindAnyObjectByType<IndustrialEnvironmentBuilder>();
+            var pts = BuildMainSpinalDeliveryPath(env, eastbound: false, dockX: dockX, out int dockIdx);
 
             var root = BuildTruckOrPrefab("SupplyTruck", _supplyTruckPrefab, targetLength: 4.3f, _steelBlueMaterial, _accentOrangeMaterial, _roadWhiteMaterial);
             root.position = pts[0];
-            root.rotation = Quaternion.LookRotation(Vector3.left, Vector3.up);
+            if (pts.Length > 1) root.rotation = Quaternion.LookRotation((pts[1] - pts[0]).normalized, Vector3.up);
             _trucks.Add(new ActiveTruck
             {
                 Root = root,
-                Waypoints = pts.ToArray(),
-                WaypointIndex = 1,
-                Speed = 12.0f,
-                IsLoopingAmbient = false,
-                PauseAtMiddle = true,
-                PauseWaypointIndex = dockIdx
-            });
-        }
-
-        public void SpawnShippingTruck()
-        {
-            // Right-hand traffic: Eastbound on SOUTH lane (z = -7.55) from West (-108) -> West Roundabout (CCW)
-            // -> pulls RIGHT onto south shoulder (z = -8.45) -> East Roundabout (CCW) -> Canal Bridge -> exits East (+164.5)!
-            Vector3 dockTarget = FindBuildingCurbPosition("shipping_warehouse", defaultPos: new Vector3(11.5f, 0f, -8.45f));
-            float dockX = Mathf.Clamp(dockTarget.x, 4.5f, 52f);
-
-            var pts = new List<Vector3> { new Vector3(-108f, 0.02f, -7.55f) };
-            AppendStraightRoundaboutArc(pts, new Vector2(-40f, -6f), eastbound: true);
-            pts.Add(new Vector3(dockX - 5.5f, 0.02f, -7.55f));
-            int dockIdx = pts.Count;
-            pts.Add(new Vector3(dockX, 0.02f, -8.45f));
-            pts.Add(new Vector3(dockX + 5.5f, 0.02f, -7.55f));
-            AppendStraightRoundaboutArc(pts, new Vector2(96.5f, -6f), eastbound: true);
-            AppendCanalBridgePoints(pts, laneZ: -7.55f, eastbound: true);
-            pts.Add(new Vector3(164.5f, 0.02f, -7.55f));
-
-            var root = BuildTruckOrPrefab("ShippingTruck", _shippingTruckPrefab, targetLength: 4.5f, _safetyYellowMaterial, _roadWhiteMaterial, _accentOrangeMaterial);
-            root.position = pts[0];
-            root.rotation = Quaternion.LookRotation(Vector3.right, Vector3.up);
-            _trucks.Add(new ActiveTruck
-            {
-                Root = root,
-                Waypoints = pts.ToArray(),
+                Waypoints = pts,
                 WaypointIndex = 1,
                 Speed = 12.5f,
                 IsLoopingAmbient = false,
@@ -246,41 +208,71 @@ namespace FactoryTycoon.Grid
             });
         }
 
-        private static void AppendStraightRoundaboutArc(List<Vector3> pts, Vector2 rbCenter, bool eastbound)
+        public void SpawnShippingTruck()
         {
-            // Right-hand traffic: right-hand normal (+dir.y, -dir.x) and COUNTER-CLOCKWISE sweep around roundabout island!
-            const float laneOff = 1.55f;
-            const float rbRadius = 5.3f;
-            const float rbEntryDist = 5.07f;
-            Vector2 dir = eastbound ? Vector2.right : Vector2.left;
-            Vector2 rightNormal = new Vector2(dir.y, -dir.x);
-            Vector2 entry = rbCenter + rightNormal * laneOff - dir * rbEntryDist;
-            Vector2 exit = rbCenter + rightNormal * laneOff + dir * rbEntryDist;
-            float angIn = Mathf.Atan2(entry.y - rbCenter.y, entry.x - rbCenter.x);
-            float angOut = Mathf.Atan2(exit.y - rbCenter.y, exit.x - rbCenter.x);
-            float delta = angOut - angIn;
-            while (delta <= 0.05f) delta += Mathf.PI * 2f;
-            const int steps = 8;
-            for (int s = 0; s <= steps; s++)
+            // Right-hand traffic along Ana Sanayi Bulvari: Eastbound on SOUTH lane (z = -7.8) from West (-160)
+            // -> pulls RIGHT onto south shoulder across from P1 (7x7) -> arches smoothly over Canal Bridge -> exits East toward KK3!
+            Vector3 dockTarget = FindBuildingCurbPosition("shipping_warehouse", defaultPos: new Vector3(18f, 0f, -8.55f));
+            float dockX = Mathf.Clamp(dockTarget.x, 3.5f, 25f);
+
+            var env = FindAnyObjectByType<IndustrialEnvironmentBuilder>();
+            var pts = BuildMainSpinalDeliveryPath(env, eastbound: true, dockX: dockX, out int dockIdx);
+
+            var root = BuildTruckOrPrefab("ShippingTruck", _shippingTruckPrefab, targetLength: 4.5f, _safetyYellowMaterial, _roadWhiteMaterial, _accentOrangeMaterial);
+            root.position = pts[0];
+            if (pts.Length > 1) root.rotation = Quaternion.LookRotation((pts[1] - pts[0]).normalized, Vector3.up);
+            _trucks.Add(new ActiveTruck
             {
-                float a = angIn + delta * (s / (float)steps);
-                pts.Add(new Vector3(rbCenter.x + Mathf.Cos(a) * rbRadius, 0.02f, rbCenter.y + Mathf.Sin(a) * rbRadius));
-            }
+                Root = root,
+                Waypoints = pts,
+                WaypointIndex = 1,
+                Speed = 12.8f,
+                IsLoopingAmbient = false,
+                PauseAtMiddle = true,
+                PauseWaypointIndex = dockIdx
+            });
         }
 
-        private static void AppendCanalBridgePoints(List<Vector3> pts, float laneZ, bool eastbound)
+        private static Vector3[] BuildMainSpinalDeliveryPath(IndustrialEnvironmentBuilder env, bool eastbound, float dockX, out int dockIdx)
         {
-            float canalX = IndustrialEnvironmentBuilder.SampleCanalCenterX(laneZ);
-            const float halfSpan = 13.5f;
-            float startX = eastbound ? canalX - halfSpan : canalX + halfSpan;
-            float endX = eastbound ? canalX + halfSpan : canalX - halfSpan;
-            for (int s = 0; s <= 10; s++)
+            dockIdx = 1;
+            Vector3[] spinal = env != null ? env.MainSpinalRoadPath : null;
+            if (spinal == null || spinal.Length < 4)
             {
-                float t = s / 10f;
-                float bx = Mathf.Lerp(startX, endX, t);
-                float archY = Mathf.Sin(t * Mathf.PI) * 2.15f + 0.02f;
-                pts.Add(new Vector3(bx, archY, laneZ));
+                float z = eastbound ? -7.8f : -4.2f;
+                return eastbound
+                    ? new[] { new Vector3(-60f, 0.04f, z), new Vector3(dockX, 0.04f, z - 0.75f), new Vector3(160f, 0.04f, z) }
+                    : new[] { new Vector3(160f, 0.04f, z), new Vector3(dockX, 0.04f, z + 0.75f), new Vector3(-60f, 0.04f, z) };
             }
+
+            // Right-hand lane along Ana Sanayi Bulvari:
+            // Eastbound = +1.9m (south side of road, z ~ -7.9); Westbound = -1.9m reversed (north side of road, z ~ -4.1)
+            var lane = ProceduralRoadMeshBuilder.OffsetPathLateral(spinal, eastbound ? +1.9f : -1.9f, yOffset: 0.04f, reverse: !eastbound, closed: false);
+            var pts = new List<Vector3>(lane.Length + 3);
+            bool insertedDock = false;
+            float shoulderZ = eastbound ? -8.65f : -3.25f;
+
+            for (int i = 0; i < lane.Length; i++)
+            {
+                Vector3 p = lane[i];
+                if (!insertedDock)
+                {
+                    bool passedDock = eastbound ? (p.x >= dockX) : (p.x <= dockX);
+                    if (passedDock)
+                    {
+                        insertedDock = true;
+                        dockIdx = pts.Count;
+                        pts.Add(new Vector3(dockX, 0.04f, shoulderZ));
+                    }
+                }
+                pts.Add(p);
+            }
+
+            if (!insertedDock)
+            {
+                dockIdx = pts.Count / 2;
+            }
+            return pts.ToArray();
         }
 
         private void HandleSupplyTruckDispatched(string _) => SpawnSupplyTruck();
@@ -331,234 +323,32 @@ namespace FactoryTycoon.Grid
                 }
             }
 
-            // 1. Closed 360° Curved Outer Ring Parkway (both directions — zero vanishing, smooth arched canal bridges!)
+            // 1. 2+2 Divided Outer Ring Highway (4 right-hand closed lanes — 2 fast + 2 slow, zero vanishing!)
             var env = FindAnyObjectByType<IndustrialEnvironmentBuilder>();
             if (env != null)
             {
                 var ringLanes = env.ClosedRingHighwayLanes;
                 for (int r = 0; r < ringLanes.Count; r++)
                 {
-                    AddClosedLoopVehicles(ringLanes[r], count: 7, baseSpeed: 13.8f);
+                    bool isFastLane = (r == 0 || r == 2);
+                    AddClosedLoopVehicles(ringLanes[r], count: 7, baseSpeed: isFastLane ? 17.5f : 12.8f);
+                }
+
+                // 2. Internal Organic Curved OSB Boulevards (smooth right-hand closed round-trip loops + arched canal bridges!)
+                var innerRoutes = env.InternalTrafficRoutes;
+                for (int i = 0; i < innerRoutes.Count; i++)
+                {
+                    int cnt = i <= 1 ? 6 : 4;
+                    AddClosedLoopVehicles(innerRoutes[i], count: cnt, baseSpeed: 10.2f - (i % 3) * 0.5f);
+                }
+
+                // 3. Elevated 3D Bridge Interchanges (KK1–KK4 — vehicles smoothly drive over the +6.0m highway bridges!)
+                var kkRoutes = env.InterchangeTrafficRoutes;
+                for (int k = 0; k < kkRoutes.Count; k++)
+                {
+                    AddClosedLoopVehicles(kkRoutes[k], count: 2, baseSpeed: 9.8f);
                 }
             }
-
-            // 2. Central Factory Boulevard Circuits (pass directly in front of player's factories and curve SMOOTHLY around all 4 gateway roundabouts!)
-            // Clockwise & Counter-Clockwise loops around Road_SouthMain (-6) <-> Road_E1 (96.5) <-> Road_NorthOuter (55) <-> Road_W1 (-40)
-            var coreCircuitA = BuildClosedCityCircuit(new[]
-            {
-                new Vector2(-40f, -6f),
-                new Vector2(96.5f, -6f),
-                new Vector2(96.5f, 55f),
-                new Vector2(-40f, 55f)
-            });
-            var coreCircuitB = BuildClosedCityCircuit(new[]
-            {
-                new Vector2(-40f, -6f),
-                new Vector2(-40f, 55f),
-                new Vector2(96.5f, 55f),
-                new Vector2(96.5f, -6f)
-            });
-            AddClosedLoopVehicles(coreCircuitA, count: 6, baseSpeed: 9.2f);
-            AddClosedLoopVehicles(coreCircuitB, count: 6, baseSpeed: 8.9f);
-
-            // 3. Mid-Boulevard & Arched Canal Bridge Circuits (East Waterfront — smoothly navigates roundabouts & climbs arched canal bridges!)
-            var eastCanalCircuitA = BuildClosedCityCircuit(new[]
-            {
-                new Vector2(-6f, 23.75f),
-                new Vector2(164.5f, 23.75f),
-                new Vector2(164.5f, -37f),
-                new Vector2(-6f, -37f)
-            });
-            var eastCanalCircuitB = BuildClosedCityCircuit(new[]
-            {
-                new Vector2(62.5f, -6f),
-                new Vector2(62.5f, 86f),
-                new Vector2(164.5f, 86f),
-                new Vector2(164.5f, -6f)
-            });
-            AddClosedLoopVehicles(eastCanalCircuitA, count: 5, baseSpeed: 9.4f);
-            AddClosedLoopVehicles(eastCanalCircuitB, count: 5, baseSpeed: 9.1f);
-
-            // 4. West Industrial District Circuit (navigates West Roundabouts smoothly — zero vanishing!)
-            var westCircuit = BuildClosedCityCircuit(new[]
-            {
-                new Vector2(-108f, -68f),
-                new Vector2(-6f, -68f),
-                new Vector2(-6f, 117f),
-                new Vector2(-108f, 117f)
-            });
-            AddClosedLoopVehicles(westCircuit, count: 5, baseSpeed: 9.3f);
-
-            // 5. North-South Mid Industrial Circuit (covers Road_WestMain, Road_MidBoulevard, Road_EastMain & North district!)
-            var northMidCircuit = BuildClosedCityCircuit(new[]
-            {
-                new Vector2(-40f, 23.75f),
-                new Vector2(96.5f, 23.75f),
-                new Vector2(96.5f, 117f),
-                new Vector2(-40f, 117f)
-            });
-            AddClosedLoopVehicles(northMidCircuit, count: 4, baseSpeed: 9.5f);
-        }
-
-        /// <summary>
-        /// Converts a closed sequence of axis-aligned avenue intersections into a smooth, continuous 3D closed loop.
-        /// Automatically routes around circular roundabouts along the exact R=5.3m asphalt ring, rounds 90° turns cleanly,
-        /// and climbs/descends the 2.15m arched concrete bridges wherever the circuit crosses the Curved Industrial Canal.
-        /// Guarantees vehicles NEVER vanish, NEVER cut through roundabout islands, and NEVER clip into canal water.
-        /// </summary>
-        private static Vector3[] BuildClosedCityCircuit(Vector2[] corners)
-        {
-            var pts = new List<Vector3>();
-            int n = corners.Length;
-            const float laneOff = 1.55f;
-            const float rbRadius = 5.3f;
-            const float rbEntryDist = 5.07f; // sqrt(5.3^2 - 1.55^2)
-            const float turnRadius = 3.2f;
-
-            var roundabouts = IndustrialEnvironmentBuilder.GetRoundaboutCenters();
-
-            Vector2 GetUnitDir(Vector2 from, Vector2 to)
-            {
-                Vector2 d = to - from;
-                return d.sqrMagnitude > 0.001f ? d.normalized : Vector2.right;
-            }
-
-            // Right-hand traffic normal: East (+1,0) -> South (0,-1); West (-1,0) -> North (0,+1);
-            // North (0,+1) -> East (+1,0); South (0,-1) -> West (-1,0)!
-            Vector2 GetLaneNormal(Vector2 unitDir) => new Vector2(unitDir.y, -unitDir.x);
-
-            bool IsRoundabout(Vector2 c)
-            {
-                for (int i = 0; i < roundabouts.Count; i++)
-                {
-                    if ((roundabouts[i] - c).sqrMagnitude < 2.25f) return true;
-                }
-                return false;
-            }
-
-            void AppendPoint(Vector3 p)
-            {
-                if (pts.Count == 0 || Vector3.SqrMagnitude(pts[pts.Count - 1] - p) > 0.04f)
-                {
-                    pts.Add(p);
-                }
-            }
-
-            void AppendRoundaboutArc(Vector2 rbCenter, Vector2 inDir, Vector2 outDir)
-            {
-                Vector2 entry2 = rbCenter + GetLaneNormal(inDir) * laneOff - inDir * rbEntryDist;
-                Vector2 exit2 = rbCenter + GetLaneNormal(outDir) * laneOff + outDir * rbEntryDist;
-                float angIn = Mathf.Atan2(entry2.y - rbCenter.y, entry2.x - rbCenter.x);
-                float angOut = Mathf.Atan2(exit2.y - rbCenter.y, exit2.x - rbCenter.x);
-
-                // Counter-clockwise sweep on the roundabout ring matches standard right-hand traffic!
-                float delta = angOut - angIn;
-                while (delta <= 0.05f) delta += Mathf.PI * 2f;
-                int steps = Mathf.Max(5, Mathf.CeilToInt(Mathf.Abs(delta) / (Mathf.PI / 10f)));
-                for (int s = 0; s <= steps; s++)
-                {
-                    float a = angIn + delta * (s / (float)steps);
-                    AppendPoint(new Vector3(rbCenter.x + Mathf.Cos(a) * rbRadius, 0.02f, rbCenter.y + Mathf.Sin(a) * rbRadius));
-                }
-            }
-
-            for (int i = 0; i < n; i++)
-            {
-                Vector2 prev = corners[(i - 1 + n) % n];
-                Vector2 curr = corners[i];
-                Vector2 next = corners[(i + 1) % n];
-
-                Vector2 inDir = GetUnitDir(prev, curr);
-                Vector2 outDir = GetUnitDir(curr, next);
-
-                // 1. Handle corner curr (smooth roundabout arc OR rounded 90° intersection curve)
-                if (IsRoundabout(curr))
-                {
-                    AppendRoundaboutArc(curr, inDir, outDir);
-                }
-                else
-                {
-                    Vector2 inLane = curr + GetLaneNormal(inDir) * laneOff;
-                    Vector2 outLane = curr + GetLaneNormal(outDir) * laneOff;
-                    Vector2 pStart = inLane - inDir * turnRadius;
-                    Vector2 pEnd = outLane + outDir * turnRadius;
-                    Vector2 pCtrl = new Vector2(
-                        Mathf.Abs(inDir.x) > 0.5f ? outLane.x : inLane.x,
-                        Mathf.Abs(inDir.y) > 0.5f ? outLane.y : inLane.y);
-
-                    for (int s = 0; s <= 4; s++)
-                    {
-                        float t = s / 4f;
-                        float u = 1f - t;
-                        Vector2 b = u * u * pStart + 2f * u * t * pCtrl + t * t * pEnd;
-                        AppendPoint(new Vector3(b.x, 0.02f, b.y));
-                    }
-                }
-
-                // 2. Handle intermediate events strictly along straight edge curr -> next (roundabouts & arched canal bridges!)
-                float edgeLen = Vector2.Distance(curr, next);
-                float startClear = IsRoundabout(curr) ? rbEntryDist + 2f : turnRadius + 1f;
-                float endClear = IsRoundabout(next) ? rbEntryDist + 2f : turnRadius + 1f;
-
-                var events = new List<(float dist, bool isBridge, Vector2 center)>();
-
-                // Find intermediate roundabouts lying on this straight edge
-                for (int r = 0; r < roundabouts.Count; r++)
-                {
-                    Vector2 rc = roundabouts[r];
-                    Vector2 toR = rc - curr;
-                    float proj = Vector2.Dot(toR, outDir);
-                    if (proj <= startClear || proj >= edgeLen - endClear) continue;
-                    float perp = Mathf.Abs(toR.x * (-outDir.y) + toR.y * outDir.x);
-                    if (perp < 1.5f)
-                    {
-                        events.Add((proj, false, rc));
-                    }
-                }
-
-                // Check if horizontal edge crosses the Curved Industrial Canal!
-                if (Mathf.Abs(outDir.x) > 0.5f)
-                {
-                    float laneZ = curr.y + GetLaneNormal(outDir).y * laneOff;
-                    float canalX = IndustrialEnvironmentBuilder.SampleCanalCenterX(curr.y);
-                    float proj = (canalX - curr.x) * outDir.x;
-                    if (proj > startClear + 13.5f && proj < edgeLen - endClear - 13.5f)
-                    {
-                        events.Add((proj, true, new Vector2(canalX, laneZ)));
-                    }
-                }
-
-                events.Sort((a, b) => a.dist.CompareTo(b.dist));
-
-                for (int e = 0; e < events.Count; e++)
-                {
-                    var ev = events[e];
-                    if (!ev.isBridge)
-                    {
-                        AppendRoundaboutArc(ev.center, outDir, outDir);
-                    }
-                    else
-                    {
-                        const float halfSpan = 13.5f;
-                        float startX = ev.center.x - outDir.x * halfSpan;
-                        float endX = ev.center.x + outDir.x * halfSpan;
-                        for (int s = 0; s <= 10; s++)
-                        {
-                            float t = s / 10f;
-                            float bx = Mathf.Lerp(startX, endX, t);
-                            float archY = Mathf.Sin(t * Mathf.PI) * 2.15f + 0.02f;
-                            AppendPoint(new Vector3(bx, archY, ev.center.y));
-                        }
-                    }
-                }
-            }
-
-            // Close the loop smoothly back onto pts[0]
-            if (pts.Count > 2)
-            {
-                pts.Add(pts[0]);
-            }
-            return pts.ToArray();
         }
 
         private static void PlaceAtPathFraction(Vector3[] pts, float frac, out Vector3 pos, out Vector3 dir, out int nextIndex)
@@ -719,15 +509,15 @@ namespace FactoryTycoon.Grid
         private void RebuildPatrolPoints()
         {
             _patrolPoints.Clear();
-            // Keep patrol points strictly on the concrete sidewalk curb (z = -2.15) & yard edges (clear of trees at z = -1.5)
-            _patrolPoints.Add(new Vector3(3.6f, 0f, -2.15f));
-            _patrolPoints.Add(new Vector3(7.2f, 0f, -2.15f));
-            _patrolPoints.Add(new Vector3(10.2f, 0f, -2.15f));
-            _patrolPoints.Add(new Vector3(15.6f, 0f, -2.15f));
-            _patrolPoints.Add(new Vector3(-2.15f, 0f, 3.0f));
-            _patrolPoints.Add(new Vector3(-2.15f, 0f, 11.0f));
-            _patrolPoints.Add(new Vector3(16.2f, 0f, 4.0f));
-            _patrolPoints.Add(new Vector3(16.2f, 0f, 12.0f));
+            // Keep patrol points along the 7x7 starter campus South/North edges & concrete aprons
+            _patrolPoints.Add(new Vector3(4.0f, 0f, -0.55f));
+            _patrolPoints.Add(new Vector3(11.0f, 0f, -0.55f));
+            _patrolPoints.Add(new Vector3(18.0f, 0f, -0.55f));
+            _patrolPoints.Add(new Vector3(24.0f, 0f, -0.55f));
+            _patrolPoints.Add(new Vector3(0.55f, 0f, 8.0f));
+            _patrolPoints.Add(new Vector3(0.55f, 0f, 20.0f));
+            _patrolPoints.Add(new Vector3(27.45f, 0f, 8.0f));
+            _patrolPoints.Add(new Vector3(27.45f, 0f, 20.0f));
 
             if (_gridSystemView == null) return;
             foreach (var b in _gridSystemView.Grid.Buildings.Values)
@@ -735,8 +525,7 @@ namespace FactoryTycoon.Grid
                 Vector3 center = _gridSystemView.GridToWorldCenter(b.Origin, b.RotatedFootprint);
                 float halfD = b.RotatedFootprint.Depth * _gridSystemView.CellSize * 0.5f;
                 float frontZ = center.z - halfD - 0.15f;
-                // Snap South-row building entrances to the concrete curb if they fall into the grass verge
-                if (frontZ < 0.1f) frontZ = -2.15f;
+                if (frontZ < 0.1f) frontZ = -0.55f;
                 _patrolPoints.Add(new Vector3(center.x, 0f, frontZ));
             }
         }

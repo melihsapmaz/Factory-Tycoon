@@ -45,7 +45,8 @@ namespace FactoryTycoon.Simulation
         [SerializeField, Range(0f, 1f)] private float _weightInfrastructure = 0.05f;
 
         [Header("Investment Unlocks & Automation")]
-        [SerializeField, Min(1)] private int _unlockParcelOnTimeDeliveries = 3;
+        [SerializeField, Range(0, 100)] private int _unlockRndMinPrestige = 70;
+        [SerializeField, Min(0)] private int _unlockRndMinCash = 200_000;
         [SerializeField, Range(0, 100)] private int _unlockSecondFactoryMinPrestige = 35;
         [SerializeField, Min(1)] private int _unlockSecondFactoryMinDeliveries = 10;
         [SerializeField, Min(5000)] private int _secondFactoryBaseLandCost = 45_000;
@@ -99,7 +100,8 @@ namespace FactoryTycoon.Simulation
                 WeightFinancialStability = _weightFinancialStability,
                 WeightEmployeeHappiness = _weightEmployeeHappiness,
                 WeightInfrastructure = _weightInfrastructure,
-                UnlockParcelOnTimeDeliveries = _unlockParcelOnTimeDeliveries,
+                UnlockRndMinPrestige = _unlockRndMinPrestige > 0 ? _unlockRndMinPrestige : 70,
+                UnlockRndMinCash = _unlockRndMinCash > 0 ? _unlockRndMinCash : 200_000,
                 UnlockSecondFactoryMinPrestige = _unlockSecondFactoryMinPrestige,
                 UnlockSecondFactoryMinDeliveries = _unlockSecondFactoryMinDeliveries,
                 SecondFactoryBaseLandCost = _secondFactoryBaseLandCost,

@@ -117,7 +117,8 @@ namespace FactoryTycoon.Grid
             bool buildPiers = false,
             float pierSpacing = 22f,
             System.Func<Vector3, bool> shouldSkipPierAt = null,
-            bool closed = false)
+            bool closed = false,
+            IReadOnlyList<Vector3> curbExclusions = null)
         {
             if (path == null || path.Length < 2) return null;
 
@@ -133,7 +134,7 @@ namespace FactoryTycoon.Grid
                 BuildRibbonBoxMesh(path, roadWidth, deckThickness, deckTopOffset, closed: closed, uvTileMeters: 8f),
                 asphaltMat);
 
-            // 2. Left & right concrete curbs (or bridge parapets)
+            // 2. Left & right concrete curbs (split cleanly around roundabouts & T-junctions so ZERO curbs cross intersections!)
             float curbW = isElevatedViaduct ? 0.52f : 0.65f;
             float curbH = isElevatedViaduct ? 0.92f : 0.11f;
             float curbTopOffset = isElevatedViaduct ? 0.65f : 0.032f;
@@ -141,17 +142,32 @@ namespace FactoryTycoon.Grid
 
             var rightEdge = OffsetPathLateral(path, halfSide, closed: closed);
             var leftEdge = OffsetPathLateral(path, -halfSide, closed: closed);
-            CreateMeshObject(root, "CurbRight", BuildRibbonBoxMesh(rightEdge, curbW, curbH, curbTopOffset, closed: closed, uvTileMeters: 6f), concreteMat);
-            CreateMeshObject(root, "CurbLeft", BuildRibbonBoxMesh(leftEdge, curbW, curbH, curbTopOffset, closed: closed, uvTileMeters: 6f), concreteMat);
+            BuildTrimmedRibbons(root, "CurbRight", rightEdge, curbW, curbH, curbTopOffset, closed, 6f, concreteMat, curbExclusions);
+            BuildTrimmedRibbons(root, "CurbLeft", leftEdge, curbW, curbH, curbTopOffset, closed, 6f, concreteMat, curbExclusions);
 
-            // 3. Curved dashed center markings combined into ONE single lightweight mesh!
-            CreateMeshObject(
-                root,
-                "DashedCenterline",
-                BuildDashedStripMesh(path, stripWidth: 0.24f, dashLength: 2.6f, gapLength: 3.2f, yOffset: deckTopOffset + 0.032f),
-                roadWhiteMat);
+            // 3. Curved dashed center markings (trimmed cleanly around roundabouts & junctions!)
+            if (curbExclusions == null || curbExclusions.Count == 0)
+            {
+                CreateMeshObject(
+                    root,
+                    "DashedCenterline",
+                    BuildDashedStripMesh(path, stripWidth: 0.24f, dashLength: 2.6f, gapLength: 3.2f, yOffset: deckTopOffset + 0.032f),
+                    roadWhiteMat);
+            }
+            else
+            {
+                var dashRuns = SplitPathOutsideCircles(path, curbExclusions);
+                for (int r = 0; r < dashRuns.Count; r++)
+                {
+                    CreateMeshObject(
+                        root,
+                        $"DashedCenterline_{r}",
+                        BuildDashedStripMesh(dashRuns[r], stripWidth: 0.24f, dashLength: 2.6f, gapLength: 3.2f, yOffset: deckTopOffset + 0.032f),
+                        roadWhiteMat);
+                }
+            }
 
-            // 4. Concrete bridge piers under elevated sections
+            // 4. Concrete bridge piers under elevated sections (sunk safely below sloping deck so caps NEVER poke through!)
             if (buildPiers)
             {
                 float accum = 0f;
@@ -164,15 +180,14 @@ namespace FactoryTycoon.Grid
                     nextPier += pierSpacing;
 
                     Vector3 p = path[i];
-                    if (p.y < 1.1f) continue;
+                    if (p.y < 1.35f) continue;
                     if (shouldSkipPierAt != null && shouldSkipPierAt(p)) continue;
 
                     Vector3 tan = ComputeTangentXZ(path, i);
                     Vector3 right = new Vector3(tan.z, 0f, -tan.x);
                     Quaternion yawRot = Quaternion.LookRotation(tan, Vector3.up);
 
-                    // Twin sturdy T-pier columns + horizontal concrete cap beam cleanly UNDERNEATH the deck!
-                    float pierTopY = p.y - deckThickness - 0.05f;
+                    float pierTopY = p.y - Mathf.Max(deckThickness, 0.52f) - 0.14f;
                     float pierHeight = Mathf.Max(0.4f, pierTopY + 0.35f);
                     float pierCenterY = pierTopY - pierHeight * 0.5f;
                     float colOffset = roadWidth * 0.30f;
@@ -183,10 +198,90 @@ namespace FactoryTycoon.Grid
 
                     CreateSimpleBox(root, $"PierL_{i}", leftColPos, new Vector3(1.05f, pierHeight, 1.25f), yawRot, pierMat ?? concreteMat);
                     CreateSimpleBox(root, $"PierR_{i}", rightColPos, new Vector3(1.05f, pierHeight, 1.25f), yawRot, pierMat ?? concreteMat);
-                    CreateSimpleBox(root, $"PierCap_{i}", capPos, new Vector3(roadWidth * 0.88f, 0.58f, 1.50f), yawRot, concreteMat);
+                    CreateSimpleBox(root, $"PierCap_{i}", capPos, new Vector3(roadWidth * 0.86f, 0.50f, 1.40f), yawRot, concreteMat);
                 }
             }
 
+            return root;
+        }
+
+        private static void BuildTrimmedRibbons(
+            Transform root,
+            string baseName,
+            Vector3[] edgePts,
+            float width,
+            float height,
+            float topOffset,
+            bool closed,
+            float uvTile,
+            Material mat,
+            IReadOnlyList<Vector3> exclusions)
+        {
+            if (exclusions == null || exclusions.Count == 0)
+            {
+                CreateMeshObject(root, baseName, BuildRibbonBoxMesh(edgePts, width, height, topOffset, closed, uvTile), mat);
+                return;
+            }
+
+            var runs = SplitPathOutsideCircles(edgePts, exclusions);
+            for (int r = 0; r < runs.Count; r++)
+            {
+                CreateMeshObject(root, $"{baseName}_{r}", BuildRibbonBoxMesh(runs[r], width, height, topOffset, closed: false, uvTile), mat);
+            }
+        }
+
+        private static List<Vector3[]> SplitPathOutsideCircles(Vector3[] pts, IReadOnlyList<Vector3> circles)
+        {
+            var runs = new List<Vector3[]>();
+            var current = new List<Vector3>();
+
+            bool IsExcluded(Vector3 p)
+            {
+                if (p.y > 1.8f) return false; // Elevated bridge deck clears ground junctions
+                for (int c = 0; c < circles.Count; c++)
+                {
+                    Vector3 ex = circles[c]; // x, radius, z
+                    float dx = p.x - ex.x;
+                    float dz = p.z - ex.z;
+                    if (dx * dx + dz * dz < ex.y * ex.y) return true;
+                }
+                return false;
+            }
+
+            for (int i = 0; i < pts.Length; i++)
+            {
+                if (!IsExcluded(pts[i]))
+                {
+                    current.Add(pts[i]);
+                }
+                else if (current.Count >= 2)
+                {
+                    runs.Add(current.ToArray());
+                    current.Clear();
+                }
+                else
+                {
+                    current.Clear();
+                }
+            }
+            if (current.Count >= 2) runs.Add(current.ToArray());
+            return runs;
+        }
+
+        /// <summary>
+        /// Builds a pure stone park walking trail (no curbs, no dashed white road stripes).
+        /// </summary>
+        public static Transform BuildStoneParkTrail(
+            Transform parent,
+            string name,
+            Vector3[] path,
+            float width,
+            Material stoneMat)
+        {
+            if (path == null || path.Length < 2) return null;
+            var root = new GameObject(name).transform;
+            root.SetParent(parent, false);
+            CreateMeshObject(root, "TrailStone", BuildRibbonBoxMesh(path, width, 0.05f, 0.028f, closed: false, uvTileMeters: 4f), stoneMat);
             return root;
         }
 
@@ -215,23 +310,14 @@ namespace FactoryTycoon.Grid
 
             var midRing = BuildCirclePoints(Vector3.zero, midRadius, segs);
             var innerCurbRing = BuildCirclePoints(Vector3.zero, innerRadius - 0.25f, segs);
-            var outerCurbRing = BuildCirclePoints(Vector3.zero, outerRadius + 0.30f, segs);
 
-            CreateMeshObject(root, "RingAsphalt", BuildRibbonBoxMesh(midRing, ringWidth + 0.3f, 0.09f, -0.004f, closed: true, uvTileMeters: 8f), asphaltMat);
-            CreateMeshObject(root, "InnerCurb", BuildRibbonBoxMesh(innerCurbRing, 0.55f, 0.14f, 0.05f, closed: true, uvTileMeters: 6f), concreteMat);
-
-            // 4 curved corner fillet curbs ONLY in the 4 diagonal quadrants (leaving N/S/E/W road entries completely open!)
-            float[] arcStarts = { 31f, 121f, 211f, 301f };
-            for (int q = 0; q < 4; q++)
-            {
-                var arcPts = BuildArcPoints(Vector3.zero, outerRadius + 0.30f, arcStarts[q], arcStarts[q] + 28f, 6);
-                CreateMeshObject(root, $"OuterCurbArc_{q}", BuildRibbonBoxMesh(arcPts, 0.65f, 0.11f, 0.032f, closed: false, uvTileMeters: 6f), concreteMat);
-            }
-
-            CreateMeshObject(root, "LaneDashes", BuildDashedStripMesh(midRing, 0.20f, 1.6f, 1.9f, 0.012f), roadWhiteMat);
+            // Slightly elevated asphalt (+0.016f) cleanly blends over incoming diagonal roads without curb artifacts
+            CreateMeshObject(root, "RingAsphalt", BuildRibbonBoxMesh(midRing, ringWidth + 0.45f, 0.09f, 0.016f, closed: true, uvTileMeters: 8f), asphaltMat);
+            CreateMeshObject(root, "InnerCurb", BuildRibbonBoxMesh(innerCurbRing, 0.55f, 0.16f, 0.075f, closed: true, uvTileMeters: 6f), concreteMat);
+            CreateMeshObject(root, "LaneDashes", BuildDashedStripMesh(midRing, 0.20f, 1.6f, 1.9f, 0.032f), roadWhiteMat);
 
             // Lush green center island disc
-            CreateMeshObject(root, "CenterIsland", BuildDiscMesh(innerRadius - 0.35f, 0.16f, 0.06f, segs), grassMat);
+            CreateMeshObject(root, "CenterIsland", BuildDiscMesh(innerRadius - 0.35f, 0.18f, 0.085f, segs), grassMat);
 
             return root;
         }
@@ -637,6 +723,466 @@ namespace FactoryTycoon.Grid
             {
                 r.sharedMaterial = mat;
             }
+        }
+
+        // ==================== v6 ORGANIK OSB BUILDERS (2+2 HIGHWAY, BRIDGE INTERCHANGES, POLYGON SLABS, PARK) ====================
+
+        /// <summary>
+        /// Builds only left & right raised concrete bridge parapets along an elevated bridge span
+        /// (avoids duplicating the road asphalt ribbon so there is zero Z-fighting on canal arches!).
+        /// </summary>
+        public static Transform BuildBridgeParapets(
+            Transform parent,
+            string name,
+            Vector3[] span,
+            float roadWidth,
+            Material concreteMat)
+        {
+            if (span == null || span.Length < 2) return null;
+            var root = new GameObject(name).transform;
+            root.SetParent(parent, false);
+
+            float side = roadWidth * 0.5f + 0.34f;
+            var rightRail = OffsetPathLateral(span, side, closed: false);
+            var leftRail = OffsetPathLateral(span, -side, closed: false);
+            CreateMeshObject(root, "ParapetR", BuildRibbonBoxMesh(rightRail, 0.54f, 0.95f, 0.72f, false, 6f), concreteMat);
+            CreateMeshObject(root, "ParapetL", BuildRibbonBoxMesh(leftRail, 0.54f, 0.95f, 0.72f, false, 6f), concreteMat);
+            return root;
+        }
+
+        /// <summary>
+        /// Builds a true 2+2 divided 4-lane outer ring highway:
+        /// 17.4m asphalt bed, raised concrete + green median barrier, outer concrete shoulders/curbs,
+        /// 2 dashed white lane dividers (+4.9m / -4.9m), outer white edge stripes, and piers over arched canal spans.
+        /// </summary>
+        public static Transform BuildDividedFourLaneHighway(
+            Transform parent,
+            string name,
+            Vector3[] centerline,
+            Material asphaltMat,
+            Material concreteMat,
+            Material roadWhiteMat,
+            Material medianGreenMat,
+            Material pierMat,
+            bool closed = true)
+        {
+            if (centerline == null || centerline.Length < 3) return null;
+
+            var root = new GameObject(name).transform;
+            root.SetParent(parent, false);
+
+            const float totalWidth = 17.4f;
+            CreateMeshObject(root, "HighwayAsphalt", BuildRibbonBoxMesh(centerline, totalWidth, 0.36f, 0.0f, closed, 10f), asphaltMat);
+
+            // Outer concrete shoulders/curbs
+            var rightOuter = OffsetPathLateral(centerline, totalWidth * 0.5f + 0.55f, closed: closed);
+            var leftOuter = OffsetPathLateral(centerline, -(totalWidth * 0.5f + 0.55f), closed: closed);
+            CreateMeshObject(root, "OuterCurbRight", BuildRibbonBoxMesh(rightOuter, 1.15f, 0.42f, 0.08f, closed, 8f), concreteMat);
+            CreateMeshObject(root, "OuterCurbLeft", BuildRibbonBoxMesh(leftOuter, 1.15f, 0.42f, 0.08f, closed, 8f), concreteMat);
+
+            // Central concrete median barrier + green planter strip down the center
+            CreateMeshObject(root, "CentralMedianConcrete", BuildRibbonBoxMesh(centerline, 1.95f, 0.48f, 0.40f, closed, 6f), concreteMat);
+            CreateMeshObject(root, "CentralMedianGreen", BuildRibbonBoxMesh(centerline, 1.05f, 0.14f, 0.46f, closed, 8f), medianGreenMat);
+
+            // Crisp dashed lane dividers for BOTH 2-lane carriageways (+4.9m & -4.9m)
+            var innerDash = OffsetPathLateral(centerline, +4.9f, closed: closed);
+            var outerDash = OffsetPathLateral(centerline, -4.9f, closed: closed);
+            CreateMeshObject(root, "LaneDashInner", BuildDashedStripMesh(innerDash, 0.24f, 3.2f, 4.0f, 0.032f), roadWhiteMat);
+            CreateMeshObject(root, "LaneDashOuter", BuildDashedStripMesh(outerDash, 0.24f, 3.2f, 4.0f, 0.032f), roadWhiteMat);
+
+            // Solid outer edge lines (+8.05m & -8.05m)
+            var edgeR = OffsetPathLateral(centerline, +8.05f, closed: closed);
+            var edgeL = OffsetPathLateral(centerline, -8.05f, closed: closed);
+            CreateMeshObject(root, "EdgeLineR", BuildRibbonBoxMesh(edgeR, 0.22f, 0.02f, 0.026f, closed, 12f), roadWhiteMat);
+            CreateMeshObject(root, "EdgeLineL", BuildRibbonBoxMesh(edgeL, 0.22f, 0.02f, 0.026f, closed, 12f), roadWhiteMat);
+
+            // Support piers ONLY on elevated canal-crossing bridge arches (avoiding canal water center)
+            float accum = 0f;
+            for (int i = 1; i < centerline.Length; i++)
+            {
+                accum += Vector3.Distance(centerline[i - 1], centerline[i]);
+                if (accum < 14f) continue;
+                Vector3 p = centerline[i];
+                if (p.y < 1.15f) continue;
+                accum = 0f;
+
+                Vector3 tan = ComputeTangentXZ(centerline, i);
+                Vector3 right = new Vector3(tan.z, 0f, -tan.x);
+                Quaternion rot = Quaternion.LookRotation(tan, Vector3.up);
+                float topY = p.y - 0.36f;
+                float h = Mathf.Max(0.5f, topY + 0.35f);
+                float cy = topY - h * 0.5f;
+                CreateSimpleBox(root, $"HwPierL_{i}", new Vector3(p.x - right.x * 5.8f, cy, p.z - right.z * 5.8f), new Vector3(1.2f, h, 1.4f), rot, pierMat ?? concreteMat);
+                CreateSimpleBox(root, $"HwPierC_{i}", new Vector3(p.x, cy, p.z), new Vector3(1.2f, h, 1.4f), rot, pierMat ?? concreteMat);
+                CreateSimpleBox(root, $"HwPierR_{i}", new Vector3(p.x + right.x * 5.8f, cy, p.z + right.z * 5.8f), new Vector3(1.2f, h, 1.4f), rot, pierMat ?? concreteMat);
+            }
+
+            return root;
+        }
+
+        /// <summary>
+        /// Builds a clean 4-quadrant grade-separated diamond bridge interchange (KK1-KK4):
+        /// - Elevated 3D overpass bridge deck rising smoothly over the 2+2 highway (Y = 0 -> +6.2m -> 0)
+        /// - Twin structural bridge abutments & flank piers positioned strictly OUTSIDE the 2+2 highway lanes
+        /// - 4 independent curved non-overlapping quadrant slip ramps connecting highway shoulders to inner/outer roundabouts
+        /// - Inner & outer bridgehead roundabouts with green center islands.
+        /// </summary>
+        public static Transform BuildDiamondBridgeInterchange(
+            Transform parent,
+            string name,
+            Vector3 center,
+            Vector3 tangentXZ,
+            Vector3 inwardNormalXZ,
+            Vector3 innerNode,
+            Vector3 outerNode,
+            Vector3[] bridgeDeck3D,
+            Vector3[][] quadrantRamps,
+            Material asphaltMat,
+            Material concreteMat,
+            Material roadWhiteMat,
+            Material grassMat,
+            Material pierMat)
+        {
+            var root = new GameObject(name).transform;
+            root.SetParent(parent, false);
+
+            // 1. Four clean non-overlapping curved quadrant slip ramps (curbs trimmed cleanly outside roundabouts & highway merge!)
+            var rampExclusions = new List<Vector3>
+            {
+                new Vector3(innerNode.x, 8.2f, innerNode.z),
+                new Vector3(outerNode.x, 7.2f, outerNode.z)
+            };
+
+            for (int r = 0; r < quadrantRamps.Length; r++)
+            {
+                var rampPts = quadrantRamps[r];
+                if (rampPts == null || rampPts.Length < 2) continue;
+                CreateMeshObject(root, $"RampAsphalt_{r}", BuildRibbonBoxMesh(rampPts, 4.8f, 0.09f, 0.004f, false, 7f), asphaltMat);
+                // Trim first/last 2 samples off ramp curbs so curbs merge smoothly without poking into highway lanes or roundabouts
+                var trimmed = TrimEndpoints(rampPts, trimStart: 2, trimEnd: 2);
+                var rRight = OffsetPathLateral(trimmed, 2.75f);
+                var rLeft = OffsetPathLateral(trimmed, -2.75f);
+                BuildTrimmedRibbons(root, $"RampCurbR_{r}", rRight, 0.55f, 0.12f, 0.035f, false, 6f, concreteMat, rampExclusions);
+                BuildTrimmedRibbons(root, $"RampCurbL_{r}", rLeft, 0.55f, 0.12f, 0.035f, false, 6f, concreteMat, rampExclusions);
+                CreateMeshObject(root, $"RampDash_{r}", BuildDashedStripMesh(trimmed, 0.18f, 2.2f, 2.8f, 0.025f), roadWhiteMat);
+            }
+
+            // 2. Inner & Outer bridgehead roundabouts
+            BuildRoundabout(root, "InnerBridgeRoundabout", innerNode, innerRadius: 3.0f, outerRadius: 7.4f, asphaltMat, concreteMat, roadWhiteMat, grassMat);
+            BuildRoundabout(root, "OuterBridgeRoundabout", outerNode, innerRadius: 2.5f, outerRadius: 6.4f, asphaltMat, concreteMat, roadWhiteMat, grassMat);
+
+            // 3. Elevated 3D Overpass Bridge Deck arching cleanly over the 2+2 Ring Highway
+            // Deck starts/stops right at the outer rims of outerNode & innerNode so parapets NEVER enter the roundabouts!
+            const float bridgeW = 8.4f;
+            const float deckThick = 0.62f;
+            CreateMeshObject(root, "BridgeDeckAsphalt", BuildRibbonBoxMesh(bridgeDeck3D, bridgeW, deckThick, 0.0f, false, 8f), asphaltMat);
+            var parapetSpan = TrimEndpoints(bridgeDeck3D, trimStart: 1, trimEnd: 1);
+            var bRight = OffsetPathLateral(parapetSpan, bridgeW * 0.5f + 0.34f);
+            var bLeft = OffsetPathLateral(parapetSpan, -(bridgeW * 0.5f + 0.34f));
+            CreateMeshObject(root, "BridgeParapetR", BuildRibbonBoxMesh(bRight, 0.56f, 0.95f, 0.66f, false, 6f), concreteMat);
+            CreateMeshObject(root, "BridgeParapetL", BuildRibbonBoxMesh(bLeft, 0.56f, 0.95f, 0.66f, false, 6f), concreteMat);
+            CreateMeshObject(root, "BridgeCenterDash", BuildDashedStripMesh(parapetSpan, 0.24f, 2.6f, 3.2f, 0.036f), roadWhiteMat);
+
+            // 4. Bridge Piers positioned strictly at the highway shoulders (±11.4m from centerline) AND center median (0m) so ZERO lanes are blocked!
+            Quaternion bridgeRot = Quaternion.LookRotation(inwardNormalXZ, Vector3.up);
+            float[] pierDists = { -11.6f, 0f, 11.6f };
+            for (int p = 0; p < pierDists.Length; p++)
+            {
+                float d = pierDists[p];
+                Vector3 basePos = center + inwardNormalXZ * d;
+                float deckY = SamplePathHeightNearestXZ(bridgeDeck3D, basePos);
+                if (deckY < 1.3f) continue;
+
+                float topY = deckY - deckThick;
+                float pierH = Mathf.Max(0.8f, topY + 0.3f);
+                float cy = topY - pierH * 0.5f;
+
+                if (Mathf.Abs(d) < 1f)
+                {
+                    // Slim center pier sitting neatly inside the 2+2 central median strip!
+                    CreateSimpleBox(root, "BridgeMedianPierA", new Vector3(basePos.x - tangentXZ.x * 2.5f, cy, basePos.z - tangentXZ.z * 2.5f), new Vector3(1.1f, pierH, 1.1f), bridgeRot, pierMat ?? concreteMat);
+                    CreateSimpleBox(root, "BridgeMedianPierB", new Vector3(basePos.x + tangentXZ.x * 2.5f, cy, basePos.z + tangentXZ.z * 2.5f), new Vector3(1.1f, pierH, 1.1f), bridgeRot, pierMat ?? concreteMat);
+                    CreateSimpleBox(root, "BridgeMedianCap", new Vector3(basePos.x, topY - 0.30f, basePos.z), new Vector3(bridgeW * 0.92f, 0.60f, 1.45f), bridgeRot, concreteMat);
+                }
+                else
+                {
+                    // Flank twin piers outside the 2+2 outer shoulders
+                    CreateSimpleBox(root, $"BridgeFlankPierL_{p}", new Vector3(basePos.x - tangentXZ.x * 2.8f, cy, basePos.z - tangentXZ.z * 2.8f), new Vector3(1.15f, pierH, 1.35f), bridgeRot, pierMat ?? concreteMat);
+                    CreateSimpleBox(root, $"BridgeFlankPierR_{p}", new Vector3(basePos.x + tangentXZ.x * 2.8f, cy, basePos.z + tangentXZ.z * 2.8f), new Vector3(1.15f, pierH, 1.35f), bridgeRot, pierMat ?? concreteMat);
+                    CreateSimpleBox(root, $"BridgeFlankCap_{p}", new Vector3(basePos.x, topY - 0.30f, basePos.z), new Vector3(bridgeW * 0.94f, 0.60f, 1.55f), bridgeRot, concreteMat);
+                }
+            }
+
+            return root;
+        }
+
+        private static Vector3[] TrimEndpoints(Vector3[] pts, int trimStart, int trimEnd)
+        {
+            if (pts == null || pts.Length <= trimStart + trimEnd + 1) return pts;
+            int len = pts.Length - trimStart - trimEnd;
+            var result = new Vector3[len];
+            System.Array.Copy(pts, trimStart, result, 0, len);
+            return result;
+        }
+
+        private static float SamplePathHeightNearestXZ(Vector3[] path, Vector3 worldPos)
+        {
+            float bestD2 = float.MaxValue;
+            float bestY = 0f;
+            for (int i = 0; i < path.Length; i++)
+            {
+                float dx = path[i].x - worldPos.x;
+                float dz = path[i].z - worldPos.z;
+                float d2 = dx * dx + dz * dz;
+                if (d2 < bestD2) { bestD2 = d2; bestY = path[i].y; }
+            }
+            return bestY;
+        }
+
+        /// <summary>
+        /// Builds a true 3D triangulated polygon slab (supports convex and non-convex organic road-conforming blocks!)
+        /// with flat planar world UVs, vertical side skirts, and an optional subtle concrete curb perimeter (NO yellow borders).
+        /// </summary>
+        public static Transform BuildOrganicPolygonSlab(
+            Transform parent,
+            string name,
+            Vector2[] polyXZ,
+            float topY,
+            float thickness,
+            Material surfaceMat,
+            Material curbMat = null,
+            float curbWidth = 0.45f,
+            float uvScale = 0.12f)
+        {
+            if (polyXZ == null || polyXZ.Length < 3) return null;
+
+            var root = new GameObject(name).transform;
+            root.SetParent(parent, false);
+
+            // Ensure counter-clockwise winding in XZ so top triangles face +Y up!
+            var pts = new List<Vector2>(polyXZ);
+            if (ComputeSignedAreaXZ(pts) < 0f) pts.Reverse();
+
+            var triIndices = TriangulateEarClipping(pts);
+            int n = pts.Count;
+            var verts = new List<Vector3>(n * 5);
+            var uvs = new List<Vector2>(n * 5);
+            var tris = new List<int>(triIndices.Count + n * 6);
+
+            // Top face vertices
+            for (int i = 0; i < n; i++)
+            {
+                verts.Add(new Vector3(pts[i].x, topY, pts[i].y));
+                uvs.Add(new Vector2(pts[i].x * uvScale, pts[i].y * uvScale));
+            }
+            // In Unity left-handed (+X right, +Y up, +Z forward), CCW in XZ gives clockwise when viewed from +Y,
+            // so swap b/c to make normals point strictly UP (+Y)!
+            for (int i = 0; i < triIndices.Count; i += 3)
+            {
+                tris.Add(triIndices[i]);
+                tris.Add(triIndices[i + 2]);
+                tris.Add(triIndices[i + 1]);
+            }
+
+            // Crisp side skirts
+            float botY = topY - thickness;
+            for (int i = 0; i < n; i++)
+            {
+                Vector2 a = pts[i];
+                Vector2 b = pts[(i + 1) % n];
+                int idx = verts.Count;
+                verts.Add(new Vector3(a.x, topY, a.y));
+                verts.Add(new Vector3(b.x, topY, b.y));
+                verts.Add(new Vector3(a.x, botY, a.y));
+                verts.Add(new Vector3(b.x, botY, b.y));
+                float segLen = Vector2.Distance(a, b) * uvScale;
+                uvs.Add(new Vector2(0f, 1f));
+                uvs.Add(new Vector2(segLen, 1f));
+                uvs.Add(new Vector2(0f, 0f));
+                uvs.Add(new Vector2(segLen, 0f));
+                tris.Add(idx); tris.Add(idx + 1); tris.Add(idx + 3);
+                tris.Add(idx); tris.Add(idx + 3); tris.Add(idx + 2);
+            }
+
+            var mesh = new Mesh { name = $"{name}_PolyMesh" };
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+
+            CreateMeshObject(root, "PolygonSlab", mesh, surfaceMat);
+
+            if (curbMat != null && curbWidth > 0.05f)
+            {
+                var rim = new Vector3[n + 1];
+                for (int i = 0; i < n; i++) rim[i] = new Vector3(pts[i].x, topY, pts[i].y);
+                rim[n] = rim[0];
+                CreateMeshObject(root, "PerimeterCurb", BuildRibbonBoxMesh(rim, curbWidth, thickness + 0.04f, 0.02f, closed: true, uvTileMeters: 6f), curbMat);
+            }
+
+            return root;
+        }
+
+        /// <summary>
+        /// Builds a circular cul-de-sac turnaround cap with asphalt ring, concrete outer curb, and green center island.
+        /// </summary>
+        public static Transform BuildCulDeSacCap(
+            Transform parent,
+            string name,
+            Vector3 center,
+            float outerRadius,
+            float islandRadius,
+            Material asphaltMat,
+            Material concreteMat,
+            Material grassMat)
+        {
+            var root = new GameObject(name).transform;
+            root.SetParent(parent, false);
+            root.localPosition = center;
+
+            const int segs = 24;
+            CreateMeshObject(root, "CulDeSacAsphalt", BuildDiscMesh(outerRadius, 0.09f, -0.002f, segs), asphaltMat);
+            var outerRing = BuildCirclePoints(Vector3.zero, outerRadius + 0.30f, segs);
+            CreateMeshObject(root, "CulDeSacCurb", BuildRibbonBoxMesh(outerRing, 0.62f, 0.12f, 0.032f, closed: true, uvTileMeters: 6f), concreteMat);
+            if (islandRadius > 0.5f)
+            {
+                CreateMeshObject(root, "CulDeSacIsland", BuildDiscMesh(islandRadius, 0.14f, 0.055f, segs), grassMat);
+            }
+            return root;
+        }
+
+        /// <summary>
+        /// Builds an elliptical landscaped pond with a raised stone embankment rim and reflective water disc (for PK1 Park).
+        /// </summary>
+        public static Transform BuildParkPond(
+            Transform parent,
+            string name,
+            Vector3 center,
+            float radiusX,
+            float radiusZ,
+            float yawDeg,
+            Material waterMat,
+            Material stoneMat)
+        {
+            var root = new GameObject(name).transform;
+            root.SetParent(parent, false);
+            root.localPosition = center;
+            root.localRotation = Quaternion.Euler(0f, yawDeg, 0f);
+
+            const int segs = 28;
+            var rimPts = new Vector3[segs + 1];
+            var waterVerts = new List<Vector3>(segs + 2) { new Vector3(0f, 0.025f, 0f) };
+            var waterUvs = new List<Vector2>(segs + 2) { new Vector2(0.5f, 0.5f) };
+            var waterTris = new List<int>(segs * 3);
+
+            for (int i = 0; i <= segs; i++)
+            {
+                float a = (i / (float)segs) * Mathf.PI * 2f;
+                float c = Mathf.Cos(a);
+                float s = Mathf.Sin(a);
+                rimPts[i] = new Vector3(c * (radiusX + 0.65f), 0f, s * (radiusZ + 0.65f));
+                waterVerts.Add(new Vector3(c * radiusX, 0.025f, s * radiusZ));
+                waterUvs.Add(new Vector2(0.5f + c * 0.5f, 0.5f + s * 0.5f));
+            }
+            for (int i = 1; i <= segs; i++)
+            {
+                waterTris.Add(0);
+                waterTris.Add(i + 1);
+                waterTris.Add(i);
+            }
+
+            var wMesh = new Mesh { name = $"{name}_Water" };
+            wMesh.SetVertices(waterVerts);
+            wMesh.SetUVs(0, waterUvs);
+            wMesh.SetTriangles(waterTris, 0);
+            wMesh.RecalculateNormals();
+            wMesh.RecalculateBounds();
+
+            CreateMeshObject(root, "PondWater", wMesh, waterMat);
+            CreateMeshObject(root, "PondStoneRim", BuildRibbonBoxMesh(rimPts, 1.4f, 0.24f, 0.10f, closed: true, uvTileMeters: 5f), stoneMat);
+            return root;
+        }
+
+        private static float ComputeSignedAreaXZ(List<Vector2> poly)
+        {
+            float sum = 0f;
+            for (int i = 0; i < poly.Count; i++)
+            {
+                Vector2 a = poly[i];
+                Vector2 b = poly[(i + 1) % poly.Count];
+                sum += (a.x * b.y - b.x * a.y);
+            }
+            return sum * 0.5f;
+        }
+
+        private static List<int> TriangulateEarClipping(List<Vector2> poly)
+        {
+            var tris = new List<int>();
+            int n = poly.Count;
+            if (n < 3) return tris;
+
+            var idx = new List<int>(n);
+            for (int i = 0; i < n; i++) idx.Add(i);
+
+            int guard = 0;
+            while (idx.Count > 3 && guard++ < n * n + 20)
+            {
+                bool clipped = false;
+                for (int i = 0; i < idx.Count; i++)
+                {
+                    int prev = idx[(i - 1 + idx.Count) % idx.Count];
+                    int curr = idx[i];
+                    int next = idx[(i + 1) % idx.Count];
+
+                    Vector2 a = poly[prev], b = poly[curr], c = poly[next];
+                    float cross = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+                    if (cross <= 1e-5f) continue;
+
+                    bool anyInside = false;
+                    for (int j = 0; j < idx.Count; j++)
+                    {
+                        int test = idx[j];
+                        if (test == prev || test == curr || test == next) continue;
+                        if (PointInTriangle2D(poly[test], a, b, c))
+                        {
+                            anyInside = true;
+                            break;
+                        }
+                    }
+
+                    if (!anyInside)
+                    {
+                        tris.Add(prev);
+                        tris.Add(curr);
+                        tris.Add(next);
+                        idx.RemoveAt(i);
+                        clipped = true;
+                        break;
+                    }
+                }
+
+                if (!clipped) break;
+            }
+
+            if (idx.Count == 3)
+            {
+                tris.Add(idx[0]);
+                tris.Add(idx[1]);
+                tris.Add(idx[2]);
+            }
+
+            return tris;
+        }
+
+        private static bool PointInTriangle2D(Vector2 p, Vector2 a, Vector2 b, Vector2 c)
+        {
+            float d1 = (p.x - b.x) * (a.y - b.y) - (a.x - b.x) * (p.y - b.y);
+            float d2 = (p.x - c.x) * (b.y - c.y) - (b.x - c.x) * (p.y - c.y);
+            float d3 = (p.x - a.x) * (c.y - a.y) - (c.x - a.x) * (p.y - a.y);
+            bool hasNeg = (d1 < 0f) || (d2 < 0f) || (d3 < 0f);
+            bool hasPos = (d1 > 0f) || (d2 > 0f) || (d3 > 0f);
+            return !(hasNeg && hasPos);
         }
     }
 }

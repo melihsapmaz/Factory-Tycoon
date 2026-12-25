@@ -198,10 +198,11 @@ namespace FactoryTycoon.UI
         private VisualElement _factorySitesList;
         private Label _unlockRoadmapLabel;
         private Label _unlockStatusLabel;
+        private Label _plotPickerLabel;
         private Button _buyFactory2Btn;
         private Button _toggleAutomationBtn;
         private readonly Button[] _factoryDistBtns = new Button[3];
-        private int _selectedNewFactoryDistanceKm = 40;
+        private int _selectedPlotCatalogIndex;
         private Button _transferEmployeeBtn;
 
         // HR Tab
@@ -485,7 +486,6 @@ namespace FactoryTycoon.UI
             SetText("BtnSvcInsurance", "svc.DisasterInsurance");
 
             SetText("LblSecResLabs", "research.section_labs");
-            SetText("BtnBuyParcel2x4", "research.buy_parcel");
             SetText("LblSecResRnd", "research.section_rnd");
             SetText("BtnStartRnd", "research.start_rnd");
             SetText("LblSecResUrge", "research.section_urge");
@@ -1098,29 +1098,48 @@ namespace FactoryTycoon.UI
                 OpenStrikeModal(false);
             });
 
-            // Bind Research & Expansion
-            BindButton("BtnBuyParcel2x4", () => _session?.TryBuyAdjacent2x4Parcel());
+            // Bind Research
             BindButton("BtnStartRnd", () => _session?.TryStartNextRndProject());
             BindButton("BtnStartUrge", () => _session?.TryStartStarterProductUpgrade());
 
-            // Bind Phase 4: Company, Loans & Save/Load
-            int[] distOptions = { 20, 40, 60 };
-            string[] distBtnNames = { "BtnDist20", "BtnDist40", "BtnDist60" };
+            // Bind Phase 4: Company, Fixed-Size OSB Plot Selector, Loans & Save/Load
+            _plotPickerLabel = Root.Q<Label>("PlotPickerLabel");
+            string[] plotNavNames = { "BtnDist20", "BtnDist40", "BtnDist60" };
             for (int i = 0; i < 3; i++)
             {
-                int km = distOptions[i];
-                _factoryDistBtns[i] = Root.Q<Button>(distBtnNames[i]);
-                if (_factoryDistBtns[i] != null)
-                {
-                    _factoryDistBtns[i].clicked += () =>
-                    {
-                        OnUiClickSfx?.Invoke();
-                        _selectedNewFactoryDistanceKm = km;
-                        RefreshCompanyTab();
-                    };
-                }
+                _factoryDistBtns[i] = Root.Q<Button>(plotNavNames[i]);
             }
-            BindButton("BtnBuyFactory2", () => _session?.TryBuyIndependentFactory(_selectedNewFactoryDistanceKm));
+            if (_factoryDistBtns[0] != null)
+            {
+                _factoryDistBtns[0].clicked += () =>
+                {
+                    OnUiClickSfx?.Invoke();
+                    CycleSelectedOsbPlot(-1);
+                };
+            }
+            if (_factoryDistBtns[1] != null)
+            {
+                _factoryDistBtns[1].clicked += () =>
+                {
+                    OnUiClickSfx?.Invoke();
+                    var sel = GetSelectedAvailableOsbPlot();
+                    if (sel != null) _session?.FocusOsbPlotPreview(sel.SlotId);
+                };
+            }
+            if (_factoryDistBtns[2] != null)
+            {
+                _factoryDistBtns[2].clicked += () =>
+                {
+                    OnUiClickSfx?.Invoke();
+                    CycleSelectedOsbPlot(+1);
+                };
+            }
+            BindButton("BtnBuyFactory2", () =>
+            {
+                var sel = GetSelectedAvailableOsbPlot();
+                if (sel != null) _session?.TryBuyOsbPlot(sel.SlotId);
+                else _session?.TryBuyIndependentFactory(20);
+            });
             BindButton("BtnToggleAutomation", () => _session?.TryTogglePrimaryFactoryAutomation());
             BindButton("BtnLoanSmall", () => _session?.TryTakeBankLoan(LoanPackageTier.Small));
             BindButton("BtnLoanMedium", () => _session?.TryTakeBankLoan(LoanPackageTier.Medium));
@@ -2064,6 +2083,7 @@ namespace FactoryTycoon.UI
             RefreshProductionAndSupply();
             RefreshProductSelectorBar();
             RefreshContracts();
+            RefreshBuildCardLockStates();
             RefreshHrTab();
             RefreshResearchTab();
             RefreshCompanyTab();
@@ -2733,13 +2753,41 @@ namespace FactoryTycoon.UI
             if (_radarVals[idx] != null) _radarVals[idx].text = value.ToString();
         }
 
+        private OsbPlotSpec GetSelectedAvailableOsbPlot()
+        {
+            var avail = _session?.MultiFactory?.GetAvailablePlots();
+            if (avail == null || avail.Count == 0) return null;
+            _selectedPlotCatalogIndex = ((_selectedPlotCatalogIndex % avail.Count) + avail.Count) % avail.Count;
+            return avail[_selectedPlotCatalogIndex];
+        }
+
+        private void CycleSelectedOsbPlot(int delta)
+        {
+            var avail = _session?.MultiFactory?.GetAvailablePlots();
+            if (avail == null || avail.Count == 0) return;
+            _selectedPlotCatalogIndex = ((_selectedPlotCatalogIndex + delta) % avail.Count + avail.Count) % avail.Count;
+            RefreshCompanyTab();
+        }
+
         private void RefreshResearchTab()
         {
             if (_researchLabsLabel != null)
             {
-                _researchLabsLabel.text = Loc.Bi(
-                    $"AR-GE Lab: {_session.ActiveRndLabCount} · ÜR-GE Lab: {_session.ActiveProductLabCount} · Açık Ürün: {_session.Research.UnlockedProducts.Count}",
-                    $"R&D Labs: {_session.ActiveRndLabCount} · Product Labs: {_session.ActiveProductLabCount} · Unlocked: {_session.Research.UnlockedProducts.Count}");
+                bool rndUnlocked = _session.Progression.IsRndBuildingUnlocked;
+                if (!rndUnlocked)
+                {
+                    int reqP = _session.ScalingBalance.UnlockRndMinPrestige;
+                    int reqCash = _session.ScalingBalance.UnlockRndMinCash;
+                    _researchLabsLabel.text = Loc.Bi(
+                        $"AR-GE & ÜR-GE Binaları Kilitli!\nGereksinim: Prestij {_session.Prestige}/{reqP} · Nakit {Loc.FormatCash(_session.Finances.Cash)}/{Loc.FormatCash(reqCash)}",
+                        $"R&D & Product Labs Locked!\nRequirement: Prestige {_session.Prestige}/{reqP} · Cash {Loc.FormatCash(_session.Finances.Cash)}/{Loc.FormatCash(reqCash)}");
+                }
+                else
+                {
+                    _researchLabsLabel.text = Loc.Bi(
+                        $"AÇIK · AR-GE Lab: {_session.ActiveRndLabCount} · ÜR-GE Lab: {_session.ActiveProductLabCount} · Açık Ürün: {_session.Research.UnlockedProducts.Count}",
+                        $"UNLOCKED · R&D Labs: {_session.ActiveRndLabCount} · Product Labs: {_session.ActiveProductLabCount} · Products: {_session.Research.UnlockedProducts.Count}");
+                }
             }
 
             ResearchProject activeRnd = null;
@@ -2956,6 +3004,10 @@ namespace FactoryTycoon.UI
 
             if (_unlockStatusLabel != null)
             {
+                string rndStatus = prog.IsRndBuildingUnlocked
+                    ? Loc.Bi("AÇIK", "UNLOCKED")
+                    : Loc.Bi($"Kilitli (P:{_session.Prestige}/{_session.ScalingBalance.UnlockRndMinPrestige} · {Loc.FormatCash(_session.Finances.Cash)}/{Loc.FormatCash(_session.ScalingBalance.UnlockRndMinCash)})",
+                             $"Locked (P:{_session.Prestige}/{_session.ScalingBalance.UnlockRndMinPrestige} · {Loc.FormatCash(_session.Finances.Cash)}/{Loc.FormatCash(_session.ScalingBalance.UnlockRndMinCash)})");
                 string f2Status = prog.IsSecondFactoryUnlocked
                     ? Loc.Bi("AÇIK", "UNLOCKED")
                     : Loc.Bi($"Kilitli (P:{_session.ScalingBalance.UnlockSecondFactoryMinPrestige}+ & {_session.ScalingBalance.UnlockSecondFactoryMinDeliveries} teslimat)", $"Locked (P:{_session.ScalingBalance.UnlockSecondFactoryMinPrestige}+ & {_session.ScalingBalance.UnlockSecondFactoryMinDeliveries} deliveries)");
@@ -2963,8 +3015,8 @@ namespace FactoryTycoon.UI
                     ? Loc.Bi("KALICI AÇIK", "PERMANENTLY ON")
                     : Loc.Bi($"Kilitli ({_session.TotalStaffCount}/{_session.ScalingBalance.AutomationPermanentStaffThreshold})", $"Locked ({_session.TotalStaffCount}/{_session.ScalingBalance.AutomationPermanentStaffThreshold})");
                 _unlockStatusLabel.text = Loc.Bi(
-                    $"2. Fabrika: {f2Status}\nOtomasyon: {autoStatus}",
-                    $"2nd Factory: {f2Status}\nAutomation: {autoStatus}");
+                    $"AR-GE/ÜR-GE: {rndStatus}\nYeni Arsa: {f2Status}\nOtomasyon: {autoStatus}",
+                    $"R&D/Prod Lab: {rndStatus}\nNew Plots: {f2Status}\nAutomation: {autoStatus}");
             }
 
             if (_factorySitesList != null)
@@ -2982,7 +3034,7 @@ namespace FactoryTycoon.UI
 
                     double shipMult = mf.GetShippingCostMultiplier(site.FactoryId);
                     string siteName = _session.GetFactoryDisplayName(site.FactoryId);
-                    var lbl = new Label(Loc.Bi($"{siteName} · Nakliye x{shipMult:0.00}", $"{siteName} · Ship x{shipMult:0.00}")) { pickingMode = PickingMode.Ignore };
+                    var lbl = new Label(Loc.Bi($"{siteName} ({site.PlotWidth}×{site.PlotDepth}) · Nakliye x{shipMult:0.00}", $"{siteName} ({site.PlotWidth}×{site.PlotDepth}) · Ship x{shipMult:0.00}")) { pickingMode = PickingMode.Ignore };
                     lbl.AddToClassList("factory-site-label");
 
                     var btns = new VisualElement();
@@ -3035,22 +3087,44 @@ namespace FactoryTycoon.UI
                 }
             }
 
-            int[] distOpts = { 20, 40, 60 };
-            for (int i = 0; i < 3; i++)
+            var availablePlots = mf.GetAvailablePlots();
+            var selectedPlot = GetSelectedAvailableOsbPlot();
+
+            if (_factoryDistBtns[0] != null) _factoryDistBtns[0].text = Loc.Bi("◀ Önceki", "◀ Prev");
+            if (_factoryDistBtns[1] != null) _factoryDistBtns[1].text = Loc.Bi("Haritada Gör", "View Plot");
+            if (_factoryDistBtns[2] != null) _factoryDistBtns[2].text = Loc.Bi("Sonraki ▶", "Next ▶");
+
+            if (_plotPickerLabel != null)
             {
-                if (_factoryDistBtns[i] != null)
+                if (selectedPlot != null)
                 {
-                    int km = distOpts[i];
-                    int c = mf.CalculateIndependentFactoryLandCost(km, _session.Hr.AnnualPriceIndex);
-                    _factoryDistBtns[i].text = $"{km}km ({c / 1000}k)";
-                    _factoryDistBtns[i].EnableInClassList("staff-filter-btn--active", _selectedNewFactoryDistanceKm == km);
+                    int landCost = mf.CalculatePlotLandCost(selectedPlot, _session.Hr.AnnualPriceIndex);
+                    double shipPreview = 1.0 + (selectedPlot.DistanceFromCenterKm / 10.0) * _session.ScalingBalance.DistanceShippingCostFactorPer10Km;
+                    _plotPickerLabel.text = Loc.Bi(
+                        $"Satılık ({_selectedPlotCatalogIndex + 1}/{availablePlots.Count}): {selectedPlot.SlotId} · {selectedPlot.Title}\nBoyut: {selectedPlot.Width}×{selectedPlot.Depth} ({selectedPlot.AreaCells} birim) · {selectedPlot.DistanceFromCenterKm} km · Nakliye x{shipPreview:0.00} · {Loc.FormatCash(landCost)}",
+                        $"For Sale ({_selectedPlotCatalogIndex + 1}/{availablePlots.Count}): {selectedPlot.SlotId} · {selectedPlot.Title}\nSize: {selectedPlot.Width}×{selectedPlot.Depth} ({selectedPlot.AreaCells} cells) · {selectedPlot.DistanceFromCenterKm} km · Ship x{shipPreview:0.00} · {Loc.FormatCash(landCost)}");
+                }
+                else
+                {
+                    _plotPickerLabel.text = Loc.Bi("Tüm OSB arsaları satın alındı!", "All OSB plots have been purchased!");
                 }
             }
 
             if (_buyFactory2Btn != null)
             {
-                int landCost = mf.CalculateIndependentFactoryLandCost(_selectedNewFactoryDistanceKm, _session.Hr.AnnualPriceIndex);
-                _buyFactory2Btn.text = Loc.Bi($"Fabrika #{mf.Factories.Count + 1} ({Loc.FormatCash(landCost)})", $"Factory #{mf.Factories.Count + 1} ({Loc.FormatCash(landCost)})");
+                if (selectedPlot != null)
+                {
+                    int landCost = mf.CalculatePlotLandCost(selectedPlot, _session.Hr.AnnualPriceIndex);
+                    _buyFactory2Btn.text = Loc.Bi(
+                        $"{selectedPlot.SlotId} ({selectedPlot.Width}×{selectedPlot.Depth}) Al · {Loc.FormatCash(landCost)}",
+                        $"Buy {selectedPlot.SlotId} ({selectedPlot.Width}×{selectedPlot.Depth}) · {Loc.FormatCash(landCost)}");
+                    _buyFactory2Btn.SetEnabled(true);
+                }
+                else
+                {
+                    _buyFactory2Btn.text = Loc.Bi("Boş Arsa Yok", "No Plots Left");
+                    _buyFactory2Btn.SetEnabled(false);
+                }
             }
 
             if (_toggleAutomationBtn != null)
@@ -3329,8 +3403,14 @@ namespace FactoryTycoon.UI
                         "production" => Loc.Bi("Makine kurulum alanı (Sv.1: 2 → Sv.5: 10 slot). Çift tıklayarak çatıyı açabilirsin.", "Houses machines (Lv.1: 2 → Lv.5: 10 slots). Double-click to open roof."),
                         "raw_warehouse" => Loc.Bi("Üretim için hammadde/parça depolar. Her bina ek hacim sağlar.", "Stores raw parts for production. Each depot expands volume."),
                         "shipping_warehouse" => Loc.Bi("Üretilen ürünleri sözleşme teslimatı ve mağaza satışı için saklar.", "Stores finished goods for contract delivery & retail sales."),
-                        "rnd_lab" => Loc.Bi("Sektördeki yeni ürünleri keşfetmek için AR-GE projelerini açar.", "Unlocks company-wide R&D to discover new products."),
-                        "product_lab" => Loc.Bi("Ürünleri Sv.1 → Sv.5 yükseltip satış fiyatını artırır.", "Upgrades products Lv.1 → Lv.5 for higher selling prices."),
+                        "rnd_lab" => _session != null && !_session.Progression.IsRndBuildingUnlocked
+                            ? Loc.Bi($"KİLİTLİ — Prestij {_session.Prestige}/{_session.ScalingBalance.UnlockRndMinPrestige} ve Nakit {Loc.FormatCash(_session.Finances.Cash)}/{Loc.FormatCash(_session.ScalingBalance.UnlockRndMinCash)} gerekir. Sektörde yeni ürün keşfini açar.",
+                                     $"LOCKED — Requires Prestige {_session.Prestige}/{_session.ScalingBalance.UnlockRndMinPrestige} & Cash {Loc.FormatCash(_session.Finances.Cash)}/{Loc.FormatCash(_session.ScalingBalance.UnlockRndMinCash)}. Unlocks new product R&D.")
+                            : Loc.Bi("Sektördeki yeni ürünleri keşfetmek için AR-GE projelerini açar.", "Unlocks company-wide R&D to discover new products."),
+                        "product_lab" => _session != null && !_session.Progression.IsRndBuildingUnlocked
+                            ? Loc.Bi($"KİLİTLİ — Prestij {_session.Prestige}/{_session.ScalingBalance.UnlockRndMinPrestige} ve Nakit {Loc.FormatCash(_session.Finances.Cash)}/{Loc.FormatCash(_session.ScalingBalance.UnlockRndMinCash)} gerekir. Ürünleri Sv.1 → Sv.5 yükseltir.",
+                                     $"LOCKED — Requires Prestige {_session.Prestige}/{_session.ScalingBalance.UnlockRndMinPrestige} & Cash {Loc.FormatCash(_session.Finances.Cash)}/{Loc.FormatCash(_session.ScalingBalance.UnlockRndMinCash)}. Upgrades products Lv.1 → Lv.5.")
+                            : Loc.Bi("Ürünleri Sv.1 → Sv.5 yükseltip satış fiyatını artırır.", "Upgrades products Lv.1 → Lv.5 for higher selling prices."),
                         "retail_store" => Loc.Bi("Sevkiyat deposundaki serbest stoktan günlük direkt satış geliri sağlar.", "Generates daily direct sales from unreserved finished stock."),
                         "security_post" => Loc.Bi("Hırsızlık kayıplarını %65 azaltır ve altyapı prestijini yükseltir.", "Reduces theft losses by 65% and boosts infrastructure prestige."),
                         "cafeteria" => Loc.Bi("Tüm kadroya her dönem +4 moral bonusu sağlar.", "Grants +4 morale per period to all employees."),
@@ -3884,6 +3964,19 @@ namespace FactoryTycoon.UI
             }
         }
 
+        private void RefreshBuildCardLockStates()
+        {
+            if (_gridSystemView?.AvailableBuildings == null || _session == null) return;
+            for (int i = 0; i < _buildCards.Length && i < _gridSystemView.AvailableBuildings.Length; i++)
+            {
+                var card = _buildCards[i];
+                var def = _gridSystemView.AvailableBuildings[i];
+                if (card == null || def == null) continue;
+                bool locked = !string.IsNullOrEmpty(_session.CheckBuildingPlacementGate(def));
+                card.style.opacity = locked ? 0.50f : 1.0f;
+            }
+        }
+
         private void HandleBuildModeChanged(bool active)
         {
             _buildToggleBtn?.EnableInClassList("build-toggle-btn--active", active);
@@ -3892,6 +3985,7 @@ namespace FactoryTycoon.UI
                 _buildDrawer.EnableInClassList("build-drawer--hidden", !active);
                 if (!active) _pointerHoverDepth = 0;
             }
+            if (active) RefreshBuildCardLockStates();
         }
 
         private void HandleSelectedBuildingChanged(int selectedIndex)

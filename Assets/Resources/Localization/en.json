@@ -72,7 +72,7 @@
     { "key": "hr.raise_3", "value": "Raise 3%" },
     { "key": "hr.raise_5", "value": "Raise 5%" },
 
-    { "key": "research.section_labs", "value": "LAND EXPANSION & LABORATORIES" },
+    { "key": "research.section_labs", "value": "R&D & PRODUCT LABORATORIES" },
     { "key": "research.buy_parcel", "value": "Buy Adjacent 2×4 Parcel ($24,000)" },
     { "key": "research.section_rnd", "value": "COMPANY-WIDE R&D (NEW PRODUCTS)" },
     { "key": "research.start_rnd", "value": "Research Next Product ($2,000)" },
@@ -108,7 +108,7 @@
     { "key": "menu.slot_auto_empty", "value": "Auto Save — Empty" },
 
     { "key": "startup.title", "value": "Found Your Company" },
-    { "key": "startup.subtitle", "value": "Start with a free 4×4 industrial plot and 1 HR specialist. Choose your company name, starting sector, and difficulty:" },
+    { "key": "startup.subtitle", "value": "Start with a free fixed 7×7 (49-cell) industrial plot and 1 HR specialist. Choose your company name, starting sector, and difficulty:" },
     { "key": "startup.field_company", "value": "COMPANY NAME" },
     { "key": "startup.field_sector", "value": "STARTING SECTOR" },
     { "key": "startup.sector_app_title", "value": "Home Appliances" },
@@ -210,7 +210,7 @@
     { "key": "tut.completed_toast", "value": "Congratulations! You completed the onboarding tutorial. Scale your industrial empire!" },
 
     { "key": "tut.step0.title", "value": "Place 4 Starter Buildings" },
-    { "key": "tut.step0.desc", "value": "Place Admin Office, Production Hall, Parts Warehouse, and Shipping Depot on your 4×4 plot ({0}/4)." },
+    { "key": "tut.step0.desc", "value": "Place Admin Office, Production Hall, Parts Warehouse, and Shipping Depot on your 7×7 plot ({0}/4)." },
     { "key": "tut.step0.action", "value": "Open Build Mode [B]" },
 
     { "key": "tut.step1.title", "value": "Finish Construction" },

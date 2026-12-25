@@ -4,6 +4,42 @@ using FactoryTycoon.Core;
 
 namespace FactoryTycoon.Simulation
 {
+    public sealed class OsbPlotSpec
+    {
+        public const int MinSide = 3;
+        public const int MaxSide = 7;
+        public const int MinArea = 12;
+
+        public string SlotId { get; }
+        private readonly string _titleTr;
+        private readonly string _titleEn;
+        public int OriginX { get; }
+        public int OriginZ { get; }
+        public int Width { get; }
+        public int Depth { get; }
+        public int DistanceFromCenterKm { get; }
+
+        public int AreaCells => Width * Depth;
+        public string Title => Loc.Bi(_titleTr, _titleEn);
+
+        public OsbPlotSpec(string slotId, string titleTr, string titleEn, int originX, int originZ, int width, int depth, int distanceKm)
+        {
+            SlotId = slotId;
+            _titleTr = titleTr;
+            _titleEn = titleEn;
+            OriginX = originX;
+            OriginZ = originZ;
+            Width = Math.Clamp(width, MinSide, MaxSide);
+            Depth = Math.Clamp(depth, MinSide, MaxSide);
+            if (Width * Depth < MinArea)
+            {
+                if (Width <= Depth) Width = 4;
+                else Depth = 4;
+            }
+            DistanceFromCenterKm = Math.Max(0, distanceKm);
+        }
+    }
+
     public sealed class FactorySiteRecord
     {
         public string FactoryId { get; }
@@ -15,6 +51,11 @@ namespace FactoryTycoon.Simulation
         public int AutomationSpentThisPeriod { get; private set; }
         public int PlotOriginX { get; }
         public int PlotOriginZ { get; }
+        public int PlotWidth { get; }
+        public int PlotDepth { get; }
+        public string PlotSlotId { get; }
+
+        public int PlotAreaCells => PlotWidth * PlotDepth;
 
         public FactorySiteRecord(
             string factoryId,
@@ -24,7 +65,10 @@ namespace FactoryTycoon.Simulation
             int automationSpendCap,
             bool isAutomated = false,
             int plotOriginX = 0,
-            int plotOriginZ = 0)
+            int plotOriginZ = 0,
+            int plotWidth = 7,
+            int plotDepth = 7,
+            string plotSlotId = "P1")
         {
             FactoryId = factoryId;
             Name = name;
@@ -34,6 +78,9 @@ namespace FactoryTycoon.Simulation
             IsAutomated = isAutomated;
             PlotOriginX = plotOriginX;
             PlotOriginZ = plotOriginZ;
+            PlotWidth = Math.Clamp(plotWidth <= 0 ? 7 : plotWidth, OsbPlotSpec.MinSide, OsbPlotSpec.MaxSide);
+            PlotDepth = Math.Clamp(plotDepth <= 0 ? 7 : plotDepth, OsbPlotSpec.MinSide, OsbPlotSpec.MaxSide);
+            PlotSlotId = string.IsNullOrEmpty(plotSlotId) ? factoryId : plotSlotId;
         }
 
         public void SetAutomation(bool enabled, int? spendCap = null)
@@ -81,11 +128,33 @@ namespace FactoryTycoon.Simulation
         private readonly ScalingAndLifecycleBalanceConfig _balance;
         private readonly List<FactorySiteRecord> _factories = new List<FactorySiteRecord>();
 
+        /// <summary>
+        /// Exact 4m-grid-aligned fixed-size purchasable plots on the v6 Organik OSB map.
+        /// Every plot strictly satisfies: 3 <= Width,Depth <= 7 and Area >= 12 cells (zero land expansion!).
+        /// Starter P1 is fixed 7x7 (49 cells) at Grid (0,0).
+        /// </summary>
+        public static readonly OsbPlotSpec[] DefaultPurchasablePlots =
+        {
+            new OsbPlotSpec("S2",  "Kompakt Atölye (Merkez)",    "Compact Workshop (Center)",     15,   0, 4, 3, 15), // 12 birim (MIN)
+            new OsbPlotSpec("S3",  "Küçük Üretim (Kuzey Yay)",   "Small Production (North Arc)",  15,   4, 5, 3, 15), // 15 birim
+            new OsbPlotSpec("S7",  "Kuzeydoğu Orta Arsa",        "NE Medium Plot",                13,  10, 5, 4, 20), // 20 birim
+            new OsbPlotSpec("S11", "Doğu Rıhtım Arsası",         "East Bank Plot",                53, -14, 4, 5, 55), // 20 birim (far/cheap)
+            new OsbPlotSpec("S6",  "Kuzey Merkez Orta Arsa",     "North Center Medium",            7,  10, 5, 5, 15), // 25 birim
+            new OsbPlotSpec("S4",  "Kanal Kıyısı Orta Arsa",     "Canal Bend Medium",             21,   2, 5, 5, 25), // 25 birim
+            new OsbPlotSpec("S9",  "Doğu Liman Arsası",          "East Port Plot",                38,  10, 4, 7, 40), // 28 birim
+            new OsbPlotSpec("S5",  "Kuzey Bulvar Büyük Arsa",    "North Blvd Large",               0,  10, 6, 6, 15), // 36 birim
+            new OsbPlotSpec("S0",  "Batı Merkez Büyük Arsa",     "West Center Large",             -8,   0, 7, 6, 10), // 42 birim
+            new OsbPlotSpec("S1",  "Doğu Merkez Büyük Arsa",     "East Center Large",              8,   0, 6, 7, 10), // 42 birim
+            new OsbPlotSpec("S10", "Güney Lojistik Büyük Arsa",  "South Logistics Large",          4, -31, 7, 6, 50), // 42 birim (far/cheap)
+            new OsbPlotSpec("S8",  "Güney Mega Sanayi Arsası",   "South Mega Campus",              1, -11, 7, 7, 25), // 49 birim (full campus)
+        };
+
         public event Action<FactorySiteRecord> OnFactorySiteAdded;
         public event Action OnPermanentAutomationUnlocked;
         public event Action<RetailSaleResult> OnRetailDailySale;
 
         public IReadOnlyList<FactorySiteRecord> Factories => _factories;
+        public IReadOnlyList<OsbPlotSpec> PurchasablePlots => DefaultPurchasablePlots;
         public bool IsAutomationPermanentlyUnlocked { get; private set; }
         public int TotalRetailUnitsSold { get; private set; }
         public int TotalRetailRevenue { get; private set; }
@@ -93,17 +162,65 @@ namespace FactoryTycoon.Simulation
         public MultiFactoryAndRetailSystem(ScalingAndLifecycleBalanceConfig balance = null)
         {
             _balance = balance ?? ScalingAndLifecycleBalanceConfig.CreateDefault();
-            _factories.Add(new FactorySiteRecord("factory_1", "Ana Fabrika (Merkez)", distanceFromCenterKm: 10, landPurchasePrice: 0, automationSpendCap: _balance.DefaultFactoryAutomationSpendCap));
+            _factories.Add(new FactorySiteRecord("factory_1", "Ana Fabrika (Merkez)", distanceFromCenterKm: 10, landPurchasePrice: 0, automationSpendCap: _balance.DefaultFactoryAutomationSpendCap, isAutomated: false, plotOriginX: 0, plotOriginZ: 0, plotWidth: 7, plotDepth: 7, plotSlotId: "P1"));
+        }
+
+        public bool IsPlotPurchased(string slotId)
+        {
+            if (string.IsNullOrEmpty(slotId)) return false;
+            for (int i = 0; i < _factories.Count; i++)
+            {
+                if (_factories[i].PlotSlotId == slotId) return true;
+            }
+            return false;
+        }
+
+        public List<OsbPlotSpec> GetAvailablePlots()
+        {
+            var list = new List<OsbPlotSpec>();
+            for (int i = 0; i < DefaultPurchasablePlots.Length; i++)
+            {
+                if (!IsPlotPurchased(DefaultPurchasablePlots[i].SlotId))
+                {
+                    list.Add(DefaultPurchasablePlots[i]);
+                }
+            }
+            return list;
+        }
+
+        public OsbPlotSpec FindPlotSpec(string slotId)
+        {
+            for (int i = 0; i < DefaultPurchasablePlots.Length; i++)
+            {
+                if (DefaultPurchasablePlots[i].SlotId == slotId) return DefaultPurchasablePlots[i];
+            }
+            return null;
         }
 
         /// <summary>
-        /// Further from city center -> cheaper land (up to MaxDistanceLandDiscount), but higher shipping cost multiplier.
+        /// Further from city center -> cheaper per-cell land (up to MaxDistanceLandDiscount),
+        /// larger area -> proportionally higher land cost. Reference size = 25 cells (5x5).
+        /// </summary>
+        public int CalculatePlotLandCost(int width, int depth, int distanceFromCenterKm, double priceIndex = 1.0)
+        {
+            double areaFactor = Math.Max(12, width * depth) / 25.0;
+            double discount = Math.Min(_balance.MaxDistanceLandDiscount, (Math.Max(0, distanceFromCenterKm) / 10.0) * _balance.DistanceLandDiscountPer10Km);
+            double discounted = _balance.SecondFactoryBaseLandCost * areaFactor * (1.0 - discount) * Math.Max(0.5, priceIndex);
+            return Math.Max(5_000, (int)Math.Round(discounted / 500.0) * 500);
+        }
+
+        public int CalculatePlotLandCost(OsbPlotSpec plot, double priceIndex = 1.0)
+        {
+            if (plot == null) return CalculateIndependentFactoryLandCost(20, priceIndex);
+            return CalculatePlotLandCost(plot.Width, plot.Depth, plot.DistanceFromCenterKm, priceIndex);
+        }
+
+        /// <summary>
+        /// Reference land cost calculation for a standard 5x5 (25-unit) plot at a given distance.
         /// </summary>
         public int CalculateIndependentFactoryLandCost(int distanceFromCenterKm, double priceIndex = 1.0)
         {
-            double discount = Math.Min(_balance.MaxDistanceLandDiscount, (Math.Max(0, distanceFromCenterKm) / 10.0) * _balance.DistanceLandDiscountPer10Km);
-            double discounted = _balance.SecondFactoryBaseLandCost * (1.0 - discount) * Math.Max(0.5, priceIndex);
-            return Math.Max(5_000, (int)Math.Round(discounted / 500.0) * 500);
+            return CalculatePlotLandCost(5, 5, distanceFromCenterKm, priceIndex);
         }
 
         public double GetShippingCostMultiplier(string factoryId)
@@ -111,6 +228,67 @@ namespace FactoryTycoon.Simulation
             var site = FindFactory(factoryId);
             int km = site != null ? site.DistanceFromCenterKm : 10;
             return 1.0 + (km / 10.0) * _balance.DistanceShippingCostFactorPer10Km;
+        }
+
+        public bool TryBuyPlot(
+            string plotSlotId,
+            bool isUnlockedByProgression,
+            CompanyFinances finances,
+            double priceIndex,
+            out FactorySiteRecord createdSite,
+            out string reason)
+        {
+            createdSite = null;
+            reason = null;
+
+            if (!isUnlockedByProgression)
+            {
+                reason = Loc.Bi(
+                    $"Yeni bağımsız tesis için Prestij {_balance.UnlockSecondFactoryMinPrestige}+ ve {_balance.UnlockSecondFactoryMinDeliveries}+ teslimat gerekir.",
+                    $"New independent factory requires Prestige {_balance.UnlockSecondFactoryMinPrestige}+ and {_balance.UnlockSecondFactoryMinDeliveries}+ deliveries.");
+                return false;
+            }
+
+            var plot = FindPlotSpec(plotSlotId);
+            if (plot == null)
+            {
+                reason = Loc.Bi("Seçili OSB arsası bulunamadı.", "Selected OSB plot was not found.");
+                return false;
+            }
+
+            if (IsPlotPurchased(plot.SlotId))
+            {
+                reason = Loc.Bi("Bu arsa zaten satın alındı.", "This plot is already owned.");
+                return false;
+            }
+
+            int cost = CalculatePlotLandCost(plot, priceIndex);
+            if (finances != null && !finances.TrySpend(cost, $"BuyFactoryPlot:{plot.SlotId}:{plot.Width}x{plot.Depth}"))
+            {
+                reason = Loc.Bi(
+                    $"Arsa için yetersiz nakit ({Loc.FormatCash(cost)} gerekli).",
+                    $"Insufficient funds for plot ({Loc.FormatCash(cost)} required).");
+                return false;
+            }
+
+            string id = $"factory_{_factories.Count + 1}";
+            string label = $"{plot.Title} ({plot.Width}×{plot.Depth})";
+            createdSite = new FactorySiteRecord(
+                id,
+                label,
+                plot.DistanceFromCenterKm,
+                cost,
+                _balance.DefaultFactoryAutomationSpendCap,
+                isAutomated: false,
+                plotOriginX: plot.OriginX,
+                plotOriginZ: plot.OriginZ,
+                plotWidth: plot.Width,
+                plotDepth: plot.Depth,
+                plotSlotId: plot.SlotId);
+
+            _factories.Add(createdSite);
+            OnFactorySiteAdded?.Invoke(createdSite);
+            return true;
         }
 
         public bool TryBuyIndependentFactory(
@@ -133,8 +311,28 @@ namespace FactoryTycoon.Simulation
                 return false;
             }
 
-            int cost = CalculateIndependentFactoryLandCost(distanceFromCenterKm, priceIndex);
-            if (finances != null && !finances.TrySpend(cost, $"BuyFactorySite:{distanceFromCenterKm}km"))
+            // Pick closest available fixed-size OSB plot matching requested distance
+            var available = GetAvailablePlots();
+            if (available.Count == 0)
+            {
+                reason = Loc.Bi("OSB’de satın alınabilecek boş arsa kalmadı.", "No available plots left in the industrial zone.");
+                return false;
+            }
+
+            OsbPlotSpec chosen = available[0];
+            int bestDiff = Math.Abs(chosen.DistanceFromCenterKm - distanceFromCenterKm);
+            for (int i = 1; i < available.Count; i++)
+            {
+                int diff = Math.Abs(available[i].DistanceFromCenterKm - distanceFromCenterKm);
+                if (diff < bestDiff)
+                {
+                    bestDiff = diff;
+                    chosen = available[i];
+                }
+            }
+
+            int cost = CalculatePlotLandCost(chosen.Width, chosen.Depth, distanceFromCenterKm, priceIndex);
+            if (finances != null && !finances.TrySpend(cost, $"BuyFactorySite:{chosen.SlotId}:{distanceFromCenterKm}km"))
             {
                 reason = Loc.Bi(
                     $"Yeni tesis arsası için yetersiz nakit ({Loc.FormatCash(cost)} gerekli).",
@@ -144,15 +342,22 @@ namespace FactoryTycoon.Simulation
 
             string id = $"factory_{_factories.Count + 1}";
             string label = string.IsNullOrWhiteSpace(name)
-                ? Loc.Bi($"Fabrika #{_factories.Count + 1} ({distanceFromCenterKm} km)", $"Factory #{_factories.Count + 1} ({distanceFromCenterKm} km)")
+                ? $"{chosen.Title} ({chosen.Width}×{chosen.Depth})"
                 : name.Trim();
-            int siteIndex = _factories.Count; // 1 = 2nd factory, 2 = 3rd factory...
-            int originX = siteIndex % 2 == 1 ? 10 : 0;
-            int originZ = (siteIndex / 2) * 8;
-            if (siteIndex == 2) { originX = 0; originZ = 8; }
-            else if (siteIndex >= 3) { originX = 10; originZ = ((siteIndex - 1) / 2) * 8; }
 
-            createdSite = new FactorySiteRecord(id, label, distanceFromCenterKm, cost, _balance.DefaultFactoryAutomationSpendCap, isAutomated: false, plotOriginX: originX, plotOriginZ: originZ);
+            createdSite = new FactorySiteRecord(
+                id,
+                label,
+                distanceFromCenterKm,
+                cost,
+                _balance.DefaultFactoryAutomationSpendCap,
+                isAutomated: false,
+                plotOriginX: chosen.OriginX,
+                plotOriginZ: chosen.OriginZ,
+                plotWidth: chosen.Width,
+                plotDepth: chosen.Depth,
+                plotSlotId: chosen.SlotId);
+
             _factories.Add(createdSite);
             OnFactorySiteAdded?.Invoke(createdSite);
             return true;
@@ -263,18 +468,14 @@ namespace FactoryTycoon.Simulation
             for (int i = 0; i < _factories.Count; i++)
             {
                 var f = _factories[i];
-                // Main factory owns X=[0..9], Z=[0..7]; secondary sites own their 4x4 plots around (PlotOriginX, PlotOriginZ)
-                if (i == 0 && gridX >= 0 && gridX < 10 && gridZ >= 0 && gridZ < 8)
-                {
-                    return f.FactoryId;
-                }
-                if (gridX >= f.PlotOriginX && gridX < f.PlotOriginX + 4 && gridZ >= f.PlotOriginZ && gridZ < f.PlotOriginZ + 4)
+                if (gridX >= f.PlotOriginX && gridX < f.PlotOriginX + f.PlotWidth &&
+                    gridZ >= f.PlotOriginZ && gridZ < f.PlotOriginZ + f.PlotDepth)
                 {
                     return f.FactoryId;
                 }
 
-                int dx = gridX - (f.PlotOriginX + 2);
-                int dz = gridZ - (f.PlotOriginZ + 2);
+                int dx = gridX - (f.PlotOriginX + f.PlotWidth / 2);
+                int dz = gridZ - (f.PlotOriginZ + f.PlotDepth / 2);
                 int d2 = dx * dx + dz * dz;
                 if (d2 < bestDistSq)
                 {
@@ -398,7 +599,7 @@ namespace FactoryTycoon.Simulation
             }
             else
             {
-                _factories.Add(new FactorySiteRecord("factory_1", "Ana Fabrika (Merkez)", 10, 0, _balance.DefaultFactoryAutomationSpendCap));
+                _factories.Add(new FactorySiteRecord("factory_1", "Ana Fabrika (Merkez)", 10, 0, _balance.DefaultFactoryAutomationSpendCap, isAutomated: false, plotOriginX: 0, plotOriginZ: 0, plotWidth: 7, plotDepth: 7, plotSlotId: "P1"));
             }
 
             IsAutomationPermanentlyUnlocked = automationUnlocked;

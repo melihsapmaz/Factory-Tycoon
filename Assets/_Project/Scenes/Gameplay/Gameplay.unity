@@ -634,8 +634,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: FactoryTycoon.Grid::FactoryTycoon.Grid.GridSystemView
   _cellSize: 4
-  _starterWidth: 4
-  _starterDepth: 4
+  _starterWidth: 7
+  _starterDepth: 7
   _buildingMargin: 1.1
   _timeController: {fileID: 1367538013}
   _concreteMaterial: {fileID: 2100000, guid: ae2043a72400d3149b8fdcab443a0932, type: 2}
@@ -808,7 +808,7 @@ Camera:
     width: 1
     height: 1
   near clip plane: 0.5
-  far clip plane: 900
+  far clip plane: 1200
   field of view: 35
   orthographic: 0
   orthographic size: 5
@@ -1034,14 +1034,14 @@ MonoBehaviour:
   _cameraTransform: {fileID: 1037090207}
   _panSpeed: 28
   _dragPanSensitivity: 0.048
-  _boundsMin: {x: -108, y: -98}
-  _boundsMax: {x: 164, y: 148}
+  _boundsMin: {x: -220, y: -185}
+  _boundsMax: {x: 270, y: 225}
   _keyOrbitSpeed: 95
   _mouseOrbitSensitivity: 0.28
   _initialYaw: -45
   _minDistance: 12
-  _maxDistance: 148
-  _initialDistance: 32
+  _maxDistance: 210
+  _initialDistance: 42
   _zoomStep: 5
   _minPitch: 36
   _maxPitch: 64
@@ -1055,7 +1055,7 @@ Transform:
   m_GameObject: {fileID: 1635540484}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 8, y: 0, z: 8}
+  m_LocalPosition: {x: 14, y: 0, z: 14}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:

@@ -289,9 +289,8 @@
                     <!-- TAB 5: SHARED R&D & PRODUCT RESEARCH -->
                     <ui:VisualElement name="TabResearch" class="ops-section ops-section--hidden">
                         <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
-                            <ui:Label name="LblSecResLabs" text="ARAZİ GENİŞLEME &amp; LABORATUVARLAR" class="ops-info-title" picking-mode="Ignore" />
-                            <ui:Label name="ResearchLabsLabel" text="AR-GE Lab: 0 · ÜR-GE Lab: 0" class="ops-info-text" picking-mode="Ignore" />
-                            <ui:Button name="BtnBuyParcel2x4" text="Bitişik 2×4 Ek Parsel Al (24.000 $)" class="ops-action-btn ops-action-btn--primary ops-action-btn--full" />
+                            <ui:Label name="LblSecResLabs" text="AR-GE &amp; ÜR-GE LABORATUVARLARI" class="ops-info-title" picking-mode="Ignore" />
+                            <ui:Label name="ResearchLabsLabel" text="Kilitli: Prestij 70+ ve 200.000 $ nakit gerekir." class="ops-info-text" picking-mode="Ignore" />
                         </ui:VisualElement>
 
                         <ui:VisualElement class="ops-info-box" picking-mode="Ignore">
@@ -329,12 +328,13 @@
                         <ui:VisualElement class="ops-info-box">
                             <ui:Label name="LblSecCompRoadmap" text="KİLİT AÇMA YOLU &amp; ÇOKLU FABRİKA" class="ops-info-title" picking-mode="Ignore" />
                             <ui:Label name="UnlockRoadmapLabel" text="Başarım: 0/7 · Tesis: 1 · Mağaza Satışı: 0 adet" class="ops-info-text" picking-mode="Ignore" />
-                            <ui:Label name="UnlockStatusLabel" text="Ek Parsel: 3 teslimat · 2. Fabrika: Prestij 35 + 10 teslimat" class="ops-info-muted" picking-mode="Ignore" />
+                            <ui:Label name="UnlockStatusLabel" text="AR-GE/ÜR-GE: Prestij 70 + 200k $ · Yeni Arsa: Prestij 35 + 10 teslimat" class="ops-info-muted" picking-mode="Ignore" />
                             <ui:VisualElement name="FactorySitesList" class="factory-sites-list" />
+                            <ui:Label name="PlotPickerLabel" text="Satılık Arsa: S2 · 4×3 (12 birim)" class="ops-info-muted" style="margin-top: 4px;" picking-mode="Ignore" />
                             <ui:VisualElement class="ops-btn-row" style="margin-top: 4px;">
-                                <ui:Button name="BtnDist20" text="20 km" class="staff-filter-btn" />
-                                <ui:Button name="BtnDist40" text="40 km" class="staff-filter-btn staff-filter-btn--active" />
-                                <ui:Button name="BtnDist60" text="60 km" class="staff-filter-btn" />
+                                <ui:Button name="BtnDist20" text="◀ Önceki" class="staff-filter-btn" />
+                                <ui:Button name="BtnDist40" text="Haritada Gör" class="staff-filter-btn staff-filter-btn--active" />
+                                <ui:Button name="BtnDist60" text="Sonraki ▶" class="staff-filter-btn" />
                             </ui:VisualElement>
                             <ui:VisualElement class="ops-btn-row">
                                 <ui:Button name="BtnBuyFactory2" text="2. Fabrika Al" class="ops-action-btn ops-action-btn--primary" />
@@ -554,7 +554,7 @@
             <ui:VisualElement name="StartupModal" class="startup-modal">
                 <ui:Label text="KARO GAMES · FACTORY TYCOON" class="startup-kicker" picking-mode="Ignore" />
                 <ui:Label name="LblStartupTitle" text="Şirketini Kur" class="startup-title" picking-mode="Ignore" />
-                <ui:Label name="LblStartupSubtitle" text="Ücretsiz 4×4 sanayi arsası ve 1 İK personeli ile başlıyorsun. Şirket adını, ilk sektörünü ve zorluk profilini seç:" class="startup-subtitle" picking-mode="Ignore" />
+                <ui:Label name="LblStartupSubtitle" text="Ücretsiz sabit 7×7 (49 birim) sanayi arsası ve 1 İK personeli ile başlıyorsun. Şirket adını, ilk sektörünü ve zorluk profilini seç:" class="startup-subtitle" picking-mode="Ignore" />
 
                 <ui:Label name="LblStartupCompany" text="ŞİRKET ADI" class="startup-field-label" picking-mode="Ignore" />
                 <ui:TextField name="CompanyNameField" value="Karo Sanayi A.Ş." class="startup-name-field" />

@@ -72,7 +72,7 @@
     { "key": "hr.raise_3", "value": "Zam %3" },
     { "key": "hr.raise_5", "value": "Zam %5" },
 
-    { "key": "research.section_labs", "value": "ARAZİ GENİŞLEME & LABORATUVARLAR" },
+    { "key": "research.section_labs", "value": "AR-GE & ÜR-GE LABORATUVARLARI" },
     { "key": "research.buy_parcel", "value": "Bitişik 2×4 Ek Parsel Al (24.000 $)" },
     { "key": "research.section_rnd", "value": "ŞİRKET GENELİ AR-GE (YENİ ÜRÜN)" },
     { "key": "research.start_rnd", "value": "Sonraki Ürünü Araştır (2.000 $)" },
@@ -108,7 +108,7 @@
     { "key": "menu.slot_auto_empty", "value": "Otomatik Kayıt — Boş" },
 
     { "key": "startup.title", "value": "Şirketini Kur" },
-    { "key": "startup.subtitle", "value": "Ücretsiz 4×4 sanayi arsası ve 1 İK personeli ile başlıyorsun. Şirket adını, ilk sektörünü ve zorluk profilini seç:" },
+    { "key": "startup.subtitle", "value": "Ücretsiz sabit 7×7 (49 birim) sanayi arsası ve 1 İK personeli ile başlıyorsun. Şirket adını, ilk sektörünü ve zorluk profilini seç:" },
     { "key": "startup.field_company", "value": "ŞİRKET ADI" },
     { "key": "startup.field_sector", "value": "BAŞLANGIÇ SEKTÖRÜ" },
     { "key": "startup.sector_app_title", "value": "Beyaz Eşya" },
@@ -210,7 +210,7 @@
     { "key": "tut.completed_toast", "value": "Tebrikler! Temel kurulum rehberini tamamladın. Artık fabrikayı özgürce büyütebilirsin!" },
 
     { "key": "tut.step0.title", "value": "4 Zorunlu Binayı Yerleştir" },
-    { "key": "tut.step0.desc", "value": "4×4 başlangıç arsasına İdari Ofis, Üretim Binası, Parça Deposu ve Sevkiyat Deposu kur ({0}/4)." },
+    { "key": "tut.step0.desc", "value": "7×7 başlangıç arsasına İdari Ofis, Üretim Binası, Parça Deposu ve Sevkiyat Deposu kur ({0}/4)." },
     { "key": "tut.step0.action", "value": "İnşaat Modunu Aç [B]" },
 
     { "key": "tut.step1.title", "value": "İnşaatları Tamamla" },

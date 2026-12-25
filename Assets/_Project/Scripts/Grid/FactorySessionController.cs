@@ -136,7 +136,6 @@ namespace FactoryTycoon.Grid
         public int EstimatedPeriodPayroll => Hr != null ? Hr.GetTotalPeriodPayroll() : 1_800;
         public int EstimatedPeriodServicesCost => Hr != null ? Hr.CalculatePeriodServicesCost() : 0;
         public PeriodSettlementResult? LastPeriodResult { get; private set; }
-        public bool HasExpandedParcel { get; private set; }
 
         public ContractInquiry CurrentInquiry { get; private set; }
         public string LastNegotiationFeedback { get; private set; }
@@ -160,7 +159,6 @@ namespace FactoryTycoon.Grid
         private int _nextMachineNumber = 1;
         private int _nextOrderNumber = 1;
         private int _nextInquiryNumber = 1;
-        private int _parcelExpansionIndex;
         private bool _starterInquirySpawned;
         private int _hourlyGoodProduced;
         private int _hourlyDefectProduced;
@@ -290,7 +288,20 @@ namespace FactoryTycoon.Grid
             if (_gridSystemView != null)
             {
                 _gridSystemView.BindExternalFinances(Finances);
+                _gridSystemView.SetExternalPlacementGate(CheckBuildingPlacementGate);
             }
+        }
+
+        public string CheckBuildingPlacementGate(BuildingDefinition def)
+        {
+            if (def == null || Progression == null || ScalingBalance == null) return null;
+            if ((def.Id == "rnd_lab" || def.Id == "product_lab") && !Progression.IsRndBuildingUnlocked)
+            {
+                return Loc.Bi(
+                    $"AR-GE ve ÜR-GE binaları için Prestij {ScalingBalance.UnlockRndMinPrestige}+ (mevcut: {Prestige}) ve {Loc.FormatCash(ScalingBalance.UnlockRndMinCash)} nakit gerekir!",
+                    $"R&D and Product Labs unlock at Prestige {ScalingBalance.UnlockRndMinPrestige}+ (current: {Prestige}) and {Loc.FormatCash(ScalingBalance.UnlockRndMinCash)} cash!");
+            }
+            return null;
         }
 
         private void OnEnable()
@@ -335,6 +346,7 @@ namespace FactoryTycoon.Grid
             BuildingUpgrades.OnUpgradeStarted += HandleBuildingUpgradeStartedLog;
             BuildingUpgrades.OnUpgradeCompleted += HandleBuildingUpgradeCompleted;
             Progression.OnMilestoneCompleted += HandleMilestoneCompleted;
+            Progression.OnRndLabsUnlocked += HandleRndLabsUnlocked;
             MultiFactory.OnFactorySiteAdded += HandleFactorySiteAddedLog;
             MultiFactory.OnRetailDailySale += HandleRetailSaleLog;
             MultiFactory.OnPermanentAutomationUnlocked += HandlePermanentAutomationUnlocked;
@@ -393,6 +405,7 @@ namespace FactoryTycoon.Grid
             BuildingUpgrades.OnUpgradeStarted -= HandleBuildingUpgradeStartedLog;
             BuildingUpgrades.OnUpgradeCompleted -= HandleBuildingUpgradeCompleted;
             Progression.OnMilestoneCompleted -= HandleMilestoneCompleted;
+            Progression.OnRndLabsUnlocked -= HandleRndLabsUnlocked;
             MultiFactory.OnFactorySiteAdded -= HandleFactorySiteAddedLog;
             MultiFactory.OnRetailDailySale -= HandleRetailSaleLog;
             MultiFactory.OnPermanentAutomationUnlocked -= HandlePermanentAutomationUnlocked;
@@ -715,36 +728,7 @@ namespace FactoryTycoon.Grid
             return true;
         }
 
-        // ==================== PARCEL EXPANSION & RESEARCH ACTIONS ====================
-
-        public bool TryBuyAdjacent2x4Parcel()
-        {
-            const int parcelPrice = 24_000;
-            if (!Finances.TrySpend(parcelPrice, "BuyParcel:2x4"))
-            {
-                OnNotification?.Invoke(Loc.Bi(
-                    $"Ek parsel için yetersiz nakit ({Loc.FormatCash(parcelPrice)} gerekli).",
-                    $"Insufficient funds for extra parcel ({Loc.FormatCash(parcelPrice)} required)."));
-                return false;
-            }
-
-            int startX = 4 + (_parcelExpansionIndex * 2);
-            if (_gridSystemView != null && _gridSystemView.TryUnlockAdjacentParcel(new GridCoord(startX, 0), 2, 4))
-            {
-                _parcelExpansionIndex++;
-                HasExpandedParcel = true;
-                Progression.MarkExtraParcelPurchased();
-                RecalculatePrestigeAndMilestones();
-                NotifyChanged();
-                OnNotification?.Invoke(Loc.Bi(
-                    $"Bitişik 2×4 ek parsel satın alındı (-{Loc.FormatCash(parcelPrice)})! Artık AR-GE/ÜR-GE binası kurabilirsin.",
-                    $"Adjacent 2×4 parcel purchased (-{Loc.FormatCash(parcelPrice)})! You can now build R&D / Product Labs."));
-                return true;
-            }
-
-            Finances.Credit(parcelPrice, "RefundParcel");
-            return false;
-        }
+        // ==================== RESEARCH ACTIONS ====================
 
         public string GetNextAvailableRndProductId()
         {
@@ -1539,6 +1523,16 @@ namespace FactoryTycoon.Grid
             {
                 _timeController.Clock.ClearCriticalAlert("cash_negative");
             }
+            Progression?.CheckAndLatchRndUnlock(newBalance);
+            NotifyChanged();
+        }
+
+        private void HandleRndLabsUnlocked()
+        {
+            LogTelemetry("AR-GE", $"AR-GE ve ÜR-GE binaları açıldı! (Prestij {ScalingBalance.UnlockRndMinPrestige}+ ve {ScalingBalance.UnlockRndMinCash:N0} $ eşiği geçildi)");
+            OnNotification?.Invoke(Loc.Bi(
+                $"Tebrikler! Prestij {ScalingBalance.UnlockRndMinPrestige}+ ve {Loc.FormatCash(ScalingBalance.UnlockRndMinCash)} eşiğine ulaştın — AR-GE & ÜR-GE binaları artık inşa edilebilir!",
+                $"Milestone reached! Prestige {ScalingBalance.UnlockRndMinPrestige}+ & {Loc.FormatCash(ScalingBalance.UnlockRndMinCash)} achieved — R&D & Product Labs are now unlocked!"));
             NotifyChanged();
         }
 
@@ -1752,10 +1746,49 @@ namespace FactoryTycoon.Grid
             return true;
         }
 
+        public bool TryBuyOsbPlot(string plotSlotId)
+        {
+            if (!MultiFactory.TryBuyPlot(
+                plotSlotId: plotSlotId,
+                isUnlockedByProgression: Progression.IsSecondFactoryUnlocked,
+                finances: Finances,
+                priceIndex: Hr.AnnualPriceIndex,
+                out var created,
+                out string reason))
+            {
+                OnNotification?.Invoke(reason);
+                return false;
+            }
+
+            if (_gridSystemView != null)
+            {
+                Vector3 plotCenter = _gridSystemView.UnlockIndependentFactoryPlot(
+                    new GridCoord(created.PlotOriginX, created.PlotOriginZ),
+                    created.PlotWidth,
+                    created.PlotDepth);
+                OnCameraFocusRequested?.Invoke(plotCenter);
+            }
+
+            RecalculatePrestigeAndMilestones();
+            NotifyChanged();
+            OnNotification?.Invoke(Loc.Bi(
+                $"{created.Name} ({created.PlotAreaCells} birim) açıldı! Kamera yeni arsaya odaklandı (-{Loc.FormatCash(created.LandPurchasePrice)}).",
+                $"{created.Name} ({created.PlotAreaCells} cells) unlocked! Camera focused on new plot (-{Loc.FormatCash(created.LandPurchasePrice)})."));
+            return true;
+        }
+
+        public void FocusOsbPlotPreview(string plotSlotId)
+        {
+            var plot = MultiFactory?.FindPlotSpec(plotSlotId);
+            if (plot == null || _gridSystemView == null) return;
+            Vector3 center = _gridSystemView.GridToWorldCenter(new GridCoord(plot.OriginX, plot.OriginZ), new BuildingFootprint(plot.Width, plot.Depth));
+            OnCameraFocusRequested?.Invoke(center);
+        }
+
         public bool TryBuyIndependentFactory(int distanceKm = 40)
         {
             if (!MultiFactory.TryBuyIndependentFactory(
-                name: Loc.Bi($"Fabrika #{MultiFactory.Factories.Count + 1} ({distanceKm} km)", $"Factory #{MultiFactory.Factories.Count + 1} ({distanceKm} km)"),
+                name: null,
                 distanceFromCenterKm: distanceKm,
                 isUnlockedByProgression: Progression.IsSecondFactoryUnlocked,
                 finances: Finances,
@@ -1769,15 +1802,18 @@ namespace FactoryTycoon.Grid
 
             if (_gridSystemView != null)
             {
-                Vector3 plotCenter = _gridSystemView.UnlockIndependentFactoryPlot(new GridCoord(created.PlotOriginX, created.PlotOriginZ), 4, 4);
+                Vector3 plotCenter = _gridSystemView.UnlockIndependentFactoryPlot(
+                    new GridCoord(created.PlotOriginX, created.PlotOriginZ),
+                    created.PlotWidth,
+                    created.PlotDepth);
                 OnCameraFocusRequested?.Invoke(plotCenter);
             }
 
             RecalculatePrestigeAndMilestones();
             NotifyChanged();
             OnNotification?.Invoke(Loc.Bi(
-                $"{created.Name} arsası (4×4) açıldı! Kamera yeni sahaya odaklandı (-{Loc.FormatCash(created.LandPurchasePrice)}).",
-                $"{created.Name} plot (4×4) unlocked! Camera focused on new site (-{Loc.FormatCash(created.LandPurchasePrice)})."));
+                $"{created.Name} ({created.PlotAreaCells} birim) açıldı! Kamera yeni sahaya odaklandı (-{Loc.FormatCash(created.LandPurchasePrice)}).",
+                $"{created.Name} ({created.PlotAreaCells} cells) unlocked! Camera focused on new site (-{Loc.FormatCash(created.LandPurchasePrice)})."));
             return true;
         }
 
@@ -1785,7 +1821,7 @@ namespace FactoryTycoon.Grid
         {
             var site = MultiFactory?.FindFactory(factoryId);
             if (site == null || _gridSystemView == null) return;
-            Vector3 center = _gridSystemView.GridToWorldCenter(new GridCoord(site.PlotOriginX, site.PlotOriginZ), new BuildingFootprint(4, 4));
+            Vector3 center = _gridSystemView.GridToWorldCenter(new GridCoord(site.PlotOriginX, site.PlotOriginZ), new BuildingFootprint(site.PlotWidth, site.PlotDepth));
             OnCameraFocusRequested?.Invoke(center);
         }
 
@@ -2038,7 +2074,7 @@ namespace FactoryTycoon.Grid
                 CurrentHour = date.Hour,
                 CurrentMinute = date.Minute,
                 Cash = Finances.Cash,
-                ParcelExpansionCount = _parcelExpansionIndex,
+                ParcelExpansionCount = 0,
                 HasActiveLoan = Loans.HasActiveLoan,
                 ActiveLoanTier = Loans.HasActiveLoan ? (int)Loans.ActiveLoan.Tier : 0,
                 ActiveLoanPeriodsPaid = Loans.HasActiveLoan ? Loans.ActiveLoan.PeriodsPaid : 0,
@@ -2052,7 +2088,8 @@ namespace FactoryTycoon.Grid
                 TotalQualitySum = Progression.TotalQualitySum,
                 TotalRevenueEarned = Progression.TotalRevenueEarned,
                 CustomerSatisfactionScore = Progression.CustomerSatisfactionScore,
-                HasExtraParcel = Progression.HasBoughtFirstExtraParcel,
+                HasExtraParcel = false,
+                IsRndUnlocked = Progression.IsRndAndProductLabUnlocked,
                 HasDiscoveredNewProduct = Progression.HasDiscoveredFirstNewProduct,
                 IsStaffTrainingUnlocked = Progression.IsStaffTrainingUnlocked,
                 CompletedMilestones = new List<string>(Progression.CompletedMilestoneIds),
@@ -2084,7 +2121,10 @@ namespace FactoryTycoon.Grid
                     IsAutomated = f.IsAutomated,
                     AutomationSpendCap = f.AutomationSpendCap,
                     PlotOriginX = f.PlotOriginX,
-                    PlotOriginZ = f.PlotOriginZ
+                    PlotOriginZ = f.PlotOriginZ,
+                    PlotWidth = f.PlotWidth,
+                    PlotDepth = f.PlotDepth,
+                    PlotSlotId = f.PlotSlotId
                 });
             }
 
@@ -2197,8 +2237,6 @@ namespace FactoryTycoon.Grid
             CurrentEndgameOutcome = EndgameOutcome.None;
             ApplyDifficultyProfile((DifficultyTier)Math.Clamp(snap.ActiveDifficulty, 0, 2), resetCashToStarting: false);
             IsSessionStarted = snap.IsSessionStarted;
-            _parcelExpansionIndex = Math.Max(0, snap.ParcelExpansionCount);
-            HasExpandedParcel = _parcelExpansionIndex > 0;
 
             Finances.RestoreCash(snap.Cash);
             _timeController?.Clock.RestoreCalendarState(snap.TotalDaysElapsed, snap.CurrentHour, snap.CurrentMinute);
@@ -2218,7 +2256,7 @@ namespace FactoryTycoon.Grid
                 snap.TotalQualitySum,
                 snap.TotalRevenueEarned,
                 snap.CustomerSatisfactionScore,
-                snap.HasExtraParcel,
+                snap.IsRndUnlocked || snap.HasExtraParcel,
                 snap.HasDiscoveredNewProduct,
                 snap.IsStaffTrainingUnlocked,
                 snap.CompletedMilestones);
@@ -2231,8 +2269,10 @@ namespace FactoryTycoon.Grid
                     var sf = snap.Factories[i];
                     int px = sf.PlotOriginX;
                     int pz = sf.PlotOriginZ;
-                    if (i > 0 && px == 0 && pz == 0) { px = 10; pz = (i - 1) * 8; }
-                    sites.Add(new FactorySiteRecord(sf.FactoryId, sf.Name, sf.DistanceFromCenterKm, sf.LandPurchasePrice, sf.AutomationSpendCap, sf.IsAutomated, px, pz));
+                    int pw = sf.PlotWidth > 0 ? sf.PlotWidth : (i == 0 ? 7 : 4);
+                    int pd = sf.PlotDepth > 0 ? sf.PlotDepth : (i == 0 ? 7 : 4);
+                    string slotId = !string.IsNullOrEmpty(sf.PlotSlotId) ? sf.PlotSlotId : (i == 0 ? "P1" : sf.FactoryId);
+                    sites.Add(new FactorySiteRecord(sf.FactoryId, sf.Name, sf.DistanceFromCenterKm, sf.LandPurchasePrice, sf.AutomationSpendCap, sf.IsAutomated, px, pz, pw, pd, slotId));
                 }
             }
             MultiFactory.RestoreState(sites, snap.IsAutomationPermanentlyUnlocked, snap.TotalRetailUnitsSold, snap.TotalRetailRevenue);
@@ -2266,7 +2306,7 @@ namespace FactoryTycoon.Grid
             RawWarehouse.ClearAndRestoreSnapshot(snap.RawStock);
             ShippingWarehouse.ClearAndRestoreSnapshot(snap.ShippingStock);
 
-            _gridSystemView?.RestoreBuildingsFromSave(snap.Buildings, _parcelExpansionIndex, snap.Factories);
+            _gridSystemView?.RestoreBuildingsFromSave(snap.Buildings, snap.Factories);
             var bLevels = new Dictionary<string, int>();
             if (_gridSystemView != null && snap.Buildings != null)
             {

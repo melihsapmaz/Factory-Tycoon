@@ -93,7 +93,6 @@ namespace FactoryTycoon.Tests.EditMode
             var finances = new CompanyFinances(100_000);
 
             Assert.IsFalse(prog.IsFastStockSaleUnlocked);
-            Assert.IsFalse(prog.IsAdjacentParcelUnlocked);
             Assert.IsFalse(prog.IsRndBuildingUnlocked);
             Assert.IsFalse(prog.IsProductLabUnlocked);
             Assert.IsFalse(prog.IsSecondFactoryUnlocked);
@@ -103,16 +102,9 @@ namespace FactoryTycoon.Tests.EditMode
             for (int d = 0; d < 10; d++) prog.RecordDelivery(onTime: true, revenueEarned: 15_000, deliveredQuality: 88);
 
             Assert.IsTrue(prog.IsFastStockSaleUnlocked);
-            Assert.IsTrue(prog.IsAdjacentParcelUnlocked);
-
-            prog.MarkExtraParcelPurchased();
-            Assert.IsTrue(prog.IsRndBuildingUnlocked);
-
-            prog.MarkNewProductDiscovered();
-            Assert.IsTrue(prog.IsProductLabUnlocked);
 
             // Exact weighted prestige: OnTime=100 (30%), Quality=88 (25%), Customer=100 (20%), Finance=95 (10%), Emp=85 (10%), Infra=100 (5%)
-            // 30 + 22 + 20 + 9.5 + 8.5 + 5 = 95
+            // 30 + 22 + 20 + 9.5 + 8.5 + 5 = 95 -> High Prestige, but cash $120,000 < $200,000 so R&D stays locked!
             var breakdown = prog.RecalculatePrestige(
                 cash: 120_000,
                 remainingDebt: 0,
@@ -123,6 +115,16 @@ namespace FactoryTycoon.Tests.EditMode
 
             Assert.AreEqual(95, breakdown.TotalPrestige);
             Assert.IsTrue(prog.IsSecondFactoryUnlocked);
+            Assert.IsFalse(prog.IsRndBuildingUnlocked);
+            Assert.IsFalse(prog.IsProductLabUnlocked);
+
+            // Reaching Cash >= $200,000 while Prestige >= 70 permanently unlocks BOTH R&D and Product Labs!
+            Assert.IsTrue(prog.CheckAndLatchRndUnlock(200_000));
+            Assert.IsTrue(prog.IsRndBuildingUnlocked);
+            Assert.IsTrue(prog.IsProductLabUnlocked);
+            // Spending cash afterwards must NOT re-lock R&D/Product Labs
+            Assert.IsTrue(prog.CheckAndLatchRndUnlock(40_000));
+            Assert.IsTrue(prog.IsRndBuildingUnlocked);
 
             var awarded = prog.EvaluateMilestones(currentStaffCount: 16, finances);
             Assert.GreaterOrEqual(awarded.Count, 5);
@@ -132,6 +134,49 @@ namespace FactoryTycoon.Tests.EditMode
             // Player with 1,000,000 company value ranks #1 on competitor leaderboard
             Assert.AreEqual(1, prog.GetPlayerRank("Karo Sanayi", 1_000_000));
             Assert.AreEqual(5, prog.GetPlayerRank("Karo Sanayi", 100_000));
+        }
+
+        [Test]
+        public void OsbPlotCatalog_EnforcesSide3To7_MinArea12_AndVariableFixedSizePurchase()
+        {
+            var cfg = ScalingAndLifecycleBalanceConfig.CreateDefault();
+            var mf = new MultiFactoryAndRetailSystem(cfg);
+            var finances = new CompanyFinances(400_000);
+
+            // Starter factory_1 is fixed 7x7 (49 cells)
+            Assert.AreEqual(7, mf.Factories[0].PlotWidth);
+            Assert.AreEqual(7, mf.Factories[0].PlotDepth);
+            Assert.AreEqual(49, mf.Factories[0].PlotAreaCells);
+
+            // Every purchasable OSB plot strictly satisfies 3 <= side <= 7 and area >= 12
+            Assert.GreaterOrEqual(mf.PurchasablePlots.Count, 8);
+            bool sawMin12 = false;
+            bool sawMega49 = false;
+            for (int i = 0; i < mf.PurchasablePlots.Count; i++)
+            {
+                var p = mf.PurchasablePlots[i];
+                Assert.That(p.Width, Is.InRange(3, 7));
+                Assert.That(p.Depth, Is.InRange(3, 7));
+                Assert.GreaterOrEqual(p.AreaCells, 12);
+                if (p.AreaCells == 12) sawMin12 = true;
+                if (p.AreaCells == 49) sawMega49 = true;
+            }
+            Assert.IsTrue(sawMin12, "Catalog should include a minimum 12-cell plot (4x3)");
+            Assert.IsTrue(sawMega49, "Catalog should include a full 7x7 (49-cell) plot");
+
+            // Buy smallest 4x3 (12 cells) plot S2 and verify fixed size & cost < larger plot S8 (7x7)
+            int smallCost = mf.CalculatePlotLandCost(mf.FindPlotSpec("S2"));
+            int largeCost = mf.CalculatePlotLandCost(mf.FindPlotSpec("S8"));
+            Assert.Less(smallCost, largeCost);
+
+            Assert.IsTrue(mf.TryBuyPlot("S2", isUnlockedByProgression: true, finances, 1.0, out var s2, out _));
+            Assert.AreEqual(4, s2.PlotWidth);
+            Assert.AreEqual(3, s2.PlotDepth);
+            Assert.AreEqual(12, s2.PlotAreaCells);
+            Assert.IsTrue(mf.IsPlotPurchased("S2"));
+            Assert.AreEqual(s2.FactoryId, mf.ResolveOwningFactoryId(s2.PlotOriginX, s2.PlotOriginZ));
+            // Cannot buy the same fixed plot twice
+            Assert.IsFalse(mf.TryBuyPlot("S2", isUnlockedByProgression: true, finances, 1.0, out _, out _));
         }
 
         [Test]

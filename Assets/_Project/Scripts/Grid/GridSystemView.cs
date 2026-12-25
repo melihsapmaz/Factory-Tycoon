@@ -19,8 +19,8 @@ namespace FactoryTycoon.Grid
     {
         [Header("Grid Settings")]
         [SerializeField, Min(1f)] private float _cellSize = 4f;
-        [SerializeField, Min(1)] private int _starterWidth = 4;
-        [SerializeField, Min(1)] private int _starterDepth = 4;
+        [SerializeField, Min(1)] private int _starterWidth = 7;
+        [SerializeField, Min(1)] private int _starterDepth = 7;
         [SerializeField, Range(0.2f, 2.5f)] private float _buildingMargin = 1.1f;
 
         [Header("System References")]
@@ -45,8 +45,10 @@ namespace FactoryTycoon.Grid
         private readonly Dictionary<string, BuildingConstructionVisual> _buildingVisuals = new Dictionary<string, BuildingConstructionVisual>();
         private Func<bool> _isPointerOverUi;
         private Func<bool> _isKeyboardBlockedByUi;
+        private Func<BuildingDefinition, string> _externalPlacementGate;
         private Material _runtimeSkylightMat;
         private Material _runtimeConcreteMat;
+        private Material _runtimeSubtleGridMat;
 
         private Transform _groundRoot;
         private Transform _gridOverlayRoot;
@@ -90,6 +92,11 @@ namespace FactoryTycoon.Grid
         public void SetKeyboardBlockedByUiCheck(Func<bool> check)
         {
             _isKeyboardBlockedByUi = check;
+        }
+
+        public void SetExternalPlacementGate(Func<BuildingDefinition, string> gate)
+        {
+            _externalPlacementGate = gate;
         }
 
         public void BindExternalFinances(CompanyFinances externalFinances)
@@ -243,7 +250,7 @@ namespace FactoryTycoon.Grid
             }
         }
 
-        public Vector3 UnlockIndependentFactoryPlot(GridCoord origin, int width = 4, int depth = 4, bool animate = true)
+        public Vector3 UnlockIndependentFactoryPlot(GridCoord origin, int width, int depth, bool animate = true)
         {
             int added = Grid.UnlockParcel(origin, width, depth);
             if (added > 0)
@@ -253,7 +260,7 @@ namespace FactoryTycoon.Grid
             return GridToWorldCenter(origin, new BuildingFootprint(width, depth));
         }
 
-        public void RestoreBuildingsFromSave(List<SavedBuildingRecord> savedBuildings, int parcelExpansionCount, List<SavedFactorySite> savedFactories = null)
+        public void RestoreBuildingsFromSave(List<SavedBuildingRecord> savedBuildings, List<SavedFactorySite> savedFactories = null)
         {
             ClearInspection();
             var existingIds = new List<string>(Grid.Buildings.Keys);
@@ -262,17 +269,14 @@ namespace FactoryTycoon.Grid
                 Grid.TryRemove(existingIds[i], out _);
             }
 
-            for (int p = 0; p < parcelExpansionCount; p++)
-            {
-                TryUnlockAdjacentParcel(new GridCoord(4 + p * 2, 0), 2, 4, animate: false);
-            }
-
             if (savedFactories != null)
             {
                 for (int i = 1; i < savedFactories.Count; i++)
                 {
                     var f = savedFactories[i];
-                    UnlockIndependentFactoryPlot(new GridCoord(f.PlotOriginX, f.PlotOriginZ), 4, 4, animate: false);
+                    int pw = f.PlotWidth > 0 ? f.PlotWidth : 4;
+                    int pd = f.PlotDepth > 0 ? f.PlotDepth : 4;
+                    UnlockIndependentFactoryPlot(new GridCoord(f.PlotOriginX, f.PlotOriginZ), pw, pd, animate: false);
                 }
             }
 
@@ -580,22 +584,6 @@ namespace FactoryTycoon.Grid
             return false;
         }
 
-        /// <summary>
-        /// Unlocks an adjacent parcel (e.g. 2x4 expansion) in FactoryGrid and renders its 3D concrete pad + Build Mode grid.
-        /// Clears wooded reserve trees and animates the new concrete foundation into place when animate == true.
-        /// </summary>
-        public bool TryUnlockAdjacentParcel(GridCoord origin, int width, int depth, bool animate = true)
-        {
-            int added = Grid.UnlockParcel(origin, width, depth);
-            if (added <= 0)
-            {
-                return false;
-            }
-
-            BuildParcelVisuals(origin, width, depth, animate);
-            return true;
-        }
-
         private void UpdateHoverAndGhost(Mouse mouse)
         {
             var cam = UnityEngine.Camera.main;
@@ -648,6 +636,16 @@ namespace FactoryTycoon.Grid
                 // Temporarily evaluate relocation ignoring the moving building's own cells
                 bool canMove = CanRelocateTo(_movingBuilding, origin, rotation, out errorReason);
                 return canMove;
+            }
+
+            if (_externalPlacementGate != null)
+            {
+                string gateError = _externalPlacementGate(def);
+                if (!string.IsNullOrEmpty(gateError))
+                {
+                    errorReason = gateError;
+                    return false;
+                }
             }
 
             if (!_grid.CanPlace(origin, def.Footprint, rotation))
@@ -1053,36 +1051,87 @@ namespace FactoryTycoon.Grid
                 slabRend.sharedMaterial = _runtimeConcreteMat != null ? _runtimeConcreteMat : _concreteMaterial;
             }
 
-            const float borderThickness = 0.35f;
-            CreateBorderStrip($"Border_{origin.X}_{origin.Z}_S", new Vector3(baseX + totalW * 0.5f, 0.01f, baseZ - borderThickness * 0.5f), new Vector3(totalW + borderThickness * 2f, 0.04f, borderThickness), pivotGo.transform, _safetyYellowMaterial);
-            CreateBorderStrip($"Border_{origin.X}_{origin.Z}_N", new Vector3(baseX + totalW * 0.5f, 0.01f, baseZ + totalD + borderThickness * 0.5f), new Vector3(totalW + borderThickness * 2f, 0.04f, borderThickness), pivotGo.transform, _safetyYellowMaterial);
-            CreateBorderStrip($"Border_{origin.X}_{origin.Z}_W", new Vector3(baseX - borderThickness * 0.5f, 0.01f, baseZ + totalD * 0.5f), new Vector3(borderThickness, 0.04f, totalD), pivotGo.transform, _safetyYellowMaterial);
-            CreateBorderStrip($"Border_{origin.X}_{origin.Z}_E", new Vector3(baseX + totalW + borderThickness * 0.5f, 0.01f, baseZ + totalD * 0.5f), new Vector3(borderThickness, 0.04f, totalD), pivotGo.transform, _safetyYellowMaterial);
+            // Clean realistic concrete pad (ZERO permanent solid yellow borders in normal view!)
+            // Subtle recessed gray curb framing the concrete pad cleanly against surrounding grass.
+            const float curbW = 0.28f;
+            Material curbMat = _anthraciteMaterial != null ? _anthraciteMaterial : (_runtimeConcreteMat != null ? _runtimeConcreteMat : _concreteMaterial);
+            CreateBorderStrip($"Curb_{origin.X}_{origin.Z}_S", new Vector3(baseX + totalW * 0.5f, -0.02f, baseZ - curbW * 0.5f), new Vector3(totalW + curbW * 2f, 0.08f, curbW), pivotGo.transform, curbMat);
+            CreateBorderStrip($"Curb_{origin.X}_{origin.Z}_N", new Vector3(baseX + totalW * 0.5f, -0.02f, baseZ + totalD + curbW * 0.5f), new Vector3(totalW + curbW * 2f, 0.08f, curbW), pivotGo.transform, curbMat);
+            CreateBorderStrip($"Curb_{origin.X}_{origin.Z}_W", new Vector3(baseX - curbW * 0.5f, -0.02f, baseZ + totalD * 0.5f), new Vector3(curbW, 0.08f, totalD), pivotGo.transform, curbMat);
+            CreateBorderStrip($"Curb_{origin.X}_{origin.Z}_E", new Vector3(baseX + totalW + curbW * 0.5f, -0.02f, baseZ + totalD * 0.5f), new Vector3(curbW, 0.08f, totalD), pivotGo.transform, curbMat);
 
-            const float lineWidth = 0.08f;
-            for (int x = 0; x <= width; x++)
+            // BUILD MODE ONLY (_gridOverlayRoot): Crisp DASHED YELLOW PERIMETER around player-owned parcels!
+            BuildDashedYellowPerimeter(origin, baseX, baseZ, totalW, totalD);
+
+            // Subtle interior cell grid lines inside Build Mode so the dashed yellow border clearly defines plot bounds
+            if (_runtimeSubtleGridMat == null && _safetyYellowMaterial != null)
+            {
+                _runtimeSubtleGridMat = new Material(_safetyYellowMaterial);
+                _runtimeSubtleGridMat.name = "M_BuildModeInnerGrid";
+                if (_runtimeSubtleGridMat.HasProperty("_BaseColor"))
+                {
+                    _runtimeSubtleGridMat.SetColor("_BaseColor", new Color(0.95f, 0.85f, 0.35f, 0.55f));
+                }
+            }
+            Material innerLineMat = _runtimeSubtleGridMat != null ? _runtimeSubtleGridMat : _safetyYellowMaterial;
+
+            const float lineWidth = 0.06f;
+            for (int x = 1; x < width; x++)
             {
                 CreateBorderStrip(
                     $"GridLine_{origin.X}_{origin.Z}_X_{x}",
-                    new Vector3(baseX + x * _cellSize, 0.025f, baseZ + totalD * 0.5f),
-                    new Vector3(lineWidth, 0.02f, totalD),
+                    new Vector3(baseX + x * _cellSize, 0.022f, baseZ + totalD * 0.5f),
+                    new Vector3(lineWidth, 0.015f, totalD),
                     _gridOverlayRoot,
-                    _safetyYellowMaterial);
+                    innerLineMat);
             }
 
-            for (int z = 0; z <= depth; z++)
+            for (int z = 1; z < depth; z++)
             {
                 CreateBorderStrip(
                     $"GridLine_{origin.X}_{origin.Z}_Z_{z}",
-                    new Vector3(baseX + totalW * 0.5f, 0.025f, baseZ + z * _cellSize),
-                    new Vector3(totalW, 0.02f, lineWidth),
+                    new Vector3(baseX + totalW * 0.5f, 0.022f, baseZ + z * _cellSize),
+                    new Vector3(totalW, 0.015f, lineWidth),
                     _gridOverlayRoot,
-                    _safetyYellowMaterial);
+                    innerLineMat);
             }
 
             if (animate && Application.isPlaying)
             {
                 StartCoroutine(AnimateParcelRevealCoroutine(pivotGo.transform, parcelCenterWorld, totalW, totalD));
+            }
+        }
+
+        /// <summary>
+        /// Builds a crisp dashed yellow perimeter around an owned plot under _gridOverlayRoot
+        /// so it ONLY appears when the player enters Build Mode (or Move Mode).
+        /// </summary>
+        private void BuildDashedYellowPerimeter(GridCoord origin, float baseX, float baseZ, float totalW, float totalD)
+        {
+            const float dashLen = 1.45f;
+            const float gapLen = 0.95f;
+            const float step = dashLen + gapLen;
+            const float thick = 0.32f;
+            const float y = 0.036f;
+
+            // South (z = baseZ) and North (z = baseZ + totalD) horizontal dashed runs
+            for (float offset = 0.15f; offset < totalW - 0.15f; offset += step)
+            {
+                float segLen = Mathf.Min(dashLen, totalW - 0.15f - offset);
+                if (segLen < 0.35f) break;
+                float cx = baseX + offset + segLen * 0.5f;
+                CreateBorderStrip($"DashPerim_{origin.X}_{origin.Z}_S_{offset:F1}", new Vector3(cx, y, baseZ - thick * 0.35f), new Vector3(segLen, 0.03f, thick), _gridOverlayRoot, _safetyYellowMaterial);
+                CreateBorderStrip($"DashPerim_{origin.X}_{origin.Z}_N_{offset:F1}", new Vector3(cx, y, baseZ + totalD + thick * 0.35f), new Vector3(segLen, 0.03f, thick), _gridOverlayRoot, _safetyYellowMaterial);
+            }
+
+            // West (x = baseX) and East (x = baseX + totalW) vertical dashed runs
+            for (float offset = 0.15f; offset < totalD - 0.15f; offset += step)
+            {
+                float segLen = Mathf.Min(dashLen, totalD - 0.15f - offset);
+                if (segLen < 0.35f) break;
+                float cz = baseZ + offset + segLen * 0.5f;
+                CreateBorderStrip($"DashPerim_{origin.X}_{origin.Z}_W_{offset:F1}", new Vector3(baseX - thick * 0.35f, y, cz), new Vector3(thick, 0.03f, segLen), _gridOverlayRoot, _safetyYellowMaterial);
+                CreateBorderStrip($"DashPerim_{origin.X}_{origin.Z}_E_{offset:F1}", new Vector3(baseX + totalW + thick * 0.35f, y, cz), new Vector3(thick, 0.03f, segLen), _gridOverlayRoot, _safetyYellowMaterial);
             }
         }
 

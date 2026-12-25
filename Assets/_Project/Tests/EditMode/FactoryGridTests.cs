@@ -78,14 +78,42 @@ namespace FactoryTycoon.Tests.EditMode
         }
 
         [Test]
-        public void UnlockParcel_ExpandsGridByAdjacent2x4()
+        public void StarterGrid_DefaultsTo7x7_49Cells_AndFitsAll11GameBuildings()
         {
-            var grid = new FactoryGrid(4, 4);
-            int added = grid.UnlockParcel(new GridCoord(4, 0), 2, 4);
+            var grid = new FactoryGrid();
 
-            Assert.That(added, Is.EqualTo(8));
-            Assert.That(grid.OwnedCellCount, Is.EqualTo(24));
-            Assert.That(grid.CanPlace(new GridCoord(4, 0), new BuildingFootprint(2, 2), BuildingRotation.Deg0), Is.True);
+            Assert.That(grid.OwnedCellCount, Is.EqualTo(49));
+            Assert.That(grid.OccupiedCellCount, Is.EqualTo(0));
+            Assert.That(grid.IsCellOwned(new GridCoord(0, 0)), Is.True);
+            Assert.That(grid.IsCellOwned(new GridCoord(6, 6)), Is.True);
+            Assert.That(grid.IsCellOwned(new GridCoord(7, 0)), Is.False);
+
+            // Pack ALL 11 unique game buildings (total 43 cells) cleanly inside 7x7 = 49 cells!
+            Assert.That(grid.TryPlace("production",         new GridCoord(0, 0), new BuildingFootprint(2, 4), BuildingRotation.Deg0, out _), Is.True);
+            Assert.That(grid.TryPlace("housing",            new GridCoord(0, 4), new BuildingFootprint(2, 3), BuildingRotation.Deg0, out _), Is.True);
+            Assert.That(grid.TryPlace("admin_office",       new GridCoord(2, 0), new BuildingFootprint(2, 2), BuildingRotation.Deg0, out _), Is.True);
+            Assert.That(grid.TryPlace("rnd_lab",            new GridCoord(2, 2), new BuildingFootprint(2, 2), BuildingRotation.Deg0, out _), Is.True);
+            Assert.That(grid.TryPlace("product_lab",        new GridCoord(2, 4), new BuildingFootprint(2, 2), BuildingRotation.Deg0, out _), Is.True);
+            Assert.That(grid.TryPlace("raw_warehouse",      new GridCoord(2, 6), new BuildingFootprint(2, 1), BuildingRotation.Deg0, out _), Is.True);
+            Assert.That(grid.TryPlace("cafeteria",          new GridCoord(4, 0), new BuildingFootprint(2, 2), BuildingRotation.Deg0, out _), Is.True);
+            Assert.That(grid.TryPlace("retail_store",       new GridCoord(4, 2), new BuildingFootprint(2, 2), BuildingRotation.Deg0, out _), Is.True);
+            Assert.That(grid.TryPlace("vehicle_garage",     new GridCoord(4, 4), new BuildingFootprint(2, 2), BuildingRotation.Deg0, out _), Is.True);
+            Assert.That(grid.TryPlace("shipping_warehouse", new GridCoord(4, 6), new BuildingFootprint(2, 1), BuildingRotation.Deg0, out _), Is.True);
+            Assert.That(grid.TryPlace("security_post",      new GridCoord(6, 0), new BuildingFootprint(1, 1), BuildingRotation.Deg0, out _), Is.True);
+
+            Assert.That(grid.OccupiedCellCount, Is.EqualTo(43));
+            Assert.That(grid.Buildings.Count, Is.EqualTo(11));
+        }
+
+        [Test]
+        public void UnlockParcel_AddsIndependentFixedSizePlot_3to7PerSide_Min12()
+        {
+            var grid = new FactoryGrid(7, 7);
+            int added = grid.UnlockParcel(new GridCoord(15, 0), 4, 3); // 4x3 = 12 cells (min plot!)
+
+            Assert.That(added, Is.EqualTo(12));
+            Assert.That(grid.OwnedCellCount, Is.EqualTo(61));
+            Assert.That(grid.CanPlace(new GridCoord(15, 0), new BuildingFootprint(2, 2), BuildingRotation.Deg0), Is.True);
         }
     }
 }
