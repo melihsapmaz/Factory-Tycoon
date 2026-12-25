@@ -107,6 +107,86 @@ namespace FactoryTycoon.Grid
             return holder;
         }
 
+        /// <summary>
+        /// Uniformly scales a model so it fits completely inside (maxWidth, maxHeight, maxDepth)
+        /// without flat wide props (like solar panels or containers) ever blowing up horizontally.
+        /// </summary>
+        public static GameObject InstantiateFitWithinBox(
+            GameObject prefab,
+            Transform parent,
+            string instanceName,
+            Vector3 localPosition,
+            float maxWidth,
+            float maxHeight,
+            float maxDepth,
+            float yawDegrees = 0f)
+        {
+            if (prefab == null) return null;
+
+            var holder = new GameObject(instanceName);
+            holder.transform.SetParent(parent, false);
+            holder.transform.localPosition = localPosition;
+            holder.transform.localRotation = Quaternion.Euler(0f, yawDegrees, 0f);
+            holder.transform.localScale = Vector3.one;
+
+            var model = Object.Instantiate(prefab, holder.transform);
+            model.name = prefab.name;
+            model.transform.localPosition = Vector3.zero;
+            model.transform.localRotation = Quaternion.identity;
+            model.transform.localScale = Vector3.one;
+
+            StripAllColliders(model);
+
+            if (TryComputeLocalBounds(holder.transform, model, out var bounds))
+            {
+                float sx = maxWidth / Mathf.Max(0.01f, bounds.size.x);
+                float sy = maxHeight / Mathf.Max(0.01f, bounds.size.y);
+                float sz = maxDepth / Mathf.Max(0.01f, bounds.size.z);
+                float s = Mathf.Min(sx, Mathf.Min(sy, sz));
+                model.transform.localPosition = new Vector3(-bounds.center.x, -bounds.min.y, -bounds.center.z);
+                holder.transform.localScale = Vector3.one * s;
+            }
+
+            return holder;
+        }
+
+        /// <summary>
+        /// Preserves the prefab's XZ origin (ideal for poles/streetlamps whose base is at 0,0 while an arm overhangs).
+        /// </summary>
+        public static GameObject InstantiateGroundedAtOrigin(
+            GameObject prefab,
+            Transform parent,
+            string instanceName,
+            Vector3 localPosition,
+            float targetHeight,
+            float yawDegrees = 0f)
+        {
+            if (prefab == null) return null;
+
+            var holder = new GameObject(instanceName);
+            holder.transform.SetParent(parent, false);
+            holder.transform.localPosition = localPosition;
+            holder.transform.localRotation = Quaternion.Euler(0f, yawDegrees, 0f);
+            holder.transform.localScale = Vector3.one;
+
+            var model = Object.Instantiate(prefab, holder.transform);
+            model.name = prefab.name;
+            model.transform.localPosition = Vector3.zero;
+            model.transform.localRotation = Quaternion.identity;
+            model.transform.localScale = Vector3.one;
+
+            StripAllColliders(model);
+
+            if (TryComputeLocalBounds(holder.transform, model, out var bounds))
+            {
+                float s = targetHeight / Mathf.Max(0.01f, bounds.size.y);
+                model.transform.localPosition = new Vector3(0f, -bounds.min.y, 0f);
+                holder.transform.localScale = Vector3.one * s;
+            }
+
+            return holder;
+        }
+
         public static GameObject InstantiateVehicleFitLength(
             GameObject prefab,
             Transform parent,

@@ -62,7 +62,7 @@ namespace FactoryTycoon.Grid
 
         [Header("Visual Life Limits (Performance Budget)")]
         [SerializeField, Range(4, 16)] private int _maxVisibleWorkers = 10;
-        [SerializeField, Range(1, 6)] private int _ambientTrafficCount = 4;
+        [SerializeField, Range(1, 24)] private int _ambientTrafficCount = 18;
 
         [Header("Real 3D Vehicle Prefabs (Kenney Car Kit — Optional Fallback)")]
         [SerializeField] private GameObject _supplyTruckPrefab;
@@ -248,27 +248,51 @@ namespace FactoryTycoon.Grid
 
         private void SpawnAmbientHighwayTraffic()
         {
-            // South Ave eastbound & westbound, Mid Boulevard eastbound, West Ave southbound
-            var routes = new[]
+            // Lively bi-directional OSB avenue network across all 5 main roads with staggered start phases
+            var routes = new (Vector3[] pts, float startT, float speed)[]
             {
-                new[] { new Vector3(-42f, 0f, -4.45f), new Vector3(96f, 0f, -4.45f) },
-                new[] { new Vector3(96f, 0f, -7.55f), new Vector3(-42f, 0f, -7.55f) },
-                new[] { new Vector3(-42f, 0f, 25.4f), new Vector3(96f, 0f, 25.4f) },
-                new[] { new Vector3(-4.35f, 0f, 78f), new Vector3(-4.35f, 0f, -36f) }
+                // Road_SouthMain (Eastbound z=-4.45 & Westbound z=-7.55) — 6 hero avenue vehicles
+                (new[] { new Vector3(-42f, 0f, -4.45f), new Vector3(88f, 0f, -4.45f) }, 0.12f, 8.8f),
+                (new[] { new Vector3(-42f, 0f, -4.45f), new Vector3(88f, 0f, -4.45f) }, 0.44f, 9.2f),
+                (new[] { new Vector3(-42f, 0f, -4.45f), new Vector3(88f, 0f, -4.45f) }, 0.76f, 8.6f),
+                (new[] { new Vector3(88f, 0f, -7.55f), new Vector3(-42f, 0f, -7.55f) }, 0.18f, 9.6f),
+                (new[] { new Vector3(88f, 0f, -7.55f), new Vector3(-42f, 0f, -7.55f) }, 0.52f, 8.4f),
+                (new[] { new Vector3(88f, 0f, -7.55f), new Vector3(-42f, 0f, -7.55f) }, 0.84f, 9.1f),
+
+                // Road_MidBoulevard (Eastbound z=25.4 & Westbound z=22.1) — 4 vehicles
+                (new[] { new Vector3(-42f, 0f, 25.4f), new Vector3(88f, 0f, 25.4f) }, 0.16f, 9.5f),
+                (new[] { new Vector3(-42f, 0f, 25.4f), new Vector3(88f, 0f, 25.4f) }, 0.64f, 10.0f),
+                (new[] { new Vector3(88f, 0f, 22.1f), new Vector3(-42f, 0f, 22.1f) }, 0.30f, 9.0f),
+                (new[] { new Vector3(88f, 0f, 22.1f), new Vector3(-42f, 0f, 22.1f) }, 0.76f, 9.4f),
+
+                // Road_WestMain (Southbound x=-4.45 & Northbound x=-7.55) — 4 vehicles
+                (new[] { new Vector3(-4.45f, 0f, 78f), new Vector3(-4.45f, 0f, -38f) }, 0.22f, 9.0f),
+                (new[] { new Vector3(-4.45f, 0f, 78f), new Vector3(-4.45f, 0f, -38f) }, 0.66f, 8.7f),
+                (new[] { new Vector3(-7.55f, 0f, -38f), new Vector3(-7.55f, 0f, 78f) }, 0.32f, 9.8f),
+                (new[] { new Vector3(-7.55f, 0f, -38f), new Vector3(-7.55f, 0f, 78f) }, 0.74f, 9.2f),
+
+                // Road_EastMain (Southbound x=64.05 & Northbound x=60.95) — 2 vehicles
+                (new[] { new Vector3(64.05f, 0f, 78f), new Vector3(64.05f, 0f, -38f) }, 0.35f, 9.4f),
+                (new[] { new Vector3(60.95f, 0f, -38f), new Vector3(60.95f, 0f, 78f) }, 0.65f, 8.9f),
+
+                // Road_NorthOuter (Eastbound z=56.55 & Westbound z=53.45) — 2 vehicles
+                (new[] { new Vector3(-42f, 0f, 56.55f), new Vector3(88f, 0f, 56.55f) }, 0.28f, 10.0f),
+                (new[] { new Vector3(88f, 0f, 53.45f), new Vector3(-42f, 0f, 53.45f) }, 0.68f, 9.3f)
             };
 
             Material[] cabMats = { _steelBlueMaterial, _accentOrangeMaterial, _safetyYellowMaterial, _anthraciteMaterial };
             Material[] trailerMats = { _roadWhiteMaterial, _concreteMaterial, _steelBlueMaterial, _roadWhiteMaterial };
 
-            int count = Mathf.Min(_ambientTrafficCount, routes.Length);
-            for (int i = 0; i < count; i++)
+            int desired = Mathf.Clamp(_ambientTrafficCount, 1, routes.Length);
+            for (int i = 0; i < desired; i++)
             {
-                var pts = routes[i];
+                var r = routes[i];
+                var pts = r.pts;
                 GameObject ambPrefab = (_ambientVehiclePrefabs != null && _ambientVehiclePrefabs.Length > 0)
                     ? _ambientVehiclePrefabs[_ambientVehicleIndex++ % _ambientVehiclePrefabs.Length]
                     : null;
-                var truckRoot = BuildTruckOrPrefab($"AmbientTruck_{i + 1}", ambPrefab, targetLength: 3.6f, cabMats[i % cabMats.Length], trailerMats[i % trailerMats.Length], _safetyYellowMaterial);
-                truckRoot.position = Vector3.Lerp(pts[0], pts[1], 0.32f + i * 0.18f);
+                var truckRoot = BuildTruckOrPrefab($"AmbientVehicle_{i + 1}", ambPrefab, targetLength: 3.4f, cabMats[i % cabMats.Length], trailerMats[i % trailerMats.Length], _safetyYellowMaterial);
+                truckRoot.position = Vector3.Lerp(pts[0], pts[1], r.startT);
                 Vector3 initDir = (pts[1] - pts[0]).normalized;
                 if (initDir.sqrMagnitude > 0.001f) truckRoot.rotation = Quaternion.LookRotation(initDir, Vector3.up);
                 _trucks.Add(new ActiveTruck
@@ -276,7 +300,7 @@ namespace FactoryTycoon.Grid
                     Root = truckRoot,
                     Waypoints = pts,
                     WaypointIndex = 1,
-                    Speed = 8.5f + (i % 3) * 1.4f,
+                    Speed = r.speed,
                     IsLoopingAmbient = true
                 });
             }

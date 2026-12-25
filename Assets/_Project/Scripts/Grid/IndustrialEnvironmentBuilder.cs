@@ -122,8 +122,8 @@ namespace FactoryTycoon.Grid
             //   Row 2 (Factory #3 + Factory #4):              X=[0..56], Z=[32..48]
             // Grass border strips sit strictly OUTSIDE Z=[0..16] and Z=[32..48] and X=[0..56]:
             CreateBox("Grass_SouthVerge", new Vector3(28f, -0.07f, -1.25f), new Vector3(61f, 0.08f, 2.5f), _runtimeGrassMat);
-            CreateBox("Grass_MidVergeSouth", new Vector3(28f, -0.07f, 17.5f), new Vector3(61f, 0.08f, 3.0f), _runtimeGrassMat);
-            CreateBox("Grass_MidVergeNorth", new Vector3(28f, -0.07f, 30.25f), new Vector3(61f, 0.08f, 3.5f), _runtimeGrassMat);
+            CreateBox("Grass_MidVergeSouth", new Vector3(28f, -0.07f, 17.65f), new Vector3(61f, 0.08f, 3.3f), _runtimeGrassMat);
+            CreateBox("Grass_MidVergeNorth", new Vector3(28f, -0.07f, 30.1f), new Vector3(61f, 0.08f, 3.8f), _runtimeGrassMat);
             CreateBox("Grass_NorthVerge", new Vector3(28f, -0.07f, 49.5f), new Vector3(61f, 0.08f, 3.0f), _runtimeGrassMat);
             CreateBox("Grass_WestVerge", new Vector3(-1.25f, -0.07f, 24f), new Vector3(2.5f, 0.08f, 53f), _runtimeGrassMat);
             CreateBox("Grass_EastVerge", new Vector3(57.5f, -0.07f, 24f), new Vector3(3.0f, 0.08f, 53f), _runtimeGrassMat);
@@ -154,29 +154,42 @@ namespace FactoryTycoon.Grid
             BuildCrosswalkPair(62.5f, 23.75f, 7f);
             BuildCrosswalkPair(62.5f, 55f, 7f);
 
-            // 4. Stylized Low-Poly Trees & Streetlamps lining the boulevards
-            for (float x = 2f; x <= 54f; x += 9f)
+            // 4. Stylized Low-Poly Trees & Streetlamps cleanly centered inside green grass verges (staggered 4.5m clear of every lamp!)
+            float[] southTreeX = { 4.5f, 9.5f, 18.5f, 23.5f, 32.5f, 37.5f, 46.5f, 51.5f };
+            for (int i = 0; i < southTreeX.Length; i++)
             {
-                BuildLowPolyTree(new Vector3(x, 0f, -1.5f), 0.95f + ((int)x % 3) * 0.1f);
-                BuildLowPolyTree(new Vector3(x + 3f, 0f, 17.6f), 0.9f + ((int)x % 2) * 0.15f);
-                BuildLowPolyTree(new Vector3(x + 1.5f, 0f, 30.1f), 1.0f);
-                BuildLowPolyTree(new Vector3(x, 0f, 49.6f), 0.95f);
+                float x = southTreeX[i];
+                BuildLowPolyTree(new Vector3(x, 0f, -1.08f), 0.90f + (i % 3) * 0.08f);
             }
 
-            for (float z = 2f; z <= 14f; z += 6f)
+            float[] midSouthTreeX = { 2.5f, 11.5f, 16.5f, 25.5f, 30.5f, 39.5f, 44.5f, 53.5f };
+            for (int i = 0; i < midSouthTreeX.Length; i++)
             {
-                BuildLowPolyTree(new Vector3(-1.5f, 0f, z), 1.0f);
-                BuildLowPolyTree(new Vector3(57.6f, 0f, z), 0.95f);
+                float x = midSouthTreeX[i];
+                BuildLowPolyTree(new Vector3(x, 0f, 17.85f), 0.90f + (i % 2) * 0.10f);
             }
 
-            // Streetlamps along South & Mid & West avenues (hero lamps near starter plot get real Point Lights!)
+            for (float x = 4f; x <= 52f; x += 8f)
+            {
+                BuildLowPolyTree(new Vector3(x, 0f, 30.0f), 0.96f);
+                BuildLowPolyTree(new Vector3(x + 2f, 0f, 49.6f), 0.94f);
+            }
+
+            float[] sideTreeZ = { 0.8f, 8.0f, 15.2f };
+            for (int i = 0; i < sideTreeZ.Length; i++)
+            {
+                BuildLowPolyTree(new Vector3(-1.12f, 0f, sideTreeZ[i]), 0.94f);
+                BuildLowPolyTree(new Vector3(57.55f, 0f, sideTreeZ[i]), 0.94f);
+            }
+
+            // Streetlamps squarely on sidewalk curbs, curved arm arching OUT over the asphalt road
             for (float x = 0f; x <= 56f; x += 14f)
             {
-                BuildStreetLamp(new Vector3(x, 0f, -2.2f), facingZ: -1f, withPointLight: x <= 30f);
-                BuildStreetLamp(new Vector3(x + 7f, 0f, 19.6f), facingZ: 1f, withPointLight: x <= 20f);
+                BuildStreetLamp(new Vector3(x, 0f, -2.15f), facingZ: -1f, withPointLight: x <= 30f);
+                BuildStreetLamp(new Vector3(x + 7f, 0f, 19.65f), facingZ: 1f, withPointLight: x <= 20f);
             }
-            BuildStreetLamp(new Vector3(-2.2f, 0f, 4f), facingX: -1f, withPointLight: true);
-            BuildStreetLamp(new Vector3(-2.2f, 0f, 14f), facingX: -1f, withPointLight: true);
+            BuildStreetLamp(new Vector3(-2.15f, 0f, 4.0f), facingX: -1f, withPointLight: true);
+            BuildStreetLamp(new Vector3(-2.15f, 0f, 12.0f), facingX: -1f, withPointLight: true);
 
             // 5. Neighboring Industrial Zone Blocks across the streets (gives real city-scale depth!)
             BuildNeighborIndustrialBlock("Neighbor_West1", new Vector3(-24f, 0f, 8f), 24f, 16f, withBuildings: true, styleVariant: 0);
@@ -194,14 +207,24 @@ namespace FactoryTycoon.Grid
             float length = xMax - xMin;
             float xCenter = (xMin + xMax) * 0.5f;
             CreateBox(roadName, new Vector3(xCenter, -0.05f, zCenter), new Vector3(length, 0.08f, roadWidth), _runtimeAsphaltMat);
-            // Sidewalk curbs
-            CreateBox($"{roadName}_CurbN", new Vector3(xCenter, -0.02f, zCenter + roadWidth * 0.5f + 0.35f), new Vector3(length, 0.10f, 0.7f), _runtimeConcreteMat);
-            CreateBox($"{roadName}_CurbS", new Vector3(xCenter, -0.02f, zCenter - roadWidth * 0.5f - 0.35f), new Vector3(length, 0.10f, 0.7f), _runtimeConcreteMat);
 
-            // Dashed center lane lines
+            // Segmented sidewalk curbs stopping cleanly at vertical intersections (X=-6 ±3.5, X=62.5 ±3.5)
+            float curbNZ = zCenter + roadWidth * 0.5f + 0.35f;
+            float curbSZ = zCenter - roadWidth * 0.5f - 0.35f;
+            var xSpans = new (float a, float b)[] { (xMin, -9.5f), (-2.5f, 59.0f), (66.0f, xMax) };
+            for (int i = 0; i < xSpans.Length; i++)
+            {
+                float segLen = xSpans[i].b - xSpans[i].a;
+                if (segLen <= 0.1f) continue;
+                float segCenter = (xSpans[i].a + xSpans[i].b) * 0.5f;
+                CreateBox($"{roadName}_CurbN_{i}", new Vector3(segCenter, -0.02f, curbNZ), new Vector3(segLen, 0.10f, 0.7f), _runtimeConcreteMat);
+                CreateBox($"{roadName}_CurbS_{i}", new Vector3(segCenter, -0.02f, curbSZ), new Vector3(segLen, 0.10f, 0.7f), _runtimeConcreteMat);
+            }
+
+            // Dashed center lane lines (kept cleanly clear of intersections and zebra crosswalks)
             for (float x = xMin + 3f; x < xMax - 3f; x += 5.5f)
             {
-                if (Mathf.Abs(x - (-6f)) < 5f || Mathf.Abs(x - 62.5f) < 5f) continue;
+                if (Mathf.Abs(x - (-6f)) < 7.2f || Mathf.Abs(x - 62.5f) < 7.2f) continue;
                 CreateBox($"{roadName}_Dash", new Vector3(x, -0.005f, zCenter), new Vector3(2.4f, 0.02f, 0.22f), _roadWhiteMaterial);
             }
         }
@@ -212,9 +235,22 @@ namespace FactoryTycoon.Grid
             float zCenter = (zMin + zMax) * 0.5f;
             CreateBox(roadName, new Vector3(xCenter, -0.052f, zCenter), new Vector3(roadWidth, 0.08f, length), _runtimeAsphaltMat);
 
+            // Segmented sidewalk curbs stopping flush against horizontal curbs (zero corner overlap/Z-fighting)
+            float curbEX = xCenter + roadWidth * 0.5f + 0.35f;
+            float curbWX = xCenter - roadWidth * 0.5f - 0.35f;
+            var zSpans = new (float a, float b)[] { (zMin, -10.2f), (-1.8f, 19.3f), (28.2f, 50.8f), (59.2f, zMax) };
+            for (int i = 0; i < zSpans.Length; i++)
+            {
+                float segLen = zSpans[i].b - zSpans[i].a;
+                if (segLen <= 0.1f) continue;
+                float segCenter = (zSpans[i].a + zSpans[i].b) * 0.5f;
+                CreateBox($"{roadName}_CurbE_{i}", new Vector3(curbEX, -0.02f, segCenter), new Vector3(0.7f, 0.10f, segLen), _runtimeConcreteMat);
+                CreateBox($"{roadName}_CurbW_{i}", new Vector3(curbWX, -0.02f, segCenter), new Vector3(0.7f, 0.10f, segLen), _runtimeConcreteMat);
+            }
+
             for (float z = zMin + 3f; z < zMax - 3f; z += 5.5f)
             {
-                if (Mathf.Abs(z - (-6f)) < 5f || Mathf.Abs(z - 23.75f) < 5.2f || Mathf.Abs(z - 55f) < 5f) continue;
+                if (Mathf.Abs(z - (-6f)) < 7.2f || Mathf.Abs(z - 23.75f) < 7.5f || Mathf.Abs(z - 55f) < 7.2f) continue;
                 CreateBox($"{roadName}_Dash", new Vector3(xCenter, -0.005f, z), new Vector3(0.22f, 0.02f, 2.4f), _roadWhiteMaterial);
             }
         }
@@ -260,7 +296,7 @@ namespace FactoryTycoon.Grid
                 if (prefab != null)
                 {
                     float yaw = (_treeSpawnCounter * 53f) % 360f;
-                    ModelAutoFitUtility.InstantiateUniformHeight(prefab, _envRoot, "KenneyTree", pos, targetHeight: 3.3f * scale, yawDegrees: yaw);
+                    ModelAutoFitUtility.InstantiateUniformHeight(prefab, _envRoot, "KenneyTree", pos, targetHeight: 2.65f * scale, yawDegrees: yaw);
                     return;
                 }
             }
@@ -285,10 +321,11 @@ namespace FactoryTycoon.Grid
 
             if (_streetLampPrefab != null)
             {
-                float yaw = Mathf.Atan2(armDir.x, armDir.z) * Mathf.Rad2Deg;
-                ModelAutoFitUtility.InstantiateUniformHeight(_streetLampPrefab, lamp, "KenneyLamp", Vector3.zero, targetHeight: 4.5f, yawDegrees: yaw);
-                // Subtle glowing warm bulb cap directly under the curved head
-                CreateBoxOn(lamp, "LampGlowBulb", new Vector3(armDir.x * 0.95f, 4.18f, armDir.z * 0.95f), new Vector3(0.34f, 0.12f, 0.34f), _lampEmissiveMat);
+                // Kenney light-curved.fbx arm overhangs along local -Z, so add 180° to aim the arm OUT over the asphalt road
+                float yaw = Mathf.Atan2(armDir.x, armDir.z) * Mathf.Rad2Deg + 180f;
+                ModelAutoFitUtility.InstantiateGroundedAtOrigin(_streetLampPrefab, lamp, "KenneyLamp", Vector3.zero, targetHeight: 4.5f, yawDegrees: yaw);
+                // Glowing warm fixture tucked directly beneath the curved arm tip (~1.2m out along armDir)
+                CreateBoxOn(lamp, "LampGlowBulb", new Vector3(armDir.x * 1.18f, 4.18f, armDir.z * 1.18f), new Vector3(0.30f, 0.11f, 0.30f), _lampEmissiveMat);
             }
             else
             {
@@ -302,7 +339,7 @@ namespace FactoryTycoon.Grid
             {
                 var lightGo = new GameObject("LampLight");
                 lightGo.transform.SetParent(lamp, false);
-                lightGo.transform.localPosition = new Vector3(armDir.x * 1.05f, 3.85f, armDir.z * 1.05f);
+                lightGo.transform.localPosition = new Vector3(armDir.x * 1.18f, 3.85f, armDir.z * 1.18f);
                 var pt = lightGo.AddComponent<Light>();
                 pt.type = LightType.Point;
                 pt.color = new Color(1.0f, 0.76f, 0.38f);
@@ -330,22 +367,45 @@ namespace FactoryTycoon.Grid
             CreateBoxOn(blk, "BorderE", new Vector3(width * 0.5f, -0.01f, 0f), new Vector3(borderW, 0.06f, depth), _safetyYellowMaterial);
             CreateBoxOn(blk, "BorderW", new Vector3(-width * 0.5f, -0.01f, 0f), new Vector3(borderW, 0.06f, depth), _safetyYellowMaterial);
 
-            if (!withBuildings) return;
+            if (!withBuildings)
+            {
+                // Open industrial utility yard: neatly arranged containers / solar panels strictly inside concrete yard
+                if (_scenicPropPrefabs != null && _scenicPropPrefabs.Length > 0)
+                {
+                    PlaceScenicProp(blk, new Vector3(-width * 0.25f, 0f, depth * 0.18f), 4.4f, 4.6f, 4.4f, 0f);
+                    PlaceScenicProp(blk, new Vector3(width * 0.24f, 0f, -depth * 0.16f), 4.4f, 4.6f, 4.4f, 90f);
+                }
+                return;
+            }
 
-            // Stylized neighbor industrial buildings (purely scenic, zero colliders)
+            // Stylized neighbor industrial buildings + dedicated non-overlapping prop pad strictly inside yard bounds
             if (styleVariant == 0)
             {
-                BuildScenicFactory(blk, new Vector3(-3.5f, 0f, 1.5f), 11f, 8f, 4.4f, _runtimeSteelMat, _anthraciteMaterial);
-                BuildScenicFactory(blk, new Vector3(6.2f, 0f, -2.2f), 6.5f, 7f, 3.4f, _runtimeConcreteMat, _runtimeOrangeMat);
+                BuildScenicFactory(blk, new Vector3(-4.5f, 0f, 1.5f), 9.2f, 8.0f, 4.4f, _runtimeSteelMat, _anthraciteMaterial);
+                BuildScenicFactory(blk, new Vector3(5.6f, 0f, -2.6f), 6.5f, 6.4f, 3.4f, _runtimeConcreteMat, _runtimeOrangeMat);
+                PlaceScenicProp(blk, new Vector3(5.6f, 0f, 4.2f), 4.0f, 4.8f, 4.0f, 0f);
             }
             else if (styleVariant == 1)
             {
-                BuildScenicFactory(blk, new Vector3(0f, 0f, 0f), 14f, 9f, 5.0f, _runtimeSteelMat, _runtimeOrangeMat);
+                BuildScenicFactory(blk, new Vector3(-2.6f, 0f, 0f), 11.8f, 9.0f, 5.0f, _runtimeSteelMat, _runtimeOrangeMat);
+                PlaceScenicProp(blk, new Vector3(6.6f, 0f, -2.8f), 4.0f, 4.8f, 4.0f, 90f);
+                PlaceScenicProp(blk, new Vector3(6.6f, 0f, 3.0f), 4.0f, 4.8f, 4.0f, 0f);
             }
             else
             {
-                BuildScenicFactory(blk, new Vector3(-4.5f, 0f, -1f), 9f, 11f, 4.2f, _runtimeConcreteMat, _runtimeSteelMat);
-                BuildScenicFactory(blk, new Vector3(5.5f, 0f, 2f), 7f, 7f, 3.8f, _runtimeSteelMat, _anthraciteMaterial);
+                BuildScenicFactory(blk, new Vector3(-4.8f, 0f, -0.6f), 8.2f, 10.0f, 4.2f, _runtimeConcreteMat, _runtimeSteelMat);
+                BuildScenicFactory(blk, new Vector3(4.8f, 0f, 2.5f), 6.8f, 6.8f, 3.8f, _runtimeSteelMat, _anthraciteMaterial);
+                PlaceScenicProp(blk, new Vector3(4.8f, 0f, -5.0f), 4.0f, 4.8f, 4.0f, 0f);
+            }
+        }
+
+        private void PlaceScenicProp(Transform parent, Vector3 localPos, float maxW, float maxH, float maxD, float yaw)
+        {
+            if (_scenicPropPrefabs == null || _scenicPropPrefabs.Length == 0) return;
+            var prop = _scenicPropPrefabs[_neighborSpawnCounter++ % _scenicPropPrefabs.Length];
+            if (prop != null)
+            {
+                ModelAutoFitUtility.InstantiateFitWithinBox(prop, parent, "KenneyProp", localPos, maxW, maxH, maxD, yaw);
             }
         }
 
@@ -360,15 +420,7 @@ namespace FactoryTycoon.Grid
                 var prefab = _neighborBuildingPrefabs[_neighborSpawnCounter++ % _neighborBuildingPrefabs.Length];
                 if (prefab != null)
                 {
-                    ModelAutoFitUtility.InstantiateFitToFootprint(prefab, f, "KenneyNeighbor", w * 0.92f, d * 0.92f, baseY: 0f, yawDegrees: (_neighborSpawnCounter % 4) * 90f, heightScale: 1.0f);
-                    if (_scenicPropPrefabs != null && _scenicPropPrefabs.Length > 0)
-                    {
-                        var prop = _scenicPropPrefabs[_neighborSpawnCounter % _scenicPropPrefabs.Length];
-                        if (prop != null)
-                        {
-                            ModelAutoFitUtility.InstantiateUniformHeight(prop, f, "KenneyProp", new Vector3(w * 0.56f, 0f, -d * 0.35f), targetHeight: 3.2f, yawDegrees: 0f);
-                        }
-                    }
+                    ModelAutoFitUtility.InstantiateFitToFootprint(prefab, f, "KenneyNeighbor", w * 0.90f, d * 0.90f, baseY: 0f, yawDegrees: (_neighborSpawnCounter % 4) * 90f, heightScale: 1.0f);
                     return;
                 }
             }

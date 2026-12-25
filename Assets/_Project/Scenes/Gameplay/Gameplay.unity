@@ -191,7 +191,7 @@ MonoBehaviour:
   _alertRedMaterial: {fileID: 2100000, guid: 506f4bb5e2848b04e9fc2fd5bf411389, type: 2}
   _concreteMaterial: {fileID: 2100000, guid: ae2043a72400d3149b8fdcab443a0932, type: 2}
   _maxVisibleWorkers: 10
-  _ambientTrafficCount: 4
+  _ambientTrafficCount: 18
   _supplyTruckPrefab: {fileID: 919132149155446097, guid: a0efca123b46398449a130f462ed4b8d, type: 3}
   _shippingTruckPrefab: {fileID: 919132149155446097, guid: e6329fc45bd5c3543b32790efdc0b9bc, type: 3}
   _ambientVehiclePrefabs:
